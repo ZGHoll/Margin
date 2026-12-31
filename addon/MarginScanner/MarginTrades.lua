@@ -7,17 +7,18 @@
 --   gold.sellLog = { "when,item,how many,copper,seconds it took,s or b (sold, came back)", ... }
 --   gold.madeLog = { "when,item,how many,materials for one", ... } (one line a day for the same item at the same cost)
 --   gold.mailSeen[character] = { { subject, when it came, how many alike }, ... } the mails already counted
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local TR = {}
-MarginTrades = TR
+ns.MarginTrades = TR
 
 local DAY, KEEP, MOST = 86400, 30 * 86400, 2000
 local LONGEST = 49 * 3600   -- the longest an auction is up (48 hours), and a little
 local MAIL_DAYS, DELAY = 30, 3600   -- auction mail stays 30 days; a sale's gold comes an hour after it
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() return not MarginUI.on or MarginUI.on("ah") end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function on() return not ns.MarginUI.on or ns.MarginUI.on("ah") end
 local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
 local function clock() return GetTime and GetTime() or 0 end
-local function base(id) return MarginVersions.base(id) end
+local function base(id) return ns.MarginVersions.base(id) end
 local function hidden(v) return issecretvalue and issecretvalue(v) or false end
 
 local function posts(make)
@@ -66,7 +67,7 @@ local function posting(loc, _, qty, a, b)
   local ok, id = pcall(C_Item.GetItemID, loc)
   local named, link = pcall(C_Item.GetItemLink or function() end, loc)   -- ("... of the Tiger": its mail says the whole name)
   id = ok and tonumber(id) or nil
-  asked = { i = id, n = named and type(link) == "string" and link:match("%[(.-)%]") or id and MarginItems.name(id) or nil,
+  asked = { i = id, n = named and type(link) == "string" and link:match("%[(.-)%]") or id and ns.MarginItems.name(id) or nil,
     q = tonumber(qty), e = tonumber(b) or tonumber(a), at = clock() }
 end
 local function hook(name, fn)
@@ -191,15 +192,15 @@ local function first(i, subject, arrived)   -- (saved: with full bags the same m
   return true
 end
 function TR.mail(i)
-  if not (on() and GetInboxHeaderInfo and MarginMail and MarginMail.kind) then return end
-  local kind = MarginMail.kind(i)
+  if not (on() and GetInboxHeaderInfo and ns.MarginMail and ns.MarginMail.kind) then return end
+  local kind = ns.MarginMail.kind(i)
   if kind ~= "sold" and kind ~= "returned" then return end
   local _, _, sender, subject, money, _, left = GetInboxHeaderInfo(i)
   if hidden(sender) or hidden(subject) or hidden(left) then return end
   left = tonumber(left)
   local arrived = left and left > 0 and left <= MAIL_DAYS and time() - (MAIL_DAYS - left) * DAY or nil
   if kind == "sold" then
-    local line = MarginMail.saleOf(i)
+    local line = ns.MarginMail.saleOf(i)
     local item, qty, each = tostring(line or ""):match("^%d+,%d+,[^,]*,([^,]+),(%d+),(%d+)")
     if not item or not first(i, subject, arrived) then return end
     qty, each = tonumber(qty), tonumber(each)
@@ -213,17 +214,17 @@ function TR.mail(i)
       if how == "seller" and bid and bid > 0 then money = fee > 0 and bid - fee or money > deposit and money - deposit or bid * cut end
     end
     if money == 0 then money = each * qty * cut end
-    local name = tostring(MarginMail.nameOf(subject) or "")
+    local name = tostring(ns.MarginMail.nameOf(subject) or "")
     TR.settle("s", tonumber(item), name ~= "" and name or not tonumber(item) and item or nil, qty, arrived and arrived - DELAY or nil, money, each, cut)
   else
-    local how = MarginMail.ended(i)
+    local how = ns.MarginMail.ended(i)
     if not how then return end
     local id, qty, name
     if GetInboxItem then
       local n, item, _, count = GetInboxItem(i, 1)
       name, id, qty = n, tonumber(item), tonumber(count)
     end
-    if not id then name, qty = MarginMail.nameOf(subject) id = name and MarginItems.idOf(name) end
+    if not id then name, qty = ns.MarginMail.nameOf(subject) id = name and ns.MarginItems.idOf(name) end
     if (id or name) and first(i, subject, arrived) then TR.settle(how == "expired" and "b" or "x", id, name, qty, arrived) end
   end
 end
@@ -295,7 +296,7 @@ end
 function TR.paid(id, need)
   local d = gdb()
   local days = d and type(d.ahItems) == "table" and d.ahItems or nil
-  if not (id and days) or MarginUI.on and not MarginUI.on("ledger") then return nil end
+  if not (id and days) or ns.MarginUI.on and not ns.MarginUI.on("ledger") then return nil end
   local have = C_Item and C_Item.GetItemCount and tonumber(C_Item.GetItemCount(id, true)) or 0
   need = math.max(1, need or 1, have)
   local n, gold = 0, 0
@@ -317,7 +318,7 @@ function TR.materials(mats)
     if one then any = true
     else
       local from
-      one, from = MarginItems.cost(id)
+      one, from = ns.MarginItems.cost(id)
       how = from == "vendor" and "vendor" or "today"
       if (m[3] or 0) > 0 then one = m[3] / n end   -- (the page's own number: the same in both columns)
     end
@@ -330,7 +331,7 @@ end
 -- Something was made: noted with what its materials cost you.
 function TR.made(id, qty)
   if not (id and on()) then return end
-  local r = MarginRequests and MarginRequests.matsOf and MarginRequests.matsOf(id)
+  local r = ns.MarginRequests and ns.MarginRequests.matsOf and ns.MarginRequests.matsOf(id)
   local all = r and #r.mats > 0 and TR.materials(r.mats)
   if not all then return end
   qty = math.max(1, qty or r.many)

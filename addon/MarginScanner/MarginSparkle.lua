@@ -3,13 +3,14 @@
 -- soft-target system; Margin only turns on the parts it needs while a route runs and puts them back afterwards.
 -- Settings can't change in combat, so that waits until the fight ends. /margin sparkle on|off.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local SP = {}
-MarginSparkle = SP
+ns.MarginSparkle = SP
 
 local GOLDC = "|cffd6b26a"
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() local d = gdb() return not (d and d.sparkle == false) and (not MarginUI.on or MarginUI.on("gather")) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function on() local d = gdb() return not (d and d.sparkle == false) and (not ns.MarginUI.on or ns.MarginUI.on("gather")) end
 -- Herbs anywhere: an extension (Margin Tools: Cultivate) can ask for herb sparkles with no route running, through
 -- SP.setHerbsAnywhere(key, true|false). Part of the extension contract: keep its name and meaning.
 local anywhere = {}
@@ -65,7 +66,7 @@ local nodeNames
 local function isNode(name)
   if not nodeNames then
     nodeNames = {}
-    for _, n in ipairs(MarginRouteNodes or {}) do nodeNames[n] = true end
+    for _, n in ipairs(ns.MarginRouteNodes or {}) do nodeNames[n] = true end
   end
   return name and nodeNames[name]
 end
@@ -120,7 +121,7 @@ local function softNode()
   local guid = UnitGUID and UnitGUID("softinteract")
   local kind, id
   if guid then kind, id = guid:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)") end
-  local name = kind == "GameObject" and MarginRouteNodeIDs and MarginRouteNodeIDs[tonumber(id)] or nil
+  local name = kind == "GameObject" and ns.MarginRouteNodeIDs and ns.MarginRouteNodeIDs[tonumber(id)] or nil
   if not name and UnitExists and UnitExists("softinteract") then name = UnitName("softinteract") end
   return name, guid
 end
@@ -140,7 +141,7 @@ local function plateFor(guid)
 end
 
 local function update()
-  local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  local running = ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running()
   local all = allOn()
   local name, guid
   if running or all then name, guid = softNode() end
@@ -177,7 +178,7 @@ function SP.onRoute(running)
   if poll then if want then poll:Show() else poll:Hide() end end
   update()
 end
-local function routeNow() return MarginRoute and MarginRoute.running and MarginRoute.running() end
+local function routeNow() return ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running() end
 -- SP.setHerbsAnywhere("cultivate", true): herbs near you sparkle with no route until it's set false again.
 function SP.setHerbsAnywhere(key, v)
   local was = allOn()
@@ -216,7 +217,7 @@ function SP.command(rest)
   if not d then return end
   local a = ((rest or ""):match("^(%S*)") or ""):lower()
   if a == "debug" then
-    local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+    local running = ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running()
     local name, guid = softNode()
     local plate = plateFor(guid)
     local plates = C_NamePlate and C_NamePlate.GetNamePlates and #(C_NamePlate.GetNamePlates() or {}) or 0
@@ -236,7 +237,7 @@ function SP.command(rest)
     local yards = tonumber((rest or ""):match("range%s+(%d+)"))
     if yards and yards >= 5 and yards <= 100 then
       d.sparkleRange = yards
-      local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+      local running = ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running()
       if running then apply("on") setCVar("SoftTargetInteractRange", tostring(yards)) end
       say("the sparkle now reaches up to " .. yards .. " yards" .. (running and "" or " (from your next route)") ..
         ". The game may not go that far: walk away from a herb and see where the sparkle stops.")
@@ -251,7 +252,7 @@ function SP.command(rest)
     return
   end
   if a == "on" then d.sparkle = nil elseif a == "off" then d.sparkle = false end
-  local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  local running = ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running()
   SP.onRoute(running ~= nil)
   say("the gold sparkle on route nodes near you is " .. (d.sparkle == false and "OFF" or "ON") .. ". /margin sparkle on|off")
 end

@@ -1,14 +1,15 @@
 -- Margin Tools: Next up, on Home (Zach's pick, 12/29/2026). What brings you gold right now, most first: sales waiting in the
 -- mail, a ready cooldown, undercut auctions, things to post, things to disenchant. Its buttons only open pages: nothing buys,
 -- posts or cancels from here. Right-click a line: hidden for today. The whole panel: Settings > Look.
-local HB, IT = MarginHub, MarginItems
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT = ns.MarginHub, ns.MarginItems
 local S, coins, text = HB.S, HB.coins, HB.text
 local LEAST = 10000   -- posting or disenchanting for less than a gold in all isn't worth a line
 local GREEN = "|cff6bd978"
-MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
+ns.MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
 local function grey(t) return S("grey") .. t .. "|r" end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function who() return (MarginBags and MarginBags.who and MarginBags.who()) or "?" end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function who() return (ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who()) or "?" end
 local function name(id) return (IT.name(id)) end
 local function icon(id) return IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark" end
 
@@ -16,12 +17,12 @@ local function icon(id) return IT.iconFor(id) or "Interface\\Icons\\INV_Misc_Que
 local function hidden(key)
   local d = gdb()
   local t = d and type(d.nextHide) == "table" and d.nextHide
-  return t and t[who() .. "|" .. key] == MarginUI.dateText(time()) or false
+  return t and t[who() .. "|" .. key] == ns.MarginUI.dateText(time()) or false
 end
 function HB.hideNext(key)
   local d = gdb()
   if not d then return end
-  local today = MarginUI.dateText(time())
+  local today = ns.MarginUI.dateText(time())
   local t = {}
   for k, v in pairs(type(d.nextHide) == "table" and d.nextHide or {}) do if v == today then t[k] = v end end   -- (yesterday's go)
   t[who() .. "|" .. key] = today
@@ -43,7 +44,7 @@ end
 
 local ROOM = 330   -- for the grey line, in the panel's own size
 local function mail(out)
-  local MM, MU = MarginMail, MarginUndercut
+  local MM, MU = ns.MarginMail, ns.MarginUndercut
   if not (MM and MM.onWay) then return end
   local n, gold, since = 0, 0, nil
   local _, _, _, _, list = MM.onWay()
@@ -61,33 +62,33 @@ local function mail(out)
     sub = "at any mailbox", gold = gold, mid = ago >= 3600 and "waiting " .. (ago >= 86400 and math.floor(ago / 86400) .. "d" or math.floor(ago / 3600) .. "h") or "" }
 end
 local function cooldowns(out)
-  if not (MarginUI.on("cds") and MarginCooldowns and MarginCooldowns.list) then return end
+  if not (ns.MarginUI.on("cds") and ns.MarginCooldowns and ns.MarginCooldowns.list) then return end
   local seen = {}
-  for _, c in ipairs(MarginCooldowns.list()) do
+  for _, c in ipairs(ns.MarginCooldowns.list()) do
     if c.ready and c.me and not c.acct and not seen[c.key] then
       seen[c.key] = true
-      local id = MarginCooldowns.item and MarginCooldowns.item(c)
+      local id = ns.MarginCooldowns.item and ns.MarginCooldowns.item(c)
       local craft
       for _, x in ipairs(id and HB.yourCrafts and (HB.yourCrafts()) or {}) do if x[6] == id then craft = x end end
       local sub = "your cooldown is ready"
-      local r = id and MarginRequests and MarginRequests.matsOf and MarginRequests.matsOf(id)
+      local r = id and ns.MarginRequests and ns.MarginRequests.matsOf and ns.MarginRequests.matsOf(id)
       if r and #r.mats > 0 then
         local short, main = nil, nil
         for _, m in ipairs(r.mats) do
-          local have = MarginShop.have(m[1])
+          local have = ns.MarginShop.have(m[1])
           if have < m[2] and not short then short = { m[1], m[2] - have } end
           if not main then main = m end
         end
         if short then sub = sub .. ", you need " .. short[2] .. " " .. name(short[1])
         else sub = sub .. (#r.mats == 1 and ", and you have the " .. main[2] .. " " .. name(main[1]) or ", and you have everything for it") end
       end
-      out[#out + 1] = { key = "cd:" .. c.key, item = id, icon = MarginCooldowns.icon(c), name = "Make " .. (id and name(id) or MarginCooldowns.short(c)), sub = sub,
+      out[#out + 1] = { key = "cd:" .. c.key, item = id, icon = ns.MarginCooldowns.icon(c), name = "Make " .. (id and name(id) or ns.MarginCooldowns.short(c)), sub = sub,
         gold = craft and craft[2] or nil, plus = true, act = "Open", go = function() if craft then HB.open("craft", id) else HB.go("yours") end end }
     end
   end
 end
 local function undercut(out)
-  local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
+  local s = ns.MarginUndercut and ns.MarginUndercut.snapshot and ns.MarginUndercut.snapshot()
   if not (s and (s.under or 0) > 0) then return end
   local list, gold, pic = {}, 0, nil
   for _, e in ipairs(type(s.list) == "table" and s.list or {}) do
@@ -101,8 +102,8 @@ local function undercut(out)
     sub = (#list == 1 and "Put it" or names(list, ROOM - 150) .. ". Put them") .. " back up in three clicks", gold = gold, act = "Show", go = function() HB.go("auctions") end }
 end
 local function bags(out)
-  if not (MarginBags and MarginBags.answers) then return end
-  local A = MarginBags.answers()
+  if not (ns.MarginBags and ns.MarginBags.answers) then return end
+  local A = ns.MarginBags.answers()
   if #A.sell > 0 and A.sell.total >= LEAST then
     local list = {}
     for i, e in ipairs(A.sell) do list[i] = name(e.id) end
@@ -111,14 +112,14 @@ local function bags(out)
   end
   if #A.de > 0 and A.de.total >= LEAST then
     out[#out + 1] = { key = "de", icon = "Interface\\Icons\\INV_Enchant_Disenchant", name = "Disenchant " .. (#A.de == 1 and name(A.de[1].id) or #A.de .. " things"),
-      sub = "worth more in dust than sold", gold = A.de.total, act = "Open", go = function() MarginDEQueue.open() end }
+      sub = "worth more in dust than sold", gold = A.de.total, act = "Open", go = function() ns.MarginDEQueue.open() end }
   end
 end
 
 -- The lines, most gold first, and what they come to.
 function HB.nextLines()
   local out, total = {}, 0
-  if MarginUI.on("ah") then mail(out) undercut(out) bags(out) end
+  if ns.MarginUI.on("ah") then mail(out) undercut(out) bags(out) end
   cooldowns(out)
   local keep = {}
   for _, l in ipairs(out) do if not hidden(l.key) then keep[#keep + 1] = l total = total + (l.gold or 0) end end
@@ -147,7 +148,7 @@ function HB.drawNext(b, y, room, fresh)
     l.value = l.gold and l.gold > 0 and (l.plus and GREEN .. "+" .. coins(l.gold) .. "|r" or coins(l.gold)) or ""
     if l.sub then l.sub = grey(l.sub) end
   end
-  MarginUI.setText(b.note, total > 0 and "about " .. S("text") .. coins(total) .. "|r" .. grey(" within reach") or "")
+  ns.MarginUI.setText(b.note, total > 0 and "about " .. S("text") .. coins(total) .. "|r" .. grey(" within reach") or "")
   b.L.set(lines, not fresh)
   return 36 + n * HB.TALL
 end

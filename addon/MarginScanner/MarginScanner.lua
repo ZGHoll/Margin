@@ -7,6 +7,7 @@
 -- It also notes recipe skill levels (from recipe tooltips and trainers) and what your disenchants give.
 -- Addons cannot use the internet, so nothing is sent anywhere; WoW just saves this table to disk.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MAX_ID_DEFAULT = 60000   -- highest item ID to check (can be changed: /margin scan 80000)
 local IDS_PER_STEP = 250        -- item IDs checked every step (cheap: a local lookup)
 local MAX_WAITING = 150         -- at most this many item requests waiting on the server at once
@@ -24,7 +25,7 @@ local newCount, lastProgress, lastAnswerAt, skipped = 0, 0, 0, 0
 local quiet = false   -- automatic scans after a patch only report when they finish
 
 local function say(msg)
-  DEFAULT_CHAT_FRAME:AddMessage((MarginUI.S.gold .. "Margin Tools|r: ") .. msg)
+  DEFAULT_CHAT_FRAME:AddMessage((ns.MarginUI.S.gold .. "Margin Tools|r: ") .. msg)
 end
 
 local function setupDB()
@@ -146,7 +147,7 @@ local function recipeStep()
     recipeRunning = false
     local skills = 0
     for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
-    say(string.format(("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type " .. MarginUI.S.gold .. "/reload|r to save them."),
+    say(string.format(("recipe items read: skill levels found for %d of %d%s. %d recipe skill levels saved in total. Type " .. ns.MarginUI.S.gold .. "/reload|r to save them."),
       recipeStats.found, recipeStats.total,
       recipeStats.pending > 0 and string.format(" (%d still loading; run /margin recipes again to retry them)", recipeStats.pending) or "",
       skills))
@@ -208,9 +209,9 @@ local function recordTrainer()
     end
   end
   if profession then
-    say(string.format(("recorded %d %s recipes from this trainer. Type " .. MarginUI.S.gold .. "/reload|r later to save them."), saved, profession))
+    say(string.format(("recorded %d %s recipes from this trainer. Type " .. ns.MarginUI.S.gold .. "/reload|r later to save them."), saved, profession))
   elseif MarginScannerDB.debug then
-    say(string.format(("debug: this trainer lists %d entries, none with a profession skill requirement. Type " .. MarginUI.S.gold .. "/margin trainer|r for details."), GetNumTrainerServices() or 0))
+    say(string.format(("debug: this trainer lists %d entries, none with a profession skill requirement. Type " .. ns.MarginUI.S.gold .. "/margin trainer|r for details."), GetNumTrainerServices() or 0))
   end
 end
 
@@ -254,7 +255,7 @@ end
 
 local function lockedItem()
   if not GetSlots then return nil end
-  for _, bag in ipairs(MarginUI.carriedBags()) do
+  for _, bag in ipairs(ns.MarginUI.carriedBags()) do
     for slot = 1, (GetSlots(bag) or 0) do
       local locked, id = slotItem(bag, slot)
       if locked and id then return id end
@@ -266,7 +267,7 @@ end
 local function bagCounts()
   local counts = {}
   if not GetSlots then return counts end
-  for _, bag in ipairs(MarginUI.carriedBags()) do
+  for _, bag in ipairs(ns.MarginUI.carriedBags()) do
     for slot = 1, (GetSlots(bag) or 0) do
       local _, id = slotItem(bag, slot)
       if id then counts[id] = (counts[id] or 0) + 1 end
@@ -298,7 +299,7 @@ local function saveDisenchant(itemId, mats)
   for mat, total in pairs(totals) do parts[#parts + 1] = mat .. ":" .. total .. ":" .. seen[mat] end
   table.sort(parts)
   MarginScannerDB.disenchant[key] = times .. ";" .. table.concat(parts, ",")
-  if MarginDEQueue and MarginDEQueue.noteResult then pcall(MarginDEQueue.noteResult, itemId, mats) end
+  if ns.MarginDEQueue and ns.MarginDEQueue.noteResult then pcall(ns.MarginDEQueue.noteResult, itemId, mats) end
   if not deToldThisSession then
     deToldThisSession = true
     say("recording what your disenchants give, to help Margin's Disenchant tool. Thanks!")
@@ -385,7 +386,7 @@ local function finish(reason)
   if #recipeQueue > 0 then
     startRecipePass(false)   -- it says when to /reload once the recipe items are read
   else
-    say(("Now type " .. MarginUI.S.gold .. "/reload|r (or log out) so WoW writes the file, then upload it to Margin."))
+    say(("Now type " .. ns.MarginUI.S.gold .. "/reload|r (or log out) so WoW writes the file, then upload it to Margin."))
   end
 end
 
@@ -469,14 +470,14 @@ local CARDS = {
   { "INV_Misc_PocketWatch_01", "Cooldowns and alts", "Ready alerts and item counts on your alts" },
   { "INV_Misc_Key_10", "Dungeon runs", "Real gold per hour per dungeon" },
 }
-MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed: titles, buttons, chips
-MARGIN_TEXT_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Inter-Margin.ttf"     -- Inter (SIL OFL), trimmed: menus and labels
-MARGIN_SITE = MARGIN_SITE or "margintools.app"   -- the site address, in one place (also used by MarginGold.lua)
+ns.MARGIN_TITLE_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Cinzel-Margin.ttf"   -- Cinzel (SIL OFL), trimmed: titles, buttons, chips
+ns.MARGIN_TEXT_FONT = "Interface\\AddOns\\MarginScanner\\Fonts\\Inter-Margin.ttf"     -- Inter (SIL OFL), trimmed: menus and labels
+ns.MARGIN_SITE = ns.MARGIN_SITE or "margintools.app"   -- the site address, in one place (also used by MarginGold.lua)
 local welcomeFrame
 local WW, WPAD = 440, 16
 
 local function buildWelcome()
-  local UI = MarginUI
+  local UI = ns.MarginUI
   local f = CreateFrame("Frame", "MarginScannerWelcome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(WW, 400)
   f:SetPoint("CENTER", 0, 60)
@@ -493,8 +494,8 @@ local function buildWelcome()
     f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
   UI.round(f, 6)
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
-  if MarginUI and MarginUI.escapable then MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginScannerWelcome") end  -- Esc closes it
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginUI and ns.MarginUI.escapable then ns.MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginScannerWelcome") end  -- Esc closes it
   UI.fade(f)
   f.close = UI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -8)
@@ -508,7 +509,7 @@ local function buildWelcome()
   end
   local function head(label, y)
     local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    h:SetFont(MARGIN_TITLE_FONT, 11, "")
+    h:SetFont(ns.MARGIN_TITLE_FONT, 11, "")
     h:SetTextColor(UI.rgb("gold"))
     h:SetPoint("TOPLEFT", WPAD, y)
     h:SetText(label)
@@ -524,13 +525,13 @@ local function buildWelcome()
   end
 
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  f.title:SetFont(MARGIN_TITLE_FONT, 18, "")
+  f.title:SetFont(ns.MARGIN_TITLE_FONT, 18, "")
   f.title:SetTextColor(UI.rgb("gold"))
   f.title:SetPoint("TOP", 0, -16)
   f.title:SetText("MARGIN TOOLS")
   f.sub = text(f, 11, "grey", "GameFontHighlightSmall")
   f.sub:SetPoint("TOP", f.title, "BOTTOM", 0, -4)
-  f.sub:SetText("Free gold-making tools for WoW Forever \194\183 " .. MARGIN_SITE)
+  f.sub:SetText("Free gold-making tools for WoW Forever \194\183 " .. ns.MARGIN_SITE)
 
   -- full: Get started + What it does
   f.full = {}
@@ -603,7 +604,7 @@ local function buildWelcome()
     line:SetPoint("TOPLEFT", WPAD, ny)
     line:SetWidth(WW - 2 * WPAD)
     line:SetJustifyH("LEFT")
-    line:SetText(MarginUI.S.gold .. "\194\183|r " .. item)
+    line:SetText(ns.MarginUI.S.gold .. "\194\183|r " .. item)
     f.news[#f.news + 1] = line
     ny = ny - math.max(14, line:GetStringHeight()) - 6   -- a line that wraps pushes the next one down
   end
@@ -611,10 +612,10 @@ local function buildWelcome()
 
   f.foot = text(f, 10, "grey", "GameFontHighlightSmall")
   f.foot:SetText("Nothing leaves your PC unless you upload it \194\183 /margin about shows this again")
-  local G = MarginAuction and MarginAuction.goldButton
+  local G = ns.MarginAuction and ns.MarginAuction.goldButton
   f.open = G and G(f, "Open Margin", function()
     f:Hide()
-    if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end
+    if ns.MarginHome and ns.MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then ns.MarginHome.toggle() end
   end) or CreateFrame("Button", nil, f)
   f.ok = G and G(f, "Got it", function() f:Hide() end, true) or CreateFrame("Button", nil, f)
   f.open:SetWidth(120)
@@ -632,7 +633,7 @@ local function buildWelcome()
     self.open:ClearAllPoints()
     self.open:SetPoint("TOPLEFT", self, "TOP", -102, -h - 26)   -- (the pair is centred)
     self.ok:ClearAllPoints()
-    MarginUI.after(self.ok, self.open)
+    ns.MarginUI.after(self.ok, self.open)
     self:SetHeight(h + 26 + 22 + 16)
   end
   return f
@@ -649,7 +650,7 @@ local DOING = {
   { "trade", "INV_Misc_Coin_02", "Trade", "Quick buying and selling" },
 }
 local function buildPicker()
-  local UI = MarginUI
+  local UI = ns.MarginUI
   local f = CreateFrame("Frame", "MarginToolsWelcome", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(PW, PH)
   f:SetPoint("CENTER", 0, 60)
@@ -667,7 +668,7 @@ local function buildPicker()
     f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
   UI.round(f, 6)
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
   if UI.escapable then UI.escapable(f) end
   UI.fade(f)
   -- a soft glow from the top, so it reads as a welcome, not a settings panel
@@ -686,7 +687,7 @@ local function buildPicker()
   f.close:SetPoint("TOPRIGHT", -8, -8)
   local function text(size, color, font)
     local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    fs:SetFont(font or MARGIN_TEXT_FONT or (fs:GetFont()), size, "")
+    fs:SetFont(font or ns.MARGIN_TEXT_FONT or (fs:GetFont()), size, "")
     if color then fs:SetTextColor(UI.rgb(color)) end
     fs:SetJustifyH("CENTER")
     return fs
@@ -695,10 +696,10 @@ local function buildPicker()
   logo:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\Logo")
   logo:SetSize(46, 46)
   logo:SetPoint("TOP", 0, -20)
-  local kick = text(11, "gold", MARGIN_TITLE_FONT)
+  local kick = text(11, "gold", ns.MARGIN_TITLE_FONT)
   kick:SetPoint("TOP", logo, "BOTTOM", 0, -8)
   kick:SetText("MARGIN TOOLS")
-  f.head = text(22, "goldHi", MARGIN_TITLE_FONT)
+  f.head = text(22, "goldHi", ns.MARGIN_TITLE_FONT)
   f.head:SetPoint("TOP", kick, "BOTTOM", 0, -6)
   f.sub = text(11, "grey")
   f.sub:SetPoint("TOP", f.head, "BOTTOM", 0, -8)
@@ -731,11 +732,11 @@ local function buildPicker()
     card.icon:SetTexture("Interface\\Icons\\" .. c[2])
     card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     card.title = card:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    card.title:SetFont(MARGIN_TEXT_FONT or (card.title:GetFont()), 12, "")
+    card.title:SetFont(ns.MARGIN_TEXT_FONT or (card.title:GetFont()), 12, "")
     card.title:SetPoint("TOP", card.icon, "BOTTOM", 0, -6)
     card.title:SetText(c[3])
     card.desc = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    card.desc:SetFont(MARGIN_TEXT_FONT or (card.desc:GetFont()), 10, "")
+    card.desc:SetFont(ns.MARGIN_TEXT_FONT or (card.desc:GetFont()), 10, "")
     card.desc:SetPoint("TOP", card.title, "BOTTOM", 0, -3)
     card.desc:SetWidth(CW - 12)
     card.desc:SetJustifyH("CENTER")
@@ -758,11 +759,11 @@ local function buildPicker()
     card:SetScript("OnClick", function(self) f.picks[c[1]] = not f.picks[c[1]] or nil self:look() end)
     f.cards[c[1]] = card
   end
-  local G = MarginAuction and MarginAuction.goldButton
+  local G = ns.MarginAuction and ns.MarginAuction.goldButton
   f.go = G and G(f, "Get started", function()
-    if MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, f.picks) end
+    if ns.MarginSettings and ns.MarginSettings.applyDoing then pcall(ns.MarginSettings.applyDoing, f.picks) end
     f:Hide()
-    if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then MarginHome.toggle() end
+    if ns.MarginHome and ns.MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then ns.MarginHome.toggle() end
   end) or CreateFrame("Button", nil, f)
   f.go:SetHeight(26)
   f.go:SetWidth(200)
@@ -776,7 +777,7 @@ local function buildPicker()
   end)
   return f
 end
-function MarginWelcomePicker()
+function ns.MarginWelcomePicker()
   picker = picker or buildPicker()
   -- your name in the headline when the title font has its letters (plain A-Z; Forever names have a first and a last
   -- name: the first is enough)
@@ -837,7 +838,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
       local function ask()   -- never in a fight: it waits until you're out
         if InCombatLockdown and InCombatLockdown() then C_Timer.After(10, ask) return end
         MarginScannerDB.doingAsked, MarginScannerDB.welcomed = PICKER_VERSION, WELCOME_VERSION
-        if MarginHome and MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then pcall(MarginHome.toggle) end
+        if ns.MarginHome and ns.MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then pcall(ns.MarginHome.toggle) end
       end
       C_Timer.After(5, ask)
     elseif MarginScannerDB and MarginScannerDB.welcomed ~= WELCOME_VERSION then
@@ -932,7 +933,7 @@ local function MS_closest(cmd)
   local best, bestD
   local names = {}
   for _, k in ipairs(KNOWN) do names[#names + 1] = k end
-  for k in pairs(MarginCommands or {}) do names[#names + 1] = k end
+  for k in pairs(ns.MarginCommands or {}) do names[#names + 1] = k end
   for _, k in ipairs(names) do
     local d = editDistance(cmd, k)
     if not bestD or d < bestD then best, bestD = k, d end
@@ -941,13 +942,13 @@ local function MS_closest(cmd)
 end
 local function MS_unknown(cmd, rest)
   local near = MS_closest(cmd)
-  local C = MarginUI and MarginUI.S and MarginUI.S.gold or "|cffe8c872"
+  local C = ns.MarginUI and ns.MarginUI.S and ns.MarginUI.S.gold or "|cffe8c872"
   if near then
     say("did you mean " .. C .. "/margin " .. near .. (rest ~= "" and (" " .. rest) or "") .. "|r? (/margin help lists them all)")
     return true
   end
-  if MarginHome and MarginHome.find then
-    MarginHome.find(cmd .. (rest ~= "" and (" " .. rest) or ""))
+  if ns.MarginHome and ns.MarginHome.find then
+    ns.MarginHome.find(cmd .. (rest ~= "" and (" " .. rest) or ""))
     return true
   end
   return false
@@ -955,17 +956,17 @@ end
 
 -- Extensions add their own /margin commands: MarginCommands.cultivate = { run = function(rest) end,
 -- help = { "/margin cultivate", "what it does" } }. Part of the extension contract.
-MarginCommands = MarginCommands or {}
+ns.MarginCommands = ns.MarginCommands or {}
 
 SLASH_MARGINSCANNER1 = "/margin"
 SlashCmdList.MARGINSCANNER = function(msg)
   local cmd, rest = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
   if cmd == "" then   -- /margin on its own: the home screen (MarginHome.lua)
-    if MarginHome then MarginHome.toggle() else say("type /margin help for the commands.") end
+    if ns.MarginHome then ns.MarginHome.toggle() else say("type /margin help for the commands.") end
     return
   end
-  if MarginGold and MarginGold.command(cmd, rest) then return end   -- /margin gold, /margin house (MarginGold.lua)
-  local ext = MarginCommands[cmd]
+  if ns.MarginGold and ns.MarginGold.command(cmd, rest) then return end   -- /margin gold, /margin house (MarginGold.lua)
+  local ext = ns.MarginCommands[cmd]
   if ext and ext.run then   -- extensions get the rest as typed (a note keeps its capitals)
     ext.run((msg or ""):match("^%s*%S+%s*(.-)%s*$") or rest)
     return
@@ -976,7 +977,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     if scanning then finish(" (stopped early)") else say("no scan is running.") end
   elseif cmd == "status" then
     setupDB()
-    local when = MarginScannerDB.scanned and MarginUI.dateText(MarginScannerDB.scanned, true) or "never"
+    local when = MarginScannerDB.scanned and ns.MarginUI.dateText(MarginScannerDB.scanned, true) or "never"
     local skills = 0
     for _ in pairs(MarginScannerDB.skills) do skills = skills + 1 end
     local des = 0
@@ -1046,7 +1047,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
     return
   else
     -- /margin help: the everyday commands, one per line. /margin help all: the rest.
-    local C, G = (MarginUI.S.gold), (MarginUI.S.warm)
+    local C, G = (ns.MarginUI.S.gold), (ns.MarginUI.S.warm)
     local function line(c, what) DEFAULT_CHAT_FRAME:AddMessage("   " .. C .. c .. "|r  " .. G .. what .. "|r") end
     -- Six everyday ones (8 Dec streamline): everything else is on the home screen and in Settings, and listed by
     -- /margin help all.
@@ -1069,7 +1070,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
       line("/margin dock", "moved auction house and profession panels back in place")
       line("/margin reset windows", "every Margin window back where it started")
       line("/margin theme margin|graphite", "color theme (after /reload)")
-      for _, e in pairs(MarginCommands) do if e.help then line(e.help[1], e.help[2]) end end
+      for _, e in pairs(ns.MarginCommands) do if e.help then line(e.help[1], e.help[2]) end end
       line("/margin size 70-200", "window size (or drag the bottom-right corner)")
       line("/margin minimap on|off", "minimap button")
       line("/margin de", "the disenchant queue: one click or key press per item")

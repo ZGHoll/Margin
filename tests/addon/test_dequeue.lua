@@ -2,7 +2,7 @@
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 fireAll("PLAYER_LOGIN")
 local d = MarginGold.db()
-IsPlayerSpell = function(id) return id == 13262 end
+C_SpellBook = { IsSpellKnown = function(id) return id == 13262 end }
 InCombatLockdown = function() return false end
 -- bags: gauntlets (DE 48s), leggings (36s), a bow worth more sold (DE 22s, AH 1g 20s), a purple (not queued by default),
 -- a bound green with a high AH price (can't be sold there: queued), and a green on the Never list

@@ -8,8 +8,10 @@
 --     gave, nothing about you. That's how places nobody has data for, like Mount Hyjal, get in.
 -- No windows here: MarginHubPages.lua has the pages.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.takeIn("MarginUI", "MarginPrices", "MarginRoutes", "MarginRouteNodes", "MarginRouteItems", "MarginRouteNodeIDs", "MarginRouteRidges", "MarginSkinData")
 local SK = {}
-MarginSkins = SK
+ns.MarginSkins = SK
 
 local BASE = 1000                      -- a beast's number among the route nodes: far above every herb and vein
 local KEPT = 2000                      -- skins kept (an upload code carries them all: only a player's newest upload counts)
@@ -25,20 +27,20 @@ function SK.skillFor(level) return level <= 10 and 1 or level <= 20 and (level -
 -- ---------------------------------------------------------------- the hunting grounds
 local beasts = {}                      -- node number -> { creature, name, low, high, skin text, own text }
 do
-  local D = MarginSkinData
+  local D = ns.MarginSkinData
   if type(D) == "table" and D.beasts and D.grounds then
-    MarginRoutes, MarginRouteNodes, MarginRouteItems = MarginRoutes or {}, MarginRouteNodes or {}, MarginRouteItems or {}
+    ns.MarginRoutes, ns.MarginRouteNodes, ns.MarginRouteItems = ns.MarginRoutes or {}, ns.MarginRouteNodes or {}, ns.MarginRouteItems or {}
     local have = {}
-    for _, r in ipairs(MarginRoutes) do have[r.id] = true end
+    for _, r in ipairs(ns.MarginRoutes) do have[r.id] = true end
     for i, b in ipairs(D.beasts) do
       local item, n = tostring(b[5]):match("^(%d+):([%d.]+)")
       beasts[BASE + i] = b
-      MarginRouteNodes[BASE + i] = b[2]
-      MarginRouteItems[BASE + i] = { tonumber(item) or 0, tonumber(n) or 0, SK.skillFor(b[4]) }
+      ns.MarginRouteNodes[BASE + i] = b[2]
+      ns.MarginRouteItems[BASE + i] = { tonumber(item) or 0, tonumber(n) or 0, SK.skillFor(b[4]) }
     end
     for _, r in ipairs(D.grounds) do
       r.prof, r.mins = "Skinning", r.fm
-      if not have[r.id] then MarginRoutes[#MarginRoutes + 1] = r end
+      if not have[r.id] then ns.MarginRoutes[#ns.MarginRoutes + 1] = r end
     end
   end
 end
@@ -79,14 +81,14 @@ end
 -- What you'd get for one, after the auction house's cut; never less than a vendor pays. Read from the price file alone:
 -- asking the game about hundreds of items at once would make it stutter.
 local function price(id, vendor)
-  local d, G = gold(), MarginGold
+  local d, G = gold(), ns.MarginGold
   local house = d and d.house
-  local P, c = MarginPrices and MarginPrices.prices, nil
+  local P, c = ns.MarginPrices and ns.MarginPrices.prices, nil
   if house then
     local p = P and P[house] and P[house][id]
     if p and p > 0 then c = p
-    elseif MarginAuction and MarginAuction.normal then
-      local n, how = MarginAuction.normal(id, house)
+    elseif ns.MarginAuction and ns.MarginAuction.normal then
+      local n, how = ns.MarginAuction.normal(id, house)
       if n and n > 0 and how ~= "rough" then c = how == "fair" and n * 0.5 or n end   -- (few listed: half, as for dungeon drops)
     end
     if c and G and G.cutFor then c = c * (1 - G.cutFor(house)) end
@@ -100,10 +102,10 @@ end
 local slow = {}
 local worth, worthFor, worthOf = {}, nil, nil
 local function clear()   -- (worked out again only for another house or another price file)
-  local house, P = (gold() or {}).house or "", MarginPrices and MarginPrices.prices or false
+  local house, P = (gold() or {}).house or "", ns.MarginPrices and ns.MarginPrices.prices or false
   if worthFor == house and worthOf == P then return end
   worth, worthFor, worthOf, slow = {}, house, P, {}
-  local text = MarginPrices and type(MarginPrices.skinSold) == "table" and MarginPrices.skinSold[house]
+  local text = ns.MarginPrices and type(ns.MarginPrices.skinSold) == "table" and ns.MarginPrices.skinSold[house]
   for id, n in tostring(text or ""):gmatch("(%d+):(%d+)") do slow[tonumber(id)] = tonumber(n) end
 end
 local function beastWorth(node)        -- -> { skin = copper, own = copper, slow = { { item, how many, copper over a vendor's, "skin" or "own" }, ... } }
@@ -128,7 +130,7 @@ local function sharesOf(r, by)         -- how much of a ground each beast is; by
   if by then return by end
   if not shares[r] then
     local s = {}
-    for _, k in ipairs(MarginLoop.kinds(r)) do s[k.node] = k.share end
+    for _, k in ipairs(ns.MarginLoop.kinds(r)) do s[k.node] = k.share end
     shares[r] = s
   end
   return shares[r]
@@ -205,12 +207,12 @@ function SK.pace(r)
   local rows, known = rowsOf(r.map)
   if known[r] == nil then
     known[r] = false
-    local size = #rows >= PACE_NEED and MarginRoute and MarginRoute.mapSize and MarginRoute.mapSize(r.map)
+    local size = #rows >= PACE_NEED and ns.MarginRoute and ns.MarginRoute.mapSize and ns.MarginRoute.mapSize(r.map)
     if size then
       local n, gaps, secs, last = 0, 0, 0, nil
       for i = math.max(1, #rows - PACE_OF + 1), #rows do
         local q, here = rows[i], false
-        for _, s in ipairs(MarginLoop.stops(r) or {}) do
+        for _, s in ipairs(ns.MarginLoop.stops(r) or {}) do
           if yards(size, q.x, q.y, s[1], s[2]) <= NEAR then here = true break end
         end
         if here then
@@ -265,15 +267,15 @@ function SK.looted(guid)
     local n = GetLootSlotInfo and select(3, GetLootSlotInfo(i))
     if id then
       got[#got + 1] = id .. "*" .. (type(n) == "number" and not secret(n) and n > 0 and math.floor(n) or 1)
-      skin = skin or leather[id] or MarginGold.itemKind(id) == "skin"
+      skin = skin or leather[id] or ns.MarginGold.itemKind(id) == "skin"
     end
   end
   if not skin then return end                  -- (whatever that was, nothing came off a beast)
   doneAt = doneAt % 10 + 1
   done[doneAt] = guid
-  if MarginRoute and MarginRoute.skinned then MarginRoute.skinned() end
-  if not d.nodeLog or not MarginUI.on("gather") then return end
-  local map, x, y = MarginRoute.playerPos()
+  if ns.MarginRoute and ns.MarginRoute.skinned then ns.MarginRoute.skinned() end
+  if not d.nodeLog or not ns.MarginUI.on("gather") then return end
+  local map, x, y = ns.MarginRoute.playerPos()
   if not (map and x and y) or (x == 0 and y == 0) then return end
   d.skins = type(d.skins) == "table" and d.skins or {}
   table.insert(d.skins, string.format("%d,%.1f,%.1f,%d,%d,%d,%s", map, x * 100, y * 100, npc, levelOf(guid), time(), table.concat(got, "+")))

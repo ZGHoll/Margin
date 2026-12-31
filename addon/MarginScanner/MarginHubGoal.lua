@@ -1,21 +1,22 @@
 -- Margin Tools: a goal to save for, a tab in Gold (Zach's pick, 12/29/2026). A name and an amount, how far all your characters
 -- together are, what the last seven days brought in, and the quickest way to the rest at today's prices. Each character's gold
 -- is noted as you play it (gold.purse) and never leaves your PC. Hide takes the tab away; Settings > Gold brings it back.
-local HB, IT = MarginHub, MarginItems
-MarginGoal = MarginGoal or {}
-local GO = MarginGoal
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT = ns.MarginHub, ns.MarginItems
+ns.MarginGoal = ns.MarginGoal or {}
+local GO = ns.MarginGoal
 local S, coins, text = HB.S, HB.coins, HB.text
 local PW, PH, GAP = HB.PW, HB.PH, HB.GAP
 local WHITE = "|cffffffff"
 local function grey(t) return S("grey") .. t .. "|r" end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 
 -- ---------------------------------------------------------------- how much you have
 function GO.note(event)
   local d, c = gdb(), GetMoney and GetMoney()
   if not d or type(c) ~= "number" or issecretvalue and issecretvalue(c) then return end
   d.purse = type(d.purse) == "table" and d.purse or {}
-  local me = MarginBags and MarginBags.who and MarginBags.who() or "?"
+  local me = ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who() or "?"
   if c == 0 and event ~= "PLAYER_MONEY" and (d.purse[me] or 0) > 0 then return end   -- (not known yet at login, or gone again at logout)
   d.purse[me] = c
 end
@@ -44,7 +45,7 @@ end
 -- The best dungeon for your level and the best route your Herbalism or Mining can farm, with the hours they need for the rest.
 function GO.ways(left)
   local out, level = {}, tonumber(UnitLevel and UnitLevel("player")) or 0
-  for _, x in ipairs(MarginUI.on("dungeons") and HB.dungeonList() or {}) do
+  for _, x in ipairs(ns.MarginUI.on("dungeons") and HB.dungeonList() or {}) do
     local from, to = tostring(x[5]):match("^(%d+)%D+(%d+)")
     from, to = tonumber(from) or 0, tonumber(to) or 60
     if x[2] > 0 and (level <= 0 or from <= level + 2 and to >= level - 2) then
@@ -52,9 +53,9 @@ function GO.ways(left)
       break
     end
   end
-  for _, x in ipairs(MarginUI.on("gather") and MarginRoute and MarginRoute.allRanked and MarginRoute.allRanked() or {}) do   -- (best first)
+  for _, x in ipairs(ns.MarginUI.on("gather") and ns.MarginRoute and ns.MarginRoute.allRanked and ns.MarginRoute.allRanked() or {}) do   -- (best first)
     local r = x.route
-    local sk = MarginLoop and MarginLoop.skill and MarginLoop.skill(r.prof)
+    local sk = ns.MarginLoop and ns.MarginLoop.skill and ns.MarginLoop.skill(r.prof)
     if sk and (r.skill or 0) <= sk and (x.est or 0) > 0 then
       out[#out + 1] = { name = HB.routeName(r), rate = x.est, go = function() HB.open("route", r.id) end }
       break
@@ -85,7 +86,7 @@ local function field(parent, w, hint)
   e:SetSize(w, 24)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 13, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   e:SetTextColor(1, 1, 1)
   e:SetTextInsets(8, 8, 0, 0)
   e.edge = e:CreateTexture(nil, "BACKGROUND")
@@ -96,12 +97,12 @@ local function field(parent, w, hint)
   e.hint = text(e, 13, "grey")
   e.hint:SetPoint("LEFT", 9, 0)
   e.hint:SetText(hint)
-  local function look(key) e.edge:SetColorTexture(MarginUI.rgb(key, 1)) end
-  MarginUI.onTheme(function() look("btnHot") e.hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  local function look(key) e.edge:SetColorTexture(ns.MarginUI.rgb(key, 1)) end
+  ns.MarginUI.onTheme(function() look("btnHot") e.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1)) end)
   e:SetScript("OnEditFocusGained", function() look("goldHi") end)
   e:SetScript("OnEditFocusLost", function() look("btnHot") end)
   e:SetScript("OnTextChanged", function(self) self.hint:SetShown((self:GetText() or "") == "") end)
-  if MarginController.ignore then MarginController.ignore(e) end
+  if ns.MarginController.ignore then ns.MarginController.ignore(e) end
   return e
 end
 -- two arrows, one in the other: how far you are, over all of it
@@ -109,7 +110,7 @@ local function arrow(f, sub)
   local a = { f:CreateTexture(nil, "ARTWORK", nil, sub), f:CreateTexture(nil, "ARTWORK", nil, sub) }
   a[1]:SetPoint("TOPLEFT")
   a[1]:SetHeight(BAR)
-  a[2]:SetTexture(MarginUI.MEDIA .. "ButtonTip")
+  a[2]:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
   a[2]:SetSize(TIP, BAR)
   a[2]:SetPoint("TOPLEFT", a[1], "TOPRIGHT")
   function a.width(w) a[1]:SetWidth(math.max(1, w - TIP)) end
@@ -125,11 +126,11 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
   p.bar.pct, p.bar.left = text(p.bar, 15), text(p.bar, 12, "grey", "RIGHT")
   p.bar.pct:SetPoint("LEFT", 13, 0)
   p.bar.left:SetPoint("RIGHT", -TIP - 13, 0)
-  MarginUI.onTheme(function()
-    local r, g, b = MarginUI.rgb("soft")
+  ns.MarginUI.onTheme(function()
+    local r, g, b = ns.MarginUI.rgb("soft")
     p.bar.all[1]:SetColorTexture(r, g, b, 1)
     p.bar.all[2]:SetVertexColor(r, g, b, 1)
-    local a, c = { MarginUI.rgb("goldDim") }, { MarginUI.rgb("btnMain") }
+    local a, c = { ns.MarginUI.rgb("goldDim") }, { ns.MarginUI.rgb("btnMain") }
     if p.bar.done[1].SetGradient and CreateColor then
       p.bar.done[1]:SetColorTexture(1, 1, 1, 1)
       p.bar.done[1]:SetGradient("HORIZONTAL", CreateColor(a[1], a[2], a[3], 1), CreateColor(c[1], c[2], c[3], 1))
@@ -172,7 +173,7 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
   p.editing = false
   local function save()
     local d, c = gdb(), GO.parse(p.much:GetText())
-    if not (d and c) then MarginUI.setText(p.wrong, "How much gold? A number, like 1000.") p.much:SetFocus() return end
+    if not (d and c) then ns.MarginUI.setText(p.wrong, "How much gold? A number, like 1000.") p.much:SetFocus() return end
     local n = (p.name:GetText() or ""):gsub("|", ""):gsub("^%s+", ""):gsub("%s+$", "")
     d.goal = { n ~= "" and n or "My goal", c }
     p.editing = false
@@ -218,11 +219,11 @@ end, refresh = function(p, _, fresh)
   p.change:SetShown(goal ~= nil)
   p.change:SetLabel(form and "Cancel" or "Change goal")
   p.hide:ClearAllPoints()
-  if goal then MarginUI.after(p.hide, p.change) else p.hide:SetPoint("BOTTOMLEFT", 0, 0) end
+  if goal then ns.MarginUI.after(p.hide, p.change) else p.hide:SetPoint("BOTTOMLEFT", 0, 0) end
   if form then
     if p.asked ~= form then
       p.name:SetText(goal and goal[1] or "") p.much:SetText(goal and tostring(math.floor(goal[2] / 10000)) or "")
-      MarginUI.setText(p.wrong, "All your characters' gold counts towards it. Nothing leaves your PC.")
+      ns.MarginUI.setText(p.wrong, "All your characters' gold counts towards it. Nothing leaves your PC.")
     end
     p.asked = form
     p.h.set(goal and "Change goal" or "A goal to save for", goal and "A new name, a new amount, or both" or "A name and an amount: Margin shows how far you are and the quickest way there", "", "")
@@ -236,16 +237,16 @@ end, refresh = function(p, _, fresh)
   local due = left > 0 and pace >= 100 and math.ceil(left / pace) or nil
   p.h.set(goal[1], n > 1 and "Your " .. n .. " characters together" or "Your other characters count once you've played them", whole(math.min(have, goal[2])) .. S("grey") .. " of " .. "|r" .. whole(goal[2]),
     left == 0 and S("goldHi") .. "you're there|r" or due and (due > 99 and "a long way at your pace" or "about " .. due .. (due == 1 and " day" or " days") .. " at your pace") or "")
-  p.h.big:SetFont(MARGIN_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 20, "")
+  p.h.big:SetFont(ns.MARGIN_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 20, "")
   local wide = TIP * 2 + far * (PW - TIP * 2)
-  MarginUI.tween("goal", fresh and 0 or p.wide or wide, wide, 0.4, function(v) p.bar.done.width(v) end)
+  ns.MarginUI.tween("goal", fresh and 0 or p.wide or wide, wide, 0.4, function(v) p.bar.done.width(v) end)
   p.wide = wide
   local pct = far >= 1 and 100 or math.min(99, math.floor(far * 100))
   local inside = wide > 70
   p.bar.pct:SetPoint("LEFT", inside and 13 or wide + 8, 0)
-  if inside then p.bar.pct:SetTextColor(MarginUI.rgb("onGold")) else p.bar.pct:SetTextColor(1, 1, 1) end
-  MarginUI.setText(p.bar.pct, pct .. "%")
-  MarginUI.setText(p.bar.left, left > 0 and PW - wide > 130 and whole(left) .. grey(" to go") or "")
+  if inside then p.bar.pct:SetTextColor(ns.MarginUI.rgb("onGold")) else p.bar.pct:SetTextColor(1, 1, 1) end
+  ns.MarginUI.setText(p.bar.pct, pct .. "%")
+  ns.MarginUI.setText(p.bar.left, left > 0 and PW - wide > 130 and whole(left) .. grey(" to go") or "")
   -- a day you spent more than came in hangs under the line
   local most, least = 0, 0
   for i = 1, 7 do most, least = math.max(most, days[i]), math.min(least, days[i]) end
@@ -253,18 +254,18 @@ end, refresh = function(p, _, fresh)
   local each = ROOM / math.max(1, most - least)
   local base = at + (least < 0 and math.floor(-least * each + 0.5) or 0)
   p.zero:SetPoint("BOTTOM", p.week, "BOTTOM", 0, base)
-  p.zero:SetColorTexture(MarginUI.rgb("btnHot", 1))
+  p.zero:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
   for i, c in ipairs(p.cols) do
     local v = days[i]
     c.bar:SetShown(v ~= 0)
     c.bar:SetHeight(math.max(2, math.abs(v) * each))
-    c.bar:SetColorTexture(MarginUI.rgb(v < 0 and "neg" or i == 7 and "btnMain" or "btnHot", v < 0 and 0.55 or 1))
+    c.bar:SetColorTexture(ns.MarginUI.rgb(v < 0 and "neg" or i == 7 and "btnMain" or "btnHot", v < 0 and 0.55 or 1))
     c.bar:ClearAllPoints()
     c.bar:SetPoint(v < 0 and "TOP" or "BOTTOM", p.week, "BOTTOMLEFT", c.x, base)
     c.sum:ClearAllPoints()   -- (over the bar, over the line for one under it)
     c.sum:SetPoint("BOTTOM", p.week, "BOTTOMLEFT", c.x, base + (v > 0 and math.max(2, v * each) or 0) + 5)
-    MarginUI.setText(c.sum, v == 0 and "" or (v < 0 and "-" or "") .. whole(math.abs(v)))
-    MarginUI.setText(c.day, i == 7 and WHITE .. "Today|r" or date("%a", time() - (7 - i) * 86400))
+    ns.MarginUI.setText(c.sum, v == 0 and "" or (v < 0 and "-" or "") .. whole(math.abs(v)))
+    ns.MarginUI.setText(c.day, i == 7 and WHITE .. "Today|r" or date("%a", time() - (7 - i) * 86400))
   end
   local rows = {}
   for i, w in ipairs(left > 0 and GO.ways(left) or {}) do

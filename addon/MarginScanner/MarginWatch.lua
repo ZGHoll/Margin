@@ -2,17 +2,18 @@
 -- Every scan checks it, and so do the price file's hourly prices. What's under its price goes on top with a Buy button; at the
 -- auction house the Scan bar says so in its own line. Nothing pops up, and Buy only puts it on the Buy tab: every purchase is
 -- still its own click. Kept per auction house (gold.watch), the prices are for one.
-local HB, IT = MarginHub, MarginItems
-MarginWatch = MarginWatch or {}
-local W = MarginWatch
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT = ns.MarginHub, ns.MarginItems
+ns.MarginWatch = ns.MarginWatch or {}
+local W = ns.MarginWatch
 local S, coins, text = HB.S, HB.coins, HB.text
 local PW, PH, GAP = HB.PW, HB.PH, HB.GAP
 local MOST = 50
 local GREEN = "|cff6bd978"
-MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
+ns.MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
 local function grey(t) return S("grey") .. t .. "|r" end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function house() local d = gdb() return d and d.house or MarginHouse and MarginHouse.detected end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function house() local d = gdb() return d and d.house or ns.MarginHouse and ns.MarginHouse.detected end
 local function atHouse() return AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true end
 
 -- ---------------------------------------------------------------- the list
@@ -24,15 +25,15 @@ function W.list()
 end
 local function entry(id) for i, e in ipairs(W.list()) do if e[1] == id then return e, i end end end
 W.entry = entry
-function W.changed() W.seen, W.hitsAt = nil, nil if MarginScan and MarginScan.changed then MarginScan.changed() end end
+function W.changed() W.seen, W.hitsAt = nil, nil if ns.MarginScan and ns.MarginScan.changed then ns.MarginScan.changed() end end
 -- Your price: whole silver from a silver up, copper under it (as on Sell).
 local function round(c) c = math.floor(c + 0.5) return c >= 100 and c - c % 100 or math.max(1, c) end
-function W.now(id) return IT.today(id) or MarginAuction and MarginAuction.normal and (MarginAuction.normal(id)) or nil end
+function W.now(id) return IT.today(id) or ns.MarginAuction and ns.MarginAuction.normal and (ns.MarginAuction.normal(id)) or nil end
 -- Starts 10% under today's price. false: no price to start from, or the list is full.
 function W.add(id)
   if entry(id) then return true end
   local d, h, now = gdb(), house(), W.now(id)
-  if not (d and h and now) or MarginVersions.is(id) or #W.list() >= MOST then return false end
+  if not (d and h and now) or ns.MarginVersions.is(id) or #W.list() >= MOST then return false end
   d.watch = type(d.watch) == "table" and d.watch or {}
   d.watch[h] = type(d.watch[h]) == "table" and d.watch[h] or {}
   table.insert(d.watch[h], { id, round(now * 0.9) })
@@ -73,7 +74,7 @@ function W.hits()
   local t = GetTime()
   if W.hitsAt and t - W.hitsAt < 2 then return W.hitN, W.hitKey end
   local n, key = 0, {}
-  if MarginUI.on("ah") then
+  if ns.MarginUI.on("ah") then
     for _, e in ipairs(W.list()) do
       local now = IT.today(e[1])
       if now and now < e[2] then n = n + 1 key[n] = e[1] end
@@ -120,7 +121,7 @@ local function field(parent, w, h)
   e:SetSize(w, h)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   e:SetTextColor(1, 1, 1)
   e:SetTextInsets(8, 8, 0, 0)
   e.edge = e:CreateTexture(nil, "BACKGROUND")
@@ -128,8 +129,8 @@ local function field(parent, w, h)
   e.hole = e:CreateTexture(nil, "BORDER")
   e.hole:SetPoint("TOPLEFT", 1, -1)
   e.hole:SetPoint("BOTTOMRIGHT", -1, 1)
-  function e.look(key) e.edge:SetColorTexture(MarginUI.rgb(key, 1)) end
-  MarginUI.onTheme(function() e.look("btnHot") e.hole:SetColorTexture(MarginUI.rgb("navy", 1)) end)
+  function e.look(key) e.edge:SetColorTexture(ns.MarginUI.rgb(key, 1)) end
+  ns.MarginUI.onTheme(function() e.look("btnHot") e.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1)) end)
   return e
 end
 local function stopEdit(p, keep)
@@ -182,7 +183,7 @@ local function buildRow(p, i)
   b.tick = b:CreateTexture(nil, "ARTWORK", nil, 2)
   b.tick:SetSize(1, 12)
   b.at = b:CreateTexture(nil, "ARTWORK", nil, 3)
-  b.at:SetTexture(MarginUI.MEDIA .. "ButtonTip")
+  b.at:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
   b.at:SetSize(8, 12)
   b.price = CreateFrame("Button", nil, b)
   b.price:SetSize(78, 21)
@@ -194,9 +195,9 @@ local function buildRow(p, i)
   b.price.hole:SetPoint("BOTTOMRIGHT", -1, 1)
   b.price.t = text(b.price, 12, nil, "CENTER")
   b.price.t:SetPoint("CENTER")
-  b.price:SetScript("OnClick", function() if b.id then MarginUI.click() startEdit(p, b.id) end end)
-  b.price:SetScript("OnEnter", function(self) self.edge:SetColorTexture(MarginUI.rgb("goldHi", 1)) end)
-  b.price:SetScript("OnLeave", function(self) self.edge:SetColorTexture(MarginUI.rgb(b.cheap and "goldDim" or "btnHot", 1)) end)
+  b.price:SetScript("OnClick", function() if b.id then ns.MarginUI.click() startEdit(p, b.id) end end)
+  b.price:SetScript("OnEnter", function(self) self.edge:SetColorTexture(ns.MarginUI.rgb("goldHi", 1)) end)
+  b.price:SetScript("OnLeave", function(self) self.edge:SetColorTexture(ns.MarginUI.rgb(b.cheap and "goldDim" or "btnHot", 1)) end)
   b.type = field(b, 78, 21)
   b.type:SetPoint("LEFT", 453, 0)
   b.type:SetMaxLetters(14)
@@ -205,21 +206,21 @@ local function buildRow(p, i)
   b.type:SetScript("OnEditFocusLost", function(self) self.look("btnHot") if p.edit and p.edit.box == self then stopEdit(p, true) end end)
   b.type:SetScript("OnEnterPressed", function() stopEdit(p, true) end)
   b.type:SetScript("OnEscapePressed", function() stopEdit(p) end)
-  if MarginController.ignore then MarginController.ignore(b.type) end
-  b.buy = MarginAuction.goldButton(b, "Buy", function()
+  if ns.MarginController.ignore then ns.MarginController.ignore(b.type) end
+  b.buy = ns.MarginAuction.goldButton(b, "Buy", function()
     if not (b.id and atHouse()) then return end
-    if MarginShop.missing(b.id) < 1 then   -- one more than you have
+    if ns.MarginShop.missing(b.id) < 1 then   -- one more than you have
       local n = 0
-      for _, x in ipairs(MarginShop.list() and MarginShop.list().buy or NONE) do if x[1] == b.id then n = x[2] end end
-      MarginShop.addTable({ make = {}, buy = { { b.id, math.max(1, MarginShop.owned(b.id) + 1 - n) } } })
+      for _, x in ipairs(ns.MarginShop.list() and ns.MarginShop.list().buy or NONE) do if x[1] == b.id then n = x[2] end end
+      ns.MarginShop.addTable({ make = {}, buy = { { b.id, math.max(1, ns.MarginShop.owned(b.id) + 1 - n) } } })
     end
-    if MarginBuyQueue and MarginBuyQueue.first then MarginBuyQueue.first(b.id) end
-    MarginAuction.pickTab("buy")
+    if ns.MarginBuyQueue and ns.MarginBuyQueue.first then ns.MarginBuyQueue.first(b.id) end
+    ns.MarginAuction.pickTab("buy")
     HB.refresh()
   end, nil, true)
   b.buy:SetHeight(20)
-  MarginUI.buttonFont(b.buy.text, 10)
-  MarginUI.fit(b.buy, b.buy.text, 24, 34)
+  ns.MarginUI.buttonFont(b.buy.text, 10)
+  ns.MarginUI.fit(b.buy, b.buy.text, 24, 34)
   b.buy:SetPoint("RIGHT", -10, 0)
   b.togo = text(b, 11, "grey", "RIGHT")
   b.togo:SetPoint("RIGHT", -10, 0)
@@ -228,12 +229,12 @@ local function buildRow(p, i)
   b:SetScript("OnClick", function(_, button)
     if not b.id then return end
     if button == "RightButton" then W.remove(b.id) HB.refresh() return end
-    MarginUI.click()
+    ns.MarginUI.click()
     HB.pages.item.tab = "watch"
     HB.open("item", b.id)
   end)
   local function paint(over)
-    local r, g, c = MarginUI.rgb(over and "btnHot" or "btn")
+    local r, g, c = ns.MarginUI.rgb(over and "btnHot" or "btn")
     b.hot:SetColorTexture(r, g, c, over and 0.9 or b.cheap and 0.75 or 0)
   end
   b.paint = paint
@@ -248,9 +249,9 @@ local function drawRow(b, e)
   b.e, b.id = e, id
   b.cheap = now ~= nil and IT.today(id) ~= nil and now < want
   b.icon:SetTexture(IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
-  MarginUI.setText(b.name, IT.colored(id))
-  MarginUI.setText(b.now, now and coins(now) or grey("no price now"))
-  if b.cheap then b.now:SetTextColor(MarginUI.rgb("goldHi")) else b.now:SetTextColor(1, 1, 1) end
+  ns.MarginUI.setText(b.name, IT.colored(id))
+  ns.MarginUI.setText(b.now, now and coins(now) or grey("no price now"))
+  if b.cheap then b.now:SetTextColor(ns.MarginUI.rgb("goldHi")) else b.now:SetTextColor(1, 1, 1) end
   local lo, hi = want, want
   for _, v in ipairs(h and h.line or NONE) do if v > 0 then lo, hi = math.min(lo, v), math.max(hi, v) end end
   if now then lo, hi = math.min(lo, now), math.max(hi, now) end
@@ -258,21 +259,21 @@ local function drawRow(b, e)
   for _, t in ipairs({ b.line, b.part, b.tick, b.at }) do t:SetShown(on) end
   if on then
     local function x(v) return (v - lo) / (hi - lo) * (BAR - 8) + 4 end
-    b.line:SetColorTexture(MarginUI.rgb("btnHot", 1))
-    b.part:SetColorTexture(MarginUI.rgb("goldDim", 0.7))
+    b.line:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    b.part:SetColorTexture(ns.MarginUI.rgb("goldDim", 0.7))
     b.part:SetWidth(math.max(1, x(want)))
-    b.tick:SetColorTexture(MarginUI.rgb("goldHi", 1))
+    b.tick:SetColorTexture(ns.MarginUI.rgb("goldHi", 1))
     b.tick:SetPoint("CENTER", b.line, "LEFT", x(want), 0)
     b.at:SetPoint("CENTER", b.line, "LEFT", x(now), 0)
-    if b.cheap then b.at:SetVertexColor(MarginUI.rgb("goldHi")) else b.at:SetVertexColor(1, 1, 1) end
+    if b.cheap then b.at:SetVertexColor(ns.MarginUI.rgb("goldHi")) else b.at:SetVertexColor(1, 1, 1) end
   end
-  b.price.edge:SetColorTexture(MarginUI.rgb(b.cheap and "goldDim" or "btnHot", 1))
-  b.price.hole:SetColorTexture(MarginUI.rgb("navy", 1))
-  MarginUI.setText(b.price.t, coins(want))
+  b.price.edge:SetColorTexture(ns.MarginUI.rgb(b.cheap and "goldDim" or "btnHot", 1))
+  b.price.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1))
+  ns.MarginUI.setText(b.price.t, coins(want))
   local buy = b.cheap and atHouse()
   b.buy:SetShown(buy)
   b.togo:SetShown(not buy)
-  MarginUI.setText(b.togo, b.cheap and S("goldHi") .. "cheap now|r" or now and coins(math.max(1, round(now - want))) .. grey(" to go") or "")
+  ns.MarginUI.setText(b.togo, b.cheap and S("goldHi") .. "cheap now|r" or now and coins(math.max(1, round(now - want))) .. grey(" to go") or "")
   b.paint(b:IsMouseOver() == true)
   b:Show()
 end
@@ -332,7 +333,7 @@ HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature =
     b.hot = b:CreateTexture(nil, "BACKGROUND")
     b.hot:SetAllPoints()
     b.hot:Hide()
-    MarginUI.onTheme(function() b.hot:SetColorTexture(MarginUI.rgb("btnHot", 0.9)) end)
+    ns.MarginUI.onTheme(function() b.hot:SetColorTexture(ns.MarginUI.rgb("btnHot", 0.9)) end)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(18, 18)
     b.icon:SetPoint("LEFT", 6, 0)
@@ -345,7 +346,7 @@ HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature =
     b.id = false
     b:SetScript("OnEnter", function() b.hot:Show() end)
     b:SetScript("OnLeave", function() b.hot:Hide() end)
-    b:SetScript("OnClick", function() if b.id then MarginUI.click() p.take(b.id) end end)
+    b:SetScript("OnClick", function() if b.id then ns.MarginUI.click() p.take(b.id) end end)
     p.hits[i] = b
   end
   function p.look()
@@ -358,12 +359,12 @@ HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature =
       b:SetShown(id ~= nil)
       if id then
         b.icon:SetTexture(IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
-        MarginUI.setText(b.t, IT.colored(id))
-        MarginUI.setText(b.value, entry(id) and grey("already watching") or coins(W.now(id)))
+        ns.MarginUI.setText(b.t, IT.colored(id))
+        ns.MarginUI.setText(b.value, entry(id) and grey("already watching") or coins(W.now(id)))
       end
     end
     p.about:SetShown(#found == 0)
-    MarginUI.setText(p.about, #t > 1 and "Nothing by that name has a price here." or "Every scan checks the list, and so do the hourly prices when you log in.")
+    ns.MarginUI.setText(p.about, #t > 1 and "Nothing by that name has a price here." or "Every scan checks the list, and so do the hourly prices when you log in.")
   end
   function p.take(id)
     if not W.add(id) then return end
@@ -378,7 +379,7 @@ HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature =
   e:SetScript("OnEditFocusLost", function() e.look("btnHot") end)
   e:SetScript("OnEnterPressed", function() if p.hits[1].id then p.take(p.hits[1].id) end end)
   e:SetScript("OnEscapePressed", function() e:SetText("") p.look() e:ClearFocus() end)
-  if MarginController.ignore then MarginController.ignore(e) end
+  if ns.MarginController.ignore then ns.MarginController.ignore(e) end
   p.foot = text(p, 11, "grey")
   p.foot:SetPoint("BOTTOMLEFT", 3, 3)
   p.foot:SetText("Right-click a line to stop watching it.")
@@ -400,8 +401,8 @@ end, refresh = function(p, id, fresh)
   end
   local n, key = W.hits()
   W.seen = key   -- (you've looked: the Scan bar goes back to its own words)
-  MarginUI.setText(p.none, #list == 0 and "Nothing yet. Add an item below and Margin tells you when it's under the price you picked." or "")
-  MarginUI.setText(p.box.note, #list > #p.rows and (p.first .. "-" .. math.min(#list, p.first + #p.rows - 1) .. " of " .. #list .. " \194\183 scroll")
+  ns.MarginUI.setText(p.none, #list == 0 and "Nothing yet. Add an item below and Margin tells you when it's under the price you picked." or "")
+  ns.MarginUI.setText(p.box.note, #list > #p.rows and (p.first .. "-" .. math.min(#list, p.first + #p.rows - 1) .. " of " .. #list .. " \194\183 scroll")
     or n > 0 and n .. " cheap now" or "")
   p.foot:SetShown(#list > 0)
   for _, t in ipairs(p.heads) do t:SetShown(#list > 0) end

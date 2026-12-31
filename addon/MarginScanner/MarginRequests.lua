@@ -13,22 +13,23 @@
 -- Kept in gold.req: out (your ask), inb (the ones you got). gold.recipes[character][profession]: what each can make,
 -- gold.profLevel the same way: its level when last opened.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local RQ = {}
-MarginRequests = RQ
-local HB, HR = MarginHub, MarginHubRaid
-local CD, IT = MarginCooldowns, MarginItems
+ns.MarginRequests = RQ
+local HB, HR = ns.MarginHub, ns.MarginHubRaid
+local CD, IT = ns.MarginCooldowns, ns.MarginItems
 local text, coins, S = HB.text, HB.coins, HB.S
 local PREFIX, V = "MarginCraft", "1"
 local MOST, KEPT, HOLD, INBOX = 8, 86400, 120, 20   -- items an ask, how long one lasts, seconds between asks, asks kept
 local GREEN = "|cff72d68f"
 local function grey(t) return S("grey") .. t .. "|r" end
-local function set(f, t) MarginUI.setText(f, t) end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function set(f, t) ns.MarginUI.setText(f, t) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function now() return GetServerTime and GetServerTime() or time() end
 local function hidden(v) return issecretvalue and issecretvalue(v) end
-local function me() return MarginParty.nameOf("player") end
-local function who() return MarginBags and MarginBags.who and MarginBags.who() or "?" end
-local function say(t) DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: " .. t) end
+local function me() return ns.MarginParty.nameOf("player") end
+local function who() return ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who() or "?" end
+local function say(t) DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin Tools|r: " .. t) end
 local function itemName(id) return HR.info(id)[1] end
 local function redraw() if HB.shown and HB.shown() then HB.refresh() end end
 
@@ -39,7 +40,7 @@ local function store()
   d.req.inb = type(d.req.inb) == "table" and d.req.inb or {}
   return d.req
 end
-function RQ.on() local d = gdb() return MarginUI.on("craft") and not (d and d.craftAsk == false) end
+function RQ.on() local d = gdb() return ns.MarginUI.on("craft") and not (d and d.craftAsk == false) end
 
 -- ---------------------------------------------------------------- what your characters can make
 -- Read when you open a profession (MarginProfession has just been through its recipes): "made=many:item*n+item*n|..."
@@ -114,7 +115,7 @@ end
 function RQ.matsOf(id)
   local r = RQ.recipe(id)
   if r then return r end
-  local raid = MarginPrices and type(MarginPrices.raid) == "table" and MarginPrices.raid.recipes
+  local raid = ns.MarginPrices and type(ns.MarginPrices.raid) == "table" and ns.MarginPrices.raid.recipes
   local many, list = tostring(type(raid) == "table" and raid[id] or ""):match("^(%d+):([%d%*%+]+)$")
   if not many then return nil end
   r = { many = math.max(1, tonumber(many)), mats = {} }
@@ -440,8 +441,8 @@ end
 local function forget(key, why)
   local e = store().inb[key]
   store().inb[key] = nil
-  if type(e) ~= "table" or not e.added or not (MarginShop and MarginShop.dropAsk) then return end
-  MarginShop.dropAsk(key)
+  if type(e) ~= "table" or not e.added or not (ns.MarginShop and ns.MarginShop.dropAsk) then return end
+  ns.MarginShop.dropAsk(key)
   if why then say(tostring(e.who) .. " " .. why) end
 end
 -- Removed stays removed, however often they say it again (as long as an ask lasts).
@@ -454,7 +455,7 @@ function RQ.drop(key)
   redraw()
 end
 function RQ.whisper(name)
-  local f = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
+  local f = ChatFrameUtil and ChatFrameUtil.SendTell
   if f then pcall(f, name) end
 end
 -- Whether whoever asked brings this material themselves.
@@ -465,7 +466,7 @@ end
 -- What you said yes to, onto your shopping list: the crafts, and the materials they don't bring.
 function RQ.toCrafts(key)
   local e = store().inb[key]
-  if not e or not MarginShop then return end
+  if not e or not ns.MarginShop then return end
   local make, buy = {}, {}
   local ask = { key = key, who = e.who, mats = e.mats, brings = e.brings }
   for _, x in ipairs(e.items) do
@@ -477,13 +478,13 @@ function RQ.toCrafts(key)
     end
   end
   if #make == 0 then return end
-  MarginShop.addTable({ make = make, buy = buy, ask = ask })
+  ns.MarginShop.addTable({ make = make, buy = buy, ask = ask })
   e.added = true
   redraw()
 end
 -- What one of a material costs at your market, or nil.
 local function each(id)
-  local u = MarginAuction.normal(id) or (MarginProfession and MarginProfession.vendorPrice(id))
+  local u = ns.MarginAuction.normal(id) or (ns.MarginProfession and ns.MarginProfession.vendorPrice(id))
   return u and u > 0 and u or nil
 end
 -- What the materials come to at your market, or nil when one has no price. skip(id): the ones that don't count.
@@ -580,7 +581,7 @@ local function buildAlert()
   f.yes = HB.button(f, "I can make it", function() local a = f.act f.dismiss() if a then a() end end, true)
   f.yes:SetPoint("BOTTOMLEFT", 12, 12)
   f.see = HB.button(f, "See it all", function() local k = f.key f.dismiss() if k then HB.open("requests", k) end end)
-  MarginUI.after(f.see, f.yes)
+  ns.MarginUI.after(f.see, f.yes)
   f.no = HB.button(f, "Not now", function() f.dismiss() end)
   f.act = false
   f:HookScript("OnHide", function() if RQ.flush then RQ.flush() end end)
@@ -619,13 +620,13 @@ function RQ.flush()
   f.sub:SetWidth(AW - (many and 28 or 64))
   f.see:SetShown(q.key ~= nil)
   f.no:ClearAllPoints()
-  MarginUI.after(f.no, q.key and f.see or f.yes)
+  ns.MarginUI.after(f.no, q.key and f.see or f.yes)
   set(f.line, q.line)
   set(f.sub, q.sub)
   set(f.yes.text, q.yes)
-  MarginUI.refit(f.yes)
+  ns.MarginUI.refit(f.yes)
   set(f.no.text, q.no)
-  MarginUI.refit(f.no)
+  ns.MarginUI.refit(f.no)
   f.act = q.act
   f.sub:ClearAllPoints()
   if many then   -- one line of words, the pictures, then what they bring and what you can make
@@ -855,16 +856,16 @@ local asking
 local function chip(f, label, onClick)
   local b = CreateFrame("Button", nil, f)
   b:SetHeight(24)
-  b.fill = MarginUI.pill(b, false, true)   -- arrows, joined (Zach, 12/22/2026)
+  b.fill = ns.MarginUI.pill(b, false, true)   -- arrows, joined (Zach, 12/22/2026)
   b.text = text(b, 12, "grey")
-  MarginUI.word(b, b.text)
+  ns.MarginUI.word(b, b.text)
   b.text:SetText(label)
-  MarginUI.fit(b, b.text, 22, 40)
-  b:SetScript("OnClick", function() MarginUI.click() onClick() end)
-  MarginUI.press(b, b.text)
+  ns.MarginUI.fit(b, b.text, 22, 40)
+  b:SetScript("OnClick", function() ns.MarginUI.click() onClick() end)
+  ns.MarginUI.press(b, b.text)
   function b.lit(on, can)
-    MarginUI.paint(b.fill, on and "on" or "normal")
-    if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(MarginUI.rgb("grey")) end
+    ns.MarginUI.paint(b.fill, on and "on" or "normal")
+    if on then b.text:SetTextColor(1, 1, 1) else b.text:SetTextColor(ns.MarginUI.rgb("grey")) end
     b:SetAlpha(can == false and 0.4 or 1)
   end
   return b
@@ -882,7 +883,7 @@ local ASKROWS, FOLKROWS = 10, 4
 -- "Some of each" (a tester's request, Zach's OK on the mockup, 12/27/2026): beside the window, every material of what you
 -- ticked, with a tick for the ones you bring. What you have enough of is ticked until you say otherwise (f.bring).
 local BRINGROWS, BRINGW = 12, 300
-local function owned(id) return MarginShop and (MarginShop.have(id) + (MarginShop.elsewhere(id))) or 0 end
+local function owned(id) return ns.MarginShop and (ns.MarginShop.have(id) + (ns.MarginShop.elsewhere(id))) or 0 end
 local function bringWindow(f, picked)
   local g = K.window("WHAT YOU BRING", 200)
   g:SetParent(f)
@@ -900,7 +901,7 @@ local function bringWindow(f, picked)
     b.tick = HR.tickBox(b)
     b.tick:ClearAllPoints()
     b.tick:SetPoint("LEFT", 7, 0)
-    b.tick:SetScript("OnClick", function() if b.id then MarginUI.click() turn(b.id) end end)
+    b.tick:SetScript("OnClick", function() if b.id then ns.MarginUI.click() turn(b.id) end end)
     b.icon:ClearAllPoints()
     b.icon:SetPoint("LEFT", 32, 0)
     b.name:SetPoint("LEFT", 58, 0)
@@ -910,7 +911,7 @@ local function bringWindow(f, picked)
   end
   g.line = g:CreateTexture(nil, "BORDER")
   g.line:SetHeight(1)
-  MarginUI.onTheme(function() g.line:SetColorTexture(MarginUI.rgb("line", 0.8)) end)
+  ns.MarginUI.onTheme(function() g.line:SetColorTexture(ns.MarginUI.rgb("line", 0.8)) end)
   g.sum = text(g, 12, "grey")
   g.cost = text(g, 12, "white", "RIGHT")
   g:HookScript("OnHide", function() f.side = false end)   -- (its own x or Esc; Some of each opens it again)
@@ -977,7 +978,7 @@ function RQ.openAsk(spec)
       b.tick = HR.tickBox(b)
       b.tick:ClearAllPoints()
       b.tick:SetPoint("LEFT", 7, 0)
-      b.tick:SetScript("OnClick", function() if b.id then MarginUI.click() pick(b.id) end end)
+      b.tick:SetScript("OnClick", function() if b.id then ns.MarginUI.click() pick(b.id) end end)
       b.icon:ClearAllPoints()
       b.icon:SetPoint("LEFT", 32, 0)
       b.left = 58
@@ -986,33 +987,33 @@ function RQ.openAsk(spec)
     end
     -- who's on: a click whispers them and keeps them picked (f.sel, by name: the list can move), until the window opens again
     f.whoL = text(f, 10, "grey")
-    MarginUI.sectionLabel(f.whoL, 10)
+    ns.MarginUI.sectionLabel(f.whoL, 10)
     f.whoL:SetText("ONLINE WITH MARGIN")
     f.whoMore = text(f, 11, "grey", "RIGHT")
     f.whoNone = text(f, 12, "grey")
     f.folk = {}
     for i = 1, FOLKROWS do
       local b = K.itemRow(f, 0, function(name) f.sel = name f.draw() RQ.whisper(name) end)
-      b.fill = MarginUI.pill(b, false, true)   -- an arrow: brighter when picked, dimmer under the mouse
-      function b.lit(hot) MarginUI.paint(b.fill, b.id and b.id == f.sel and "on" or hot and "normal" or "off") end
+      b.fill = ns.MarginUI.pill(b, false, true)   -- an arrow: brighter when picked, dimmer under the mouse
+      function b.lit(hot) ns.MarginUI.paint(b.fill, b.id and b.id == f.sel and "on" or hot and "normal" or "off") end
       b:SetScript("OnEnter", function() b.lit(true) end)
       b:SetScript("OnLeave", function() b.lit() end)
       b.value:SetPoint("RIGHT", -14, 0)
       b.icon:Hide()
       b.name:SetPoint("LEFT", 7, 0)
-      MarginUI.press(b, b.name)
+      ns.MarginUI.press(b, b.name)
       f.folk[i] = b
     end
     f.askL = text(f, 12, "grey") f.askL:SetText("Ask")
     f.guild = chip(f, "Guild", function() f.ch = "GUILD" f.why = false f.draw() end)
     f.party = chip(f, "Party", function() f.ch = "PARTY" f.why = false f.draw() end)
-    MarginUI.after(f.party, f.guild)
+    ns.MarginUI.after(f.party, f.guild)
     f.matL = text(f, 12, "grey") f.matL:SetText("Materials")
     f.have = chip(f, "I have them", function() f.mats, f.side = "h", false f.draw() end)
     f.pay = chip(f, "I'll pay for yours", function() f.mats, f.side = "p", false f.draw() end)
-    MarginUI.after(f.pay, f.have)
+    ns.MarginUI.after(f.pay, f.have)
     f.some = chip(f, "Some of each", function() f.side = f.mats ~= "s" or not f.side f.mats = "s" f.draw() end)
-    MarginUI.after(f.some, f.pay)
+    ns.MarginUI.after(f.some, f.pay)
     function f.count()   -- every material of what's ticked, and how many each
       local list, unknown = RQ.materials(picked())
       f.need = {}
@@ -1053,7 +1054,7 @@ function RQ.openAsk(spec)
       if #l == 0 then f.why = "Tick what you need first." f.draw() return end
       HR.showCopy("COPY FOR DISCORD", RQ.words(l, f.deal()), "Press Ctrl+C, then paste it anywhere: for people without Margin.")
     end)
-    MarginUI.after(f.words, f.go)
+    ns.MarginUI.after(f.words, f.go)
     function f.draw()
       local n, can = #f.items, RQ.places()
       if not can[f.ch] then f.ch = can.GUILD and "GUILD" or can.PARTY and "PARTY" or f.ch end
@@ -1190,7 +1191,7 @@ local function cell(p, x, w)
   c.icon:SetPoint("LEFT", 0, 0)
   c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   c.label = text(c, 10, "label")
-  MarginUI.sectionLabel(c.label, 10)
+  ns.MarginUI.sectionLabel(c.label, 10)
   c.label:SetPoint("LEFT", 0, 0)
   c.value = text(c, 12, nil, "RIGHT")
   c.value:SetPoint("RIGHT", 0, 0)
@@ -1217,14 +1218,14 @@ HB.add("crafting", { key = "requests", label = "Requests", show = function()
   return RQ.on() and (RQ.mine() ~= nil or next(store().inb) ~= nil or HB.current() == "requests")   -- (emptied while you look: it stays)
 end, build = function(p)
   p.mine = HB.panel(p, 0, p.top, PW, 32 + MOST * OUT_H + 8, "You asked for")
-  p.cancel = HB.link(p.mine, "Cancel request", function() MarginUI.click() RQ.cancel() end)
+  p.cancel = HB.link(p.mine, "Cancel request", function() ns.MarginUI.click() RQ.cancel() end)
   p.cancel:SetPoint("TOPRIGHT", -10, -7)
   p.mine.note:ClearAllPoints()
   p.mine.note:SetPoint("RIGHT", p.cancel, "LEFT", -12, 0)
   p.out, p.outFirst = {}, 1
   for i = 1, MOST do
     local b = K.itemRow(p.mine, 32 + (i - 1) * OUT_H)
-    b.tell = HB.link(b, "Whisper", function() if b.name1 then MarginUI.click() RQ.whisper(b.name1) end end)
+    b.tell = HB.link(b, "Whisper", function() if b.name1 then ns.MarginUI.click() RQ.whisper(b.name1) end end)
     b.tell:SetPoint("RIGHT", -6, 0)
     b.name1, b.all = false, false
     b:SetScript("OnEnter", function(self)   -- everyone who can, when there's more than one
@@ -1246,16 +1247,16 @@ end, build = function(p)
   p.shade = p.box:CreateTexture(nil, "BORDER")
   p.split = p.box:CreateTexture(nil, "ARTWORK")
   p.split:SetWidth(1)
-  MarginUI.onTheme(function()
-    p.shade:SetColorTexture(MarginUI.rgb("btn", 0.28))
-    p.split:SetColorTexture(MarginUI.rgb("line", 0.8))
+  ns.MarginUI.onTheme(function()
+    p.shade:SetColorTexture(ns.MarginUI.rgb("btn", 0.28))
+    p.split:SetColorTexture(ns.MarginUI.rgb("line", 0.8))
   end)
   for i = 1, 8 do
     local b = CreateFrame("Button", nil, p.box)
     b:SetHeight(IN_H)
     b.hot = b:CreateTexture(nil, "BACKGROUND")
     b.hot:SetAllPoints()
-    MarginUI.onTheme(function() b.hot:SetColorTexture(MarginUI.rgb("btn", 0.45)) end)
+    ns.MarginUI.onTheme(function() b.hot:SetColorTexture(ns.MarginUI.rgb("btn", 0.45)) end)
     b.hot:Hide()
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(28, 28)
@@ -1271,11 +1272,11 @@ end, build = function(p)
     b:SetScript("OnHide", function(self) self.hot:Hide() end)
     b:SetScript("OnClick", function(self)
       if not self.key then return end
-      MarginUI.click()
+      ns.MarginUI.click()
       p.open, p.lineFirst, p.follow = p.open ~= self.key and self.key or false, 1, true
       HB.refresh()
     end)
-    local function act(fn) return function() if b.key then MarginUI.click() fn(b.key) end end end
+    local function act(fn) return function() if b.key then ns.MarginUI.click() fn(b.key) end end end
     b.last = HB.link(b, "Remove", act(RQ.drop))
     b.last:SetPoint("RIGHT", -6, 0)
     b.yes = HB.link(b, "I can make it", act(RQ.answer))
@@ -1387,14 +1388,14 @@ end, refresh = function(p, key, fresh)
       local reach, all, can = RQ.reach(e), everything(e)   -- (asked in another character's guild or party: only a whisper gets there)
       b.yes:SetShown(not e.yes and reach)
       set(b.yes.text, can < #all and "I can make " .. can or "I can make it")
-      MarginUI.refit(b.yes)
+      ns.MarginUI.refit(b.yes)
       b.tell:SetShown(e.yes == true or not reach)
-      b.add:SetShown(e.yes == true and not e.added and MarginUI.on("ah"))
+      b.add:SetShown(e.yes == true and not e.added and ns.MarginUI.on("ah"))
       set(b.last.text, e.yes and "Done" or "Remove")
-      MarginUI.refit(b.last)
+      ns.MarginUI.refit(b.last)
       local prev, w = b.last, 47 + 8 + 6 + b.last:GetWidth() + 12
       for _, l in ipairs({ b.yes, b.tell, b.add }) do
-        if l:IsShown() then l:ClearAllPoints() MarginUI.before(l, prev) prev = l w = w + l:GetWidth() + 3 end
+        if l:IsShown() then l:ClearAllPoints() ns.MarginUI.before(l, prev) prev = l w = w + l:GetWidth() + 3 end
       end
       b.name:SetPoint("RIGHT", prev, "LEFT", -12, 0)
       b.sub:SetPoint("RIGHT", prev, "LEFT", -12, 0)
@@ -1461,8 +1462,8 @@ local function command(rest)
   say("craft requests are " .. (RQ.on() and "on" or "off") .. ". Margin knows " .. n .. " recipes of yours (open a profession to add its own). Last message: " .. lastResult .. ".")
 end
 RQ.command = command
-if MarginCommands then
-  MarginCommands.crafts = { run = command, help = { "/margin crafts", "craft requests: what Margin knows you can make; /margin crafts test shows a pretend one" } }
+if ns.MarginCommands then
+  ns.MarginCommands.crafts = { run = command, help = { "/margin crafts", "craft requests: what Margin knows you can make; /margin crafts test shows a pretend one" } }
 end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_ADDON", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "TRADE_SKILL_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
@@ -1473,7 +1474,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     C_Timer.After(15, function() pcall(RQ.tidy) pcall(RQ.again) pcall(RQ.hello) end)
     C_Timer.After(25, function() pcall(RQ.remind) end)   -- (after they've had time to say it's no longer wanted)
   elseif event == "TRADE_SKILL_SHOW" then
-    if RQ.on() then C_Timer.After(2, function() pcall(MarginProfession.learnOpen) end) end
+    if RQ.on() then C_Timer.After(2, function() pcall(ns.MarginProfession.learnOpen) end) end
   elseif event == "CHAT_MSG_ADDON" then
     if not hidden(a1) and a1 == PREFIX then pcall(RQ.receive, a1, a2, a3, a4) end
   elseif event == "GROUP_ROSTER_UPDATE" then

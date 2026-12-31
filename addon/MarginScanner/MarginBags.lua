@@ -1,13 +1,14 @@
 -- Margin Tools: items on your characters (1.7.0). Margin remembers what each character carries in their bags, and in
 -- their bank whenever the bank is open, so item tooltips can say "You have 34: Suln 20 (bank 10) · Zachalt 4".
 -- Kept in MarginScannerDB.gold.inv (this account only, never uploaded). Settings > Tooltips, /margin alts.
-MarginBags = MarginBags or {}
-local MB = MarginBags
-local GOLDC, GREYC = MarginUI.S.gold, MarginUI.S.grey
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginBags = ns.MarginBags or {}
+local MB = ns.MarginBags
+local GOLDC, GREYC = ns.MarginUI.S.gold, ns.MarginUI.S.grey
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local MAX_NAMES = 3   -- characters named on the tooltip; the rest are "+N more"
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
 local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
 function MB.who() return who() end   -- this character's key ("Name-Realm"), as the counts use it
@@ -42,8 +43,8 @@ local function count(bagList)
   end
   return out
 end
-local function bagIds() return MarginUI.carriedBags() end
-local function bankIds() return MarginUI.bankBags() end
+local function bagIds() return ns.MarginUI.carriedBags() end
+local function bankIds() return ns.MarginUI.bankBags() end
 
 -- ---------------------------------------------------------------- one answer for each thing in your bags (Zach, 12/29/2026)
 -- Every stack goes to the best of: sell (the auction house, after its cut), disenchant (only what the Disenchant window
@@ -60,21 +61,21 @@ local function neverSell()
   d.neverSell = type(d.neverSell) == "table" and d.neverSell or {}
   return d.neverSell
 end
-function MB.keeps(id) return neverSell()[MarginVersions.base(id)] == true end
+function MB.keeps(id) return neverSell()[ns.MarginVersions.base(id)] == true end
 function MB.keep(id, on)
-  neverSell()[MarginVersions.base(id)] = on and true or nil
-  if MarginAuction and MarginAuction.bagsChanged then MarginAuction.bagsChanged() end
+  neverSell()[ns.MarginVersions.base(id)] = on and true or nil
+  if ns.MarginAuction and ns.MarginAuction.bagsChanged then ns.MarginAuction.bagsChanged() end
 end
 -- What you need yourself: id -> { how many, "list" or "raid" }. The shopping list, and the raid page once you've picked a
 -- spec there on this character.
 function MB.needed()
   local out = {}
-  local l = MarginShop and MarginShop.list and MarginShop.list()
+  local l = ns.MarginShop and ns.MarginShop.list and ns.MarginShop.list()
   for _, e in ipairs(l and l.buy or {}) do
     if tonumber(e[1]) and (tonumber(e[2]) or 0) > 0 then out[e[1]] = { e[2], "list" } end
   end
-  local HR = MarginHubRaid
-  if HR and HR.picked and MarginUI.on("raid") and HR.picked() then
+  local HR = ns.MarginHubRaid
+  if HR and HR.picked and ns.MarginUI.on("raid") and HR.picked() then
     for _, x in ipairs(HR.lines(HR.spec())) do
       if x.on and not (out[x.id] and out[x.id][1] >= x.n) then out[x.id] = { x.n, out[x.id] and "list" or "raid" } end
     end
@@ -84,13 +85,13 @@ end
 function MB.answers()
   local d = gdb()
   local A = { sell = { total = 0 }, de = { total = 0 }, vendor = { total = 0 }, keep = { total = 0, list = 0, raid = 0 }, stacks = 0, unsure = 0 }
-  local MA, V = MarginAuction, MarginVersions
+  local MA, V = ns.MarginAuction, ns.MarginVersions
   if not (d and MA and MA.normal) then return A end
   local info = C_Item and C_Item.GetItemInfo or GetItemInfo
-  local house, cut = d.house or MarginHouse and MarginHouse.detected, MA.cut and MA.cut() or 0.05
+  local house, cut = d.house or ns.MarginHouse and ns.MarginHouse.detected, MA.cut and MA.cut() or 0.05
   local need = MB.needed()
-  local queued, DQ = {}, MarginDEQueue
-  if DQ and DQ.scan and MarginUI.on("de") and DQ.knowsDE and DQ.knowsDE() then
+  local queued, DQ = {}, ns.MarginDEQueue
+  if DQ and DQ.scan and ns.MarginUI.on("de") and DQ.knowsDE and DQ.knowsDE() then
     for _, e in ipairs((DQ.scan())) do queued[e.bag .. ":" .. e.slot] = e.de end
   end
   local by, placed = {}, false
@@ -135,7 +136,7 @@ function MB.answers()
             if not own and (not V.is(id) or V.has(id, house)) then each, sure = MA.normal(id) end
             -- today's price, as everywhere else (one odd listing far above the usual isn't one); only what both prices are
             -- under goes to a vendor
-            local now = each and not own and not V.is(id) and MarginItems and MarginItems.today and MarginItems.today(id) or nil
+            local now = each and not own and not V.is(id) and ns.MarginItems and ns.MarginItems.today and ns.MarginItems.today(id) or nil
             local most = math.max(each or 0, now or 0)
             if now and now <= each * 1.5 then each = now end
             local gets = each and math.floor(each * (1 - cut)) or nil
@@ -143,7 +144,7 @@ function MB.answers()
             if gets and gets <= vendor and most * (1 - cut) > vendor then gets = math.floor(most * (1 - cut)) end   -- (a dip: worth keeping for its usual price)
             if gets and gets > vendor and gets * n >= 100 then put("sell", id, n, gets * n, bag, slot, link)
             elseif vendor > 0 and not part and (quality == 0 or sure ~= "rough" and gets and gets <= vendor and (quality or 9) <= 2 and class and class ~= CONSUMABLE
-                and not TOOLS[base] and not (MarginVendor and MarginVendor.stocked and MarginVendor.stocked(base))) then
+                and not TOOLS[base] and not (ns.MarginVendor and ns.MarginVendor.stocked and ns.MarginVendor.stocked(base))) then
               put("vendor", base, n, vendor * n, bag, slot, link)
             elseif not placed then A.unsure = A.unsure + 1 end   -- (no price, or yours to use: the page says how many)
           end
@@ -229,7 +230,7 @@ end
 
 -- The tooltip line (MarginUI's one tooltip pass). Shown when any character has some, not only this one's bags.
 function MB.tooltipLine(tt, noShow)
-  if not (MB.on() and tt and tt.GetItem) or not (MarginUI.more and MarginUI.more()) then return end   -- (with Shift: 12/28/2026)
+  if not (MB.on() and tt and tt.GetItem) or not (ns.MarginUI.more and ns.MarginUI.more()) then return end   -- (with Shift: 12/28/2026)
   local _, link = tt:GetItem()
   local id = link and tonumber(link:match("item:(%d+)"))
   if not id then return end
@@ -278,7 +279,7 @@ function MB.command(rest)
   for _, key in ipairs(keys) do
     local e, n = d.inv[key], 0
     for _ in pairs(e.bags or {}) do n = n + 1 end
-    say(shortName(key) .. ": " .. n .. " kinds of item in the bags" .. (e.bank and " \194\183 bank seen " .. MarginUI.dateText(e.bankAt or 0) or " \194\183 bank not seen yet"))
+    say(shortName(key) .. ": " .. n .. " kinds of item in the bags" .. (e.bank and " \194\183 bank seen " .. ns.MarginUI.dateText(e.bankAt or 0) or " \194\183 bank not seen yet"))
   end
   say("/margin alts forget <name> \194\183 /margin alts off")
 end

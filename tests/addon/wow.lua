@@ -8,6 +8,15 @@ do
     return raw(...)
   end
 end
+-- The game hands each of an addon's files its name and the addon's own table. Here that table is _G, so the tests can call Margin's parts by their plain names;
+-- test_private.lua loads the addon the way the game does and checks what's left in the globals.
+do
+  local raw = dofile
+  dofile = function(p)
+    if type(p) == "string" and p:find("addon/MarginScanner/", 1, true) then return assert(loadfile(p))("MarginScanner", PRIVATE or _G) end
+    return raw(p)
+  end
+end
 -- Frames: any method the stand-in doesn't know returns a do-nothing function, so the addon's code must not read
 -- its own fields back from frames (keep state in plain tables), which is also good practice in the real game.
 local T = 1000

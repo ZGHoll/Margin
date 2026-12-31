@@ -1,15 +1,16 @@
 -- Margin Tools: Dungeons > Solo farms (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
 -- their own runs with the reset and the walk back in, best paid first; yours beside it. A farm has no number until enough
 -- players have run it (three runs by two of them), and says so. The hourly price file has it (MarginPrices.solo).
-local HB, IT, MF = MarginHub, MarginItems, MarginFarm
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT, MF = ns.MarginHub, ns.MarginItems, ns.MarginFarm
 local S, coins, text = HB.S, HB.coins, HB.text
 local PW, PH, GAP = HB.PW, HB.PH, HB.GAP
-local set = MarginUI.setText
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local set = ns.MarginUI.setText
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function grey(t) return S("grey") .. t .. "|r" end
-local function perHour(c) return "~" .. MarginGold.coinsRound(c) .. "/hr" end
+local function perHour(c) return "~" .. ns.MarginGold.coinsRound(c) .. "/hr" end
 local function plural(n, one, many) return HB.commas and HB.commas(n) .. " " .. (n == 1 and one or many) or n .. " " .. (n == 1 and one or many) end
-local function solo() local d = gdb() local h = d and d.house or MarginHouse and MarginHouse.detected return h and MarginPrices and type(MarginPrices.solo) == "table" and MarginPrices.solo[h] or {} end
+local function solo() local d = gdb() local h = d and d.house or ns.MarginHouse and ns.MarginHouse.detected return h and ns.MarginPrices and type(ns.MarginPrices.solo) == "table" and ns.MarginPrices.solo[h] or {} end
 
 -- The farms people talk about, so the page says where to go before there are runs of them, and how each is done.
 local KNOWN = {
@@ -25,7 +26,7 @@ for _, k in ipairs(KNOWN) do HOW[k[1]] = k[2] end
 -- What's done there, in a line: from what players kill, once that's known.
 local function about(name)
   local often = {}
-  for _, x in ipairs(MarginPrices and type(MarginPrices.soloKills) == "table" and MarginPrices.soloKills[name] or {}) do
+  for _, x in ipairs(ns.MarginPrices and type(ns.MarginPrices.soloKills) == "table" and ns.MarginPrices.soloKills[name] or {}) do
     if x[2] >= 50 then often[#often + 1] = x[1] end
   end
   if #often > 3 then return "usually " .. #often .. " bosses, then back out" end
@@ -82,12 +83,12 @@ HB.add("dungeons", { key = "farms", label = "Solo farms", after = "dungeons", fe
   p.cls = false
   p.me, p.all = HB.pick(p, "For your class"), HB.pick(p, "All")
   p.me:SetPoint("TOPRIGHT", 0, -1)
-  MarginUI.before(p.all, p.me)
+  ns.MarginUI.before(p.all, p.me)
   for _, b in ipairs({ p.all, p.me }) do
     b:SetScript("OnClick", function(self)
       local to = self == p.me
       if to == p.cls then return end
-      MarginUI.click()
+      ns.MarginUI.click()
       p.cls, p.first = to, 1
       HB.refresh()
     end)
@@ -118,7 +119,7 @@ end, refresh = function(p, _, fresh)
   local class, cls = UnitClass("player")
   if fresh then p.first = 1 end
   set(p.me.text, "For a " .. tostring(class or ""):lower())
-  MarginUI.fit(p.me, p.me.text, 30, 50)
+  ns.MarginUI.fit(p.me, p.me.text, 30, 50)
   p.all.pick(not p.cls) p.me.pick(p.cls)
   local list = MF.list(p.cls and cls or nil)
   p.n = #list
@@ -178,7 +179,7 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
     r[4]:SetPoint("TOPRIGHT", -13, y)
     p.k[i] = r
   end
-  MarginUI.onTheme(function() for _, r in ipairs(p.k) do r[2]:SetColorTexture(MarginUI.rgb("line", 1)) end end)
+  ns.MarginUI.onTheme(function() for _, r in ipairs(p.k) do r[2]:SetColorTexture(ns.MarginUI.rgb("line", 1)) end end)
   p.no = text(p.kills, 12, "grey")
   p.no:SetPoint("TOPLEFT", 13, -34)
   p.yours = HB.panel(p, 0, p.top + 220, PW, 100, "Your sessions")
@@ -199,7 +200,7 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
     MF.reopen()
     local r = (gdb() or {}).run
     if r then r.hideTracker = nil end
-    if MF.view(r) then MarginRun.open(true) else MarginRun.show(true) end
+    if MF.view(r) then ns.MarginRun.open(true) else ns.MarginRun.show(true) end
   end)
   p.win:SetPoint("BOTTOMLEFT", 0, 0)
 end, refresh = function(p, name)
@@ -218,9 +219,9 @@ end, refresh = function(p, name)
   local mins = e and e.mins > 0 and e.mins or m and m.secs / 60 or 0
   if not MF.noLimit() and mins <= 13 then bits[#bits + 1] = "5 fresh copies an hour" end
   set(c.sub, table.concat(bits, " \194\183 "))
-  set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. MarginGold.clock(m.secs) .. " on average" or grey((about(name):gsub("^%l", string.upper)) .. "."))
+  set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. ns.MarginGold.clock(m.secs) .. " on average" or grey((about(name):gsub("^%l", string.upper)) .. "."))
   -- what they kill: the usual ones in gold, what most walk past in grey. Without players' runs, what you do.
-  local kills, own = MarginPrices and type(MarginPrices.soloKills) == "table" and MarginPrices.soloKills[name], false
+  local kills, own = ns.MarginPrices and type(ns.MarginPrices.soloKills) == "table" and ns.MarginPrices.soloKills[name], false
   if not kills or #kills == 0 then
     local runs, n, at = MF.runs(name), {}, {}
     kills, own = {}, #runs > 0
@@ -241,7 +242,7 @@ end, refresh = function(p, name)
     if k then
       local often = k[2] >= 50
       set(r[1], often and k[1] or grey(k[1]))
-      r[3]:SetColorTexture(MarginUI.rgb(often and "goldHi" or "grey", 1))
+      r[3]:SetColorTexture(ns.MarginUI.rgb(often and "goldHi" or "grey", 1))
       r[3]:SetWidth(math.max(2, r[2]:GetWidth() * math.min(100, k[2]) / 100))
       set(r[4], k[2] >= 100 and "every run" or k[2] .. (own and "% of your runs" or "% of runs"))
     end
@@ -265,9 +266,9 @@ end, refresh = function(p, name)
     local s = i <= fit and days[i] or nil
     for _, x in ipairs(r) do x:SetShown(s ~= nil) end
     if s then
-      set(r[1], s.day == date("%Y%m%d", time()) and "Today" or MarginUI.dateText(s.at))
+      set(r[1], s.day == date("%Y%m%d", time()) and "Today" or ns.MarginUI.dateText(s.at))
       set(r[2], s.n == 1 and "1 run, " .. MF.long(s.secs) or s.n .. " runs in " .. MF.long(s.secs))
-      set(r[3], s.n > 1 and s.best and "best " .. MarginGold.clock(s.best) or "")
+      set(r[3], s.n > 1 and s.best and "best " .. ns.MarginGold.clock(s.best) or "")
       set(r[4], perHour(MF.rate(s.value, s.secs, s.value / s.n)))
     end
   end

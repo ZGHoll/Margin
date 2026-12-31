@@ -3,18 +3,19 @@
 --  * Show the list: at the auction house it opens Sell; anywhere else, what each would go for.
 --  * Open the queue: the Disenchant window. Vendor has no button here: at a vendor the slim bar sells it (MarginVendor).
 --  * Click an icon: its price page. Right-click: always keep it (the same list as Never on Sell); again: let it go.
-local HB, IT, MB = MarginHub, MarginItems, MarginBags
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT, MB = ns.MarginHub, ns.MarginItems, ns.MarginBags
 local PW, PH, GAP, S, coins, text = HB.PW, HB.PH, HB.GAP, HB.S, HB.coins, HB.text
 local EMPTY = 56   -- how high a group is with nothing in it
 local ICON, STEP, LEFT, RIGHT = 30, 34, 138, 122   -- an icon, from one to the next, where they start, what's kept for the total
 local function grey(t) return S("grey") .. t .. "|r" end
 local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
-local function set(f, t) MarginUI.setText(f, t) end
+local function set(f, t) ns.MarginUI.setText(f, t) end
 local function atHouse() return AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true end
 local function openItem(id) HB.pages.item.tab = "market" HB.open("item", id) end
 local function icon(id) return IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark" end
 local function quality(id)
-  local base = MarginVersions.base(id)
+  local base = ns.MarginVersions.base(id)
   return C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(base) or 1
 end
 
@@ -27,19 +28,19 @@ local GROUPS = {
 local WHY = { list = "It's on your shopping list.", raid = "It's on your raid list.", always = "You always keep it. Right-click to let it go." }
 
 local function showList()
-  if atHouse() and MarginAuction and MarginAuction.pickTab then MarginAuction.pickTab("sell")
+  if atHouse() and ns.MarginAuction and ns.MarginAuction.pickTab then ns.MarginAuction.pickTab("sell")
   else HB.go("bagsell") end
 end
 HB.showSell = showList   -- (Next up on Home has the same button)
 local function press(key)
-  if key == "sell" then showList() elseif key == "de" and MarginDEQueue then MarginDEQueue.open() end
+  if key == "sell" then showList() elseif key == "de" and ns.MarginDEQueue then ns.MarginDEQueue.open() end
 end
 
 local function card(self)
   local e = rawget(self, "entry")
   local rows = {}
   if e.group == "sell" then
-    local own = MarginAuction.ownPrice and MarginAuction.ownPrice(e.id)
+    local own = ns.MarginAuction.ownPrice and ns.MarginAuction.ownPrice(e.id)
     if own then rows[1] = { "Your price", coins(own) .. (e.count > 1 and grey(" each") or "") } end
     if e.count > 1 then rows[#rows + 1] = { "One brings", coins(math.floor(e.value / e.count)) } end
     rows[#rows + 1] = { e.count > 1 and "All " .. e.count .. ", after the cut" or "After the cut", coins(e.value) }
@@ -64,7 +65,7 @@ local function slot(b)
   s.hot:SetColorTexture(1, 1, 1, 0.14)
   s.hot:Hide()
   s.n = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  if MARGIN_TEXT_FONT then s.n:SetFont(MARGIN_TEXT_FONT, 11, "OUTLINE") end
+  if ns.MARGIN_TEXT_FONT then s.n:SetFont(ns.MARGIN_TEXT_FONT, 11, "OUTLINE") end
   s.n:SetPoint("BOTTOMRIGHT", -2, 2)
   s.entry = false
   s:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -98,7 +99,7 @@ local function draw(b, list, group)
     s.entry = e
     s.pic:SetTexture(icon(e.id))
     local q = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality(e.id)]
-    if q and quality(e.id) >= 2 then s.edge:SetColorTexture(q.r, q.g, q.b, 0.9) else s.edge:SetColorTexture(MarginUI.rgb("line", 1)) end
+    if q and quality(e.id) >= 2 then s.edge:SetColorTexture(q.r, q.g, q.b, 0.9) else s.edge:SetColorTexture(ns.MarginUI.rgb("line", 1)) end
     set(s.n, e.count > 1 and tostring(e.count) or "")
     s:SetAlpha(1)
     s:Show()
@@ -136,7 +137,7 @@ HB.add("bags", { key = "bags", label = "Your bags", feature = "ah", build = func
   end
 end, refresh = function(p, _, fresh)
   local A = MB.answers()
-  local de = MarginUI.on("de") and MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE()
+  local de = ns.MarginUI.on("de") and ns.MarginDEQueue and ns.MarginDEQueue.knowsDE and ns.MarginDEQueue.knowsDE()
   p.h.set("Your bags", A.stacks == 0 and "Nothing to sort" or plural(A.stacks, "stack", "stacks") .. " sorted" .. (A.unsure > 0 and ", " .. A.unsure .. " left alone (no price, or yours to use)" or ""),
     A.total > 0 and coins(A.total) or "", A.total > 0 and "if you do all of it" or "")
   local y, room = p.top + 56, PH - p.top - 56
@@ -160,7 +161,7 @@ end, refresh = function(p, _, fresh)
       set(b.sub, any and g[3] or g[1] == "keep" and "right-click anything to keep it" or "nothing right now")
       set(b.sum, list.total > 0 and coins(list.total) or "")
       if rawget(b, "go") then b.go:SetShown(any) end
-      if g[1] == "vendor" then set(b.hint, any and (MarginVendor and MarginVendor.sells() and "at any vendor, one click" or "") or "")
+      if g[1] == "vendor" then set(b.hint, any and (ns.MarginVendor and ns.MarginVendor.sells() and "at any vendor, one click" or "") or "")
       elseif g[1] == "keep" then
         local t = {}
         if list.list > 0 then t[1] = list.list .. " for your list" end

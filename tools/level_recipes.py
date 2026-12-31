@@ -109,17 +109,17 @@ def write(out, taught):
     text = ["-- Written by tools/level_recipes.py: don't edit by hand. Each recipe: item (0: an enchant), how many it makes, the skill",
             "-- to learn it, to turn yellow, to turn gray (0: no way to level, a cooldown or its skill isn't known), what a vendor pays for one, 1 when a trainer teaches it (else the item that",
             "-- does, or 0), materials, an enchant's name.",
-            "MarginLevelRecipes = {"]
+            "local ns = select(2, ...)", "ns.MarginLevelRecipes = {"]
     for prof in sorted(out):
         text.append('  ["%s"] = "%s",' % (prof, out[prof].replace('"', "'")))
     text.append("}")
     text.append("-- More recipe items and the craft each teaches (item*craft), from the game's own tables.")
-    text.append("MarginRecipeItems = {")
+    text.append("ns.MarginRecipeItems = {")
     for prof in sorted(taught):
         text.append('  ["%s"] = "%s",' % (prof, taught[prof]))
     text.append("}")
     text.append("-- Waylaid Crates, from data/crates.json: name, its Favor, and what fills it (one of them).")
-    text.append('MarginCrateList = "%s"' % crates())
+    text.append('ns.MarginCrateList = "%s"' % crates())
     OUT.write_text("\n".join(text) + "\n", encoding="utf8", newline="\n")
 
 

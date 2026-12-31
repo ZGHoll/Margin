@@ -5,9 +5,9 @@ local CD = MarginCooldowns
 local d = MarginGold.db()
 -- this character knows Mooncloth, used 1 hour into a 4-day cooldown
 KNOWN = { [18560] = true }
-IsPlayerSpell = function(id) return KNOWN[id] == true end
+C_SpellBook = { IsSpellKnown = function(id) return KNOWN[id] == true end }
 local CDS = { [18560] = { GT - 3600, 4 * 86400 } }
-GetSpellCooldown = function(id) local c = CDS[id] if c then return c[1], c[2], 1 end return 0, 0, 1 end
+C_Spell = { GetSpellCooldown = function(id) local c = CDS[id] or { 0, 0 } return { startTime = c[1], duration = c[2] } end }
 CD.scan()
 local me = d.cds["Suln-"]
 check("Mooncloth saved with a clock time", me and me.mooncloth and me.mooncloth.readyAt == NOW + 4 * 86400 - 3600, me and me.mooncloth and me.mooncloth.readyAt)

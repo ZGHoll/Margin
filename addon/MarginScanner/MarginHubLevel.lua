@@ -1,15 +1,16 @@
 -- Margin Tools: Level up, beside Best crafts (Zach's pick, 12/29/2026). The cheapest way from your skill to 300 at today's
 -- prices, step by step (MarginLevel.lua works it out). A step opens its own page: what it takes and what you have of it. The
 -- two buttons put materials on the shopping list; nothing is bought from here.
-local HB, IT, LV = MarginHub, MarginItems, MarginLevel
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, IT, LV = ns.MarginHub, ns.MarginItems, ns.MarginLevel
 local S, coins, text = HB.S, HB.coins, HB.text
 local PW, PH, GAP = HB.PW, HB.PH, HB.GAP
 local TOP = 300
 local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
 local GREEN = "|cff6bd978"
-MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
+ns.MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
 local function grey(t) return S("grey") .. t .. "|r" end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function step(s)   -- its name in its color, and its icon
   if s.r.item == 0 then return "|cffffffff" .. s.r.name .. "|r", "Interface\\Icons\\Trade_Engraving" end
   local n, q = IT.name(s.r.item)
@@ -39,19 +40,19 @@ local function bar(p, y, open)
   local function make(i)
     local b = CreateFrame("Button", nil, p)
     b:SetHeight(BAR_H)
-    b.fill = MarginUI.tab(b, false)
+    b.fill = ns.MarginUI.tab(b, false)
     b.word = text(b, 11)
     b.word:SetPoint("LEFT", i == 1 and 7 or 13, 0)
-    if i == 1 then b:SetPoint("TOPLEFT", 0, -y) else MarginUI.after(b, B.list[i - 1]) end
-    b:SetScript("OnClick", function() if b.s and b.s.r then MarginUI.click() open(b.s) end end)
-    b:SetScript("OnEnter", function() if b.s and not b.main then MarginUI.paint(b.fill, "hot") b.word:SetTextColor(1, 1, 1) end end)
+    if i == 1 then b:SetPoint("TOPLEFT", 0, -y) else ns.MarginUI.after(b, B.list[i - 1]) end
+    b:SetScript("OnClick", function() if b.s and b.s.r then ns.MarginUI.click() open(b.s) end end)
+    b:SetScript("OnEnter", function() if b.s and not b.main then ns.MarginUI.paint(b.fill, "hot") b.word:SetTextColor(1, 1, 1) end end)
     b:SetScript("OnLeave", function() B.color(b) end)
     B.list[i] = b
     return b
   end
   function B.color(b)
-    MarginUI.paint(b.fill, b.main and "main" or b.odd and "on" or "normal")
-    if b.main then b.word:SetTextColor(MarginUI.rgb("onGold")) else b.word:SetTextColor(MarginUI.rgb("grey")) end
+    ns.MarginUI.paint(b.fill, b.main and "main" or b.odd and "on" or "normal")
+    if b.main then b.word:SetTextColor(ns.MarginUI.rgb("onGold")) else b.word:SetTextColor(ns.MarginUI.rgb("grey")) end
   end
   function B.set(steps)
     local n = #steps
@@ -64,13 +65,13 @@ local function bar(p, y, open)
       local wide = math.floor(LEAST * i + free * done / all + 0.5) - x   -- (rounded along the way, so the row ends at the edge)
       x = x + wide
       b:SetWidth(wide)
-      MarginUI.setText(b.word, wide >= 40 and tostring(s.from) or "")
+      ns.MarginUI.setText(b.word, wide >= 40 and tostring(s.from) or "")
       B.color(b)
       b:Show()
     end
     for i = n + 1, #B.list do B.list[i].s = nil B.list[i]:Hide() end
   end
-  MarginUI.onTheme(function() for _, b in ipairs(B.list) do B.color(b) end end)
+  ns.MarginUI.onTheme(function() for _, b in ipairs(B.list) do B.color(b) end end)
   return B
 end
 
@@ -87,7 +88,7 @@ local function first(plan)
       local need = s.recipe ~= nil
       for _, m in ipairs(s.need) do if m[3] < m[2] then need = true end end
       local k = LV.kept(plan.prof)
-      local on = k and k[1] == (s.r.item > 0 and s.r.item or s.r.name) and MarginShop.part("level:" .. plan.prof) ~= nil
+      local on = k and k[1] == (s.r.item > 0 and s.r.item or s.r.name) and ns.MarginShop.part("level:" .. plan.prof) ~= nil
       return s, not need and "have" or on and "list" or "need"
     end
   end
@@ -103,11 +104,11 @@ HB.add("crafting", { key = "level", label = "Level up", show = function() return
     b:SetScript("OnClick", function(self)
       local d = gdb()
       if not d or self.on then return end
-      MarginUI.click()
+      ns.MarginUI.click()
       d.levelProf = self.prof
       HB.refresh(true)
     end)
-    if i == 1 then b:SetPoint("TOPLEFT", 0, -p.top) else MarginUI.after(b, p.picks[i - 1]) end
+    if i == 1 then b:SetPoint("TOPLEFT", 0, -p.top) else ns.MarginUI.after(b, p.picks[i - 1]) end
     p.picks[i] = b
   end
   p.in_ = CreateFrame("Frame", nil, p)   -- (the rest, lower when that row is there)
@@ -128,7 +129,7 @@ HB.add("crafting", { key = "level", label = "Level up", show = function() return
   p.all = HB.button(p, "Add every step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan) p.added = p.plan.prof HB.refresh() end
   end)
-  MarginUI.after(p.all, p.buy)
+  ns.MarginUI.after(p.all, p.buy)
 end, refresh = function(p, _, fresh)
   local mine = LV.mine()
   local m = current(mine)
@@ -137,7 +138,7 @@ end, refresh = function(p, _, fresh)
     local x = #mine > 1 and mine[i]
     b:SetShown(x and true or false)
     if x then
-      if b.prof ~= x[1] then b.prof = x[1] b.text:SetText(x[1]) MarginUI.fit(b, b.text, 30, 50) end
+      if b.prof ~= x[1] then b.prof = x[1] b.text:SetText(x[1]) ns.MarginUI.fit(b, b.text, 30, 50) end
       b.pick(x == m)
     end
   end
@@ -176,8 +177,8 @@ end, refresh = function(p, _, fresh)
     else rows[i] = { lead = lead, name = grey("Nothing to make with prices we know") } end
   end
   p.L.set(rows, not fresh)
-  if #rows <= #p.L.rows then MarginUI.setText(p.box.note, sells(plan) and "cost after a vendor buys it" or "materials") end
-  MarginUI.setText(p.hint, how == "list" and "This step stays as it is now, whatever prices do. Your bags, bank and alts count first."
+  if #rows <= #p.L.rows then ns.MarginUI.setText(p.box.note, sells(plan) and "cost after a vendor buys it" or "materials") end
+  ns.MarginUI.setText(p.hint, how == "list" and "This step stays as it is now, whatever prices do. Your bags, bank and alts count first."
     or "Once you've bought the materials for a step, that step stays as it is, whatever prices do.")
   p.buy:SetLabel(how == "have" and "You have it all" or how == "list" and "On your list" or "Add the first step")
   p.buy:SetEnabled(how ~= "have")

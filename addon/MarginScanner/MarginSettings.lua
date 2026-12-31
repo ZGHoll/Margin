@@ -1,18 +1,19 @@
 -- Margin Tools: the settings window. Every on/off in one place, grouped by where you use it; each switch works at once
 -- (no save button) and the slash commands keep working. Opens from the Settings button in the home screen's title bar,
 -- /margin settings, or the game's Options > AddOns > Margin Tools.
-MarginSettings = MarginSettings or {}
-local MS = MarginSettings
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginSettings = ns.MarginSettings or {}
+local MS = ns.MarginSettings
 
-local GOLD = MarginUI.C.gold
-local GREY = MarginUI.C.grey
-local NAVY = MarginUI.C.navy
-local LINE = MarginUI.C.line
+local GOLD = ns.MarginUI.C.gold
+local GREY = ns.MarginUI.C.grey
+local NAVY = ns.MarginUI.C.navy
+local LINE = ns.MarginUI.C.line
 local W, PAD = 348, 14
 local SIDE = 150   -- the sidebar of groups (1.9): the settings sit right of it
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function running() return MarginRoute and MarginRoute.running and MarginRoute.running() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function running() return ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running() end
 local function quiet(f, ...) if f then pcall(f, ...) end end
 -- Saved as nil when on (the default) and false when off, like the slash commands do.
 local function onOrFalse(v) if v then return nil end return false end
@@ -24,10 +25,10 @@ local function onOrFalse(v) if v then return nil end return false end
 -- back on: some parts set themselves up at login, so a small window offers Reload now / Later.
 local function featureRows()
   local rows = {}
-  for _, f in ipairs(MarginUI.FEATURES or {}) do
+  for _, f in ipairs(ns.MarginUI.FEATURES or {}) do
     local key = f[1]
     rows[#rows + 1] = { kind = "switch", label = f[2], hint = f[3], feature = key,
-      get = function() return MarginUI.on(key) end,
+      get = function() return ns.MarginUI.on(key) end,
       set = function(_, v) MS.setFeature(key, v) end }
   end
   return rows
@@ -39,11 +40,11 @@ MS.GROUPS = {
       get = function(d) return d.priceTip ~= false end,
       set = function(d, v) d.priceTip = onOrFalse(v) end },
     { kind = "switch", label = "Costs on recipes", hint = "What it costs to make, and when the recipe has paid for itself",
-      get = function() return MarginLevel == nil or MarginLevel.tipOn() end,
+      get = function() return ns.MarginLevel == nil or ns.MarginLevel.tipOn() end,
       set = function(d, v) d.recipeTip = v and true or false end },
     { kind = "switch", label = "Counts on your characters", hint = "How many each one has. Hold Shift on an item",
       get = function(d) return d.altCounts ~= false end,
-      set = function(d, v) d.altCounts = onOrFalse(v) if not v then d.inv = nil elseif MarginBags then quiet(MarginBags.scanBags) end end },
+      set = function(d, v) d.altCounts = onOrFalse(v) if not v then d.inv = nil elseif ns.MarginBags then quiet(ns.MarginBags.scanBags) end end },
     { kind = "chips", label = "Disenchant value", options = { { "off", "Off" }, { "line", "One line" }, { "full", "Full" } },
       get = function(d) return d.deTooltip == false and "off" or (d.deFull and "full" or "line") end,
       set = function(d, v) d.deTooltip = onOrFalse(v ~= "off") d.deFull = v == "full" or nil end },
@@ -54,22 +55,22 @@ MS.GROUPS = {
       set = function(d, v) if v then d.shopAlts = nil else d.shopAlts = false end end },
     { kind = "switch", label = "Offer to buy at vendors", hint = "Your list's vendor items in one click. Off: buy them at the auction house",
       get = function(d) return d.vendorBuy ~= false end,
-      set = function(d, v) d.vendorBuy = onOrFalse(v) quiet(MarginVendor and MarginVendor.set, v) end },
+      set = function(d, v) d.vendorBuy = onOrFalse(v) quiet(ns.MarginVendor and ns.MarginVendor.set, v) end },
     { kind = "switch", label = "Offer to sell at vendors", hint = "What brings no more anywhere else, in one click. You can buy it back",
       get = function(d) return d.vendorSell ~= false end,
-      set = function(d, v) d.vendorSell = onOrFalse(v) quiet(MarginVendor and MarginVendor.setSells, v) end },
+      set = function(d, v) d.vendorSell = onOrFalse(v) quiet(ns.MarginVendor and ns.MarginVendor.setSells, v) end },
     { kind = "switch", label = "Margin panel at the auction house", hint = "Shopping list, deal tags, Sell your bags",
       get = function(d) return d.ahHelp ~= false end,
-      set = function(d, v) d.ahHelp = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
+      set = function(d, v) d.ahHelp = onOrFalse(v) quiet(ns.MarginAuction and ns.MarginAuction.redraw) end },
     { kind = "switch", label = "Quick buy window for shopping lists", hint = "Prices ready ahead: Buy, Confirm, next",
       get = function(d) return d.buyQueue ~= false end,
-      set = function(d, v) d.buyQueue = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
+      set = function(d, v) d.buyQueue = onOrFalse(v) quiet(ns.MarginAuction and ns.MarginAuction.redraw) end },
     { kind = "switch", label = "Quick post window at the auction house", hint = "Sell your bags: one button, click, posted, next",
       get = function(d) return d.sellQueue ~= false end,
-      set = function(d, v) d.sellQueue = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
+      set = function(d, v) d.sellQueue = onOrFalse(v) quiet(ns.MarginAuction and ns.MarginAuction.redraw) end },
     { kind = "switch", label = "Undercut check on the Auctions tab", hint = "Everything you have listed, undercut ones first",
       get = function(d) return d.undercut ~= false end,
-      set = function(d, v) d.undercut = onOrFalse(v) quiet(MarginAuction and MarginAuction.redraw) end },
+      set = function(d, v) d.undercut = onOrFalse(v) quiet(ns.MarginAuction and ns.MarginAuction.redraw) end },
     { kind = "switch", label = "Live prices at the auction house", hint = "Rechecks your bags and auctions while you aren't clicking",
       get = function(d) return d.liveAH ~= false end,
       set = function(d, v) d.liveAH = onOrFalse(v) end },
@@ -81,20 +82,20 @@ MS.GROUPS = {
       set = function(d, v) d.shareScans = onOrFalse(v) end },
     { kind = "switch", label = "Auction mail summary at the mailbox", hint = "Sold, gold, bought and returned, under the mailbox",
       get = function(d) return d.mailCollect ~= false end,
-      set = function(d, v) d.mailCollect = onOrFalse(v) quiet(MarginMail and MarginMail.refresh) end },
+      set = function(d, v) d.mailCollect = onOrFalse(v) quiet(ns.MarginMail and ns.MarginMail.refresh) end },
   } },
   { "PROFESSIONS", {
     { kind = "switch", label = "Profit panel in the profession window",
       get = function(d) return d.profHelp ~= false end,
       set = function(d, v)
         d.profHelp = onOrFalse(v)
-        for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refresh, w) end
+        for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(ns.MarginProfession and ns.MarginProfession.refresh, w) end
       end },
     { kind = "switch", label = "Ready to craft", hint = "Crafts from your shopping list you have materials for",
       get = function(d) return d.craftNext ~= false end,
       set = function(d, v)
         d.craftNext = onOrFalse(v)
-        for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession and MarginProfession.refreshReady, w) end
+        for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(ns.MarginProfession and ns.MarginProfession.refreshReady, w) end
       end },
     { kind = "switch", label = "Cooldown alerts", hint = "A toast when one is ready, on any of your characters",
       get = function(d) return d.cdAlerts ~= false end,
@@ -114,20 +115,20 @@ MS.GROUPS = {
     -- the same choice as Rules > Better sold in the Disenchant window (never in a settings code: it breaks things up)
     { kind = "switch", label = "Disenchant items worth more sold", hint = "Off: they stay out of the disenchant queue, so you can sell them",
       get = function(d) return d.deIgnoreSold == true end,
-      set = function(d, v) d.deIgnoreSold = v and true or nil quiet(MarginDEQueue and MarginDEQueue.refresh) end },
+      set = function(d, v) d.deIgnoreSold = v and true or nil quiet(ns.MarginDEQueue and ns.MarginDEQueue.refresh) end },
     { kind = "key", id = "deKey", label = "Disenchant key", hint = "One press disenchants the next item in the disenchant queue" },
   } },
   { "ROUTES AND GATHERING", {
     { kind = "switch", label = "Floating route arrow",
       get = function(d) return d.arrow ~= false end,
-      set = function(d, v) d.arrow = v if running() and MarginRoute.arrowCommand then quiet(MarginRoute.arrowCommand, v and "on" or "off") end end },
+      set = function(d, v) d.arrow = v if running() and ns.MarginRoute.arrowCommand then quiet(ns.MarginRoute.arrowCommand, v and "on" or "off") end end },
     -- the range is a slider in the same row (8 Dec streamline: one row, not two)
     { kind = "switch", label = "Gold sparkle on nodes", hint = "And how far away nodes sparkle",
       get = function(d) return d.sparkle ~= false end,
-      set = function(d, v) d.sparkle = onOrFalse(v) quiet(MarginSparkle and MarginSparkle.onRoute, running() ~= nil) end,
+      set = function(d, v) d.sparkle = onOrFalse(v) quiet(ns.MarginSparkle and ns.MarginSparkle.onRoute, running() ~= nil) end,
       slider = { min = 10, max = 100, step = 5, unit = " yd",
         get = function(d) return tonumber(d.sparkleRange) or 40 end,
-        set = function(d, v) d.sparkleRange = v if running() then quiet(MarginSparkle and MarginSparkle.onRoute, true) end end } },
+        set = function(d, v) d.sparkleRange = v if running() then quiet(ns.MarginSparkle and ns.MarginSparkle.onRoute, true) end end } },
     -- one switch for what uploads carry: where you gather and your class in dungeon runs (each still saved on its own)
     { kind = "switch", label = "Share with Margin", hint = "Where you gather and skin, your class in runs, counts of what you use, and your auction sales (no names) go in your uploads",
       get = function(d) return d.nodeLog ~= false and d.recordClass ~= false end,
@@ -144,7 +145,7 @@ MS.GROUPS = {
       set = function(d, v)
         d.boardOn = v and true or nil
         MS.syncBoard(d)
-        if not v and MarginParty then MarginParty.forget(d) end
+        if not v and ns.MarginParty then ns.MarginParty.forget(d) end
       end },
     { kind = "text", label = "Leaderboard name", hint = "Your character's or a nickname; checked by a word filter", max = 24,
       get = function(d) return d.boardName or "" end,
@@ -153,7 +154,7 @@ MS.GROUPS = {
       get = function(d) return d.runTracker ~= false end,
       set = function(d, v)
         d.runTracker = onOrFalse(v)
-        if MarginRun then if v then quiet(MarginRun.show) else quiet(MarginRun.off) end end
+        if ns.MarginRun then if v then quiet(ns.MarginRun.show) else quiet(ns.MarginRun.off) end end
       end },
     { kind = "switch", label = "A goal to save for", hint = "Its own tab in Gold: how far you are, and the quickest way there",
       get = function(d) return d.goalOn ~= false end,
@@ -161,7 +162,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Gold ledger", hint = "Turning it off clears what it saved",
       get = function(d) return d.ledgerOn ~= false end,
       set = function(d, v)
-        if v then d.ledgerOn = nil elseif MarginLedger and MarginLedger.command then quiet(MarginLedger.command, "off") else d.ledgerOn = false end
+        if v then d.ledgerOn = nil elseif ns.MarginLedger and ns.MarginLedger.command then quiet(ns.MarginLedger.command, "off") else d.ledgerOn = false end
       end },
   } },
   { "LOOK", {
@@ -169,20 +170,20 @@ MS.GROUPS = {
       get = function(d) return d.theme == "graphite" and "graphite" or "margin" end,
       set = function(d, v)
         d.theme = v ~= "margin" and v or nil
-        if MarginUI and MarginUI.themeName() ~= v then
-          MarginUI.reloadPrompt(string.upper((MarginUI.THEMES[v] or {}).name or v) .. " THEME", "Reload your interface to see it.")
-        elseif MarginUI then
-          MarginUI.reloadPromptHide()
+        if ns.MarginUI and ns.MarginUI.themeName() ~= v then
+          ns.MarginUI.reloadPrompt(string.upper((ns.MarginUI.THEMES[v] or {}).name or v) .. " THEME", "Reload your interface to see it.")
+        elseif ns.MarginUI then
+          ns.MarginUI.reloadPromptHide()
         end
       end },
     { kind = "slider", label = "Window size", hint = "Every Margin window at once. Applied when you let go", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
-      set = function(_, v) quiet(MarginGold and MarginGold.setScale, v / 100) end },
+      set = function(_, v) quiet(ns.MarginGold and ns.MarginGold.setScale, v / 100) end },
     { kind = "button", label = "Window positions", hint = "Every Margin window back where it started", text = "Reset positions",
       run = function()
-        if not (MarginUI and MarginUI.resetWindows) then return end
-        MarginUI.resetWindows()
-        quiet(MarginUI.reloadPrompt, "WINDOW POSITIONS", "Reload your interface to move the windows that are open.")
+        if not (ns.MarginUI and ns.MarginUI.resetWindows) then return end
+        ns.MarginUI.resetWindows()
+        quiet(ns.MarginUI.reloadPrompt, "WINDOW POSITIONS", "Reload your interface to move the windows that are open.")
       end },
     -- the fade and the click sound together (8 Dec streamline). On when either is on, so nobody loses theirs.
     { kind = "switch", label = "Animations and sounds", hint = "A quick fade when windows open, a soft click on Margin buttons",
@@ -193,7 +194,7 @@ MS.GROUPS = {
       set = function(d, v) d.homeNext = onOrFalse(v) end },
     { kind = "switch", label = "Moving today on the home screen", hint = "Prices that moved more than they usually do since yesterday",
       get = function(d) return d.homeMoves ~= false end,
-      set = function(d, v) d.homeMoves = onOrFalse(v) if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end end },
+      set = function(d, v) d.homeMoves = onOrFalse(v) if ns.MarginHome and ns.MarginHome.layout then quiet(ns.MarginHome.layout) end end },
     { kind = "switch", label = "Cooldowns and shopping list on the home screen", hint = "What's ready to craft, and what's left to buy",
       get = function(d) return d.homeRow ~= false end,
       set = function(d, v) d.homeRow = onOrFalse(v) end },
@@ -201,20 +202,20 @@ MS.GROUPS = {
       options = { { "gold", "Gold/hr" }, { "routes", "Routes" }, { "runs", "Runs" }, { "shop", "Shopping" },
         { "cds", "Cooldowns" }, { "auctions", "Auctions" } },
       hubOptions = { { "gold", "Gold/hr" }, { "auctions", "Auctions" }, { "runs", "Runs" }, { "routes", "Routes" } },   -- (2.0: the rest have pages)
-      get = function(_, k) return MarginHome and MarginHome.tileOn and MarginHome.tileOn(k) end,
-      set = function(_, k, v) if MarginHome and MarginHome.setTile then MarginHome.setTile(k, v) end end },
+      get = function(_, k) return ns.MarginHome and ns.MarginHome.tileOn and ns.MarginHome.tileOn(k) end,
+      set = function(_, k, v) if ns.MarginHome and ns.MarginHome.setTile then ns.MarginHome.setTile(k, v) end end },
   } },
   -- Share (1.9): its page is built by MarginShare (codes for settings and shopping lists)
-  { "SHARE", {}, page = function(pg, w, pad, chip, fontString) return MarginShare.buildPage(pg, w, pad, chip, fontString) end },
+  { "SHARE", {}, page = function(pg, w, pad, chip, fontString) return ns.MarginShare.buildPage(pg, w, pad, chip, fontString) end },
   { "GENERAL", {
     { kind = "switch", label = "Minimap button",
       get = function(d) return d.minimap ~= false end,
-      set = function(d, v) d.minimap = v quiet(MarginMinimap and MarginMinimap.refresh) end },
+      set = function(d, v) d.minimap = v quiet(ns.MarginMinimap and ns.MarginMinimap.refresh) end },
     { kind = "switch", label = "Quiet mode", hint = "Nothing opens by itself. Auction house and mailbox panels and cooldown alerts stay on",
       get = function(d) return d.quiet == true end,
       set = function(d, v) d.quiet = v or nil end },
     { kind = "button", label = "What you do", hint = "Gather, craft or trade: which windows are on", text = "Change", opens = true,
-      run = function() if MarginWelcomePicker then MarginWelcomePicker() end end },
+      run = function() if ns.MarginWelcomePicker then ns.MarginWelcomePicker() end end },
     { kind = "switch", label = "Login message", hint = "One line in chat, only when there's something to do, like gold waiting in your mail",
       get = function(d) return d.loginLine ~= false end,
       set = function(d, v) d.loginLine = onOrFalse(v) end },
@@ -233,56 +234,56 @@ end
 
 -- A part turned off goes at once: its open windows close and the home window and menus redraw without it.
 function MS.setFeature(key, v)
-  MarginUI.setFeature(key, v)
+  ns.MarginUI.setFeature(key, v)
   if not v then
-    if key == "gather" and running() then quiet(MarginRoute.stop) end
-    if key == "gather" and MarginSparkle and MarginSparkle.onRoute then quiet(MarginSparkle.onRoute, false) end
+    if key == "gather" and running() then quiet(ns.MarginRoute.stop) end
+    if key == "gather" and ns.MarginSparkle and ns.MarginSparkle.onRoute then quiet(ns.MarginSparkle.onRoute, false) end
     if key == "dungeons" then
-      if MarginRun then quiet(MarginRun.hide) end
-      quiet(MarginGold and MarginGold.checkInstance)   -- ends the run under way
+      if ns.MarginRun then quiet(ns.MarginRun.hide) end
+      quiet(ns.MarginGold and ns.MarginGold.checkInstance)   -- ends the run under way
       if MarginToolsRuns and MarginToolsRuns:IsShown() then MarginToolsRuns:Hide() end
     end
     if key == "gold" then
-      quiet(MarginGold and MarginGold.endSession)
+      quiet(ns.MarginGold and ns.MarginGold.endSession)
       if MarginToolsGold and MarginToolsGold:IsShown() and not running() then MarginToolsGold:Hide() end   -- (a route uses it too)
     end
-    if key == "note" and MarginNote and MarginNote.window then
-      local w = MarginNote.window()
-      if w and w:IsShown() then quiet(MarginNote.close) end
+    if key == "note" and ns.MarginNote and ns.MarginNote.window then
+      local w = ns.MarginNote.window()
+      if w and w:IsShown() then quiet(ns.MarginNote.close) end
     end
     if key == "ledger" and MarginToolsLedger and MarginToolsLedger:IsShown() then MarginToolsLedger:Hide() end
     if key == "cds" and MarginToolsCooldowns and MarginToolsCooldowns:IsShown() then MarginToolsCooldowns:Hide() end
-    if key == "de" and MarginToolsDisenchant and MarginToolsDisenchant:IsShown() then quiet(MarginDEQueue.toggle) end
-    if key == "de" and MarginDEQueue and MarginDEQueue.disarm then quiet(MarginDEQueue.disarm) end   -- its key does nothing now
+    if key == "de" and MarginToolsDisenchant and MarginToolsDisenchant:IsShown() then quiet(ns.MarginDEQueue.toggle) end
+    if key == "de" and ns.MarginDEQueue and ns.MarginDEQueue.disarm then quiet(ns.MarginDEQueue.disarm) end   -- its key does nothing now
     if key == "ah" then   -- the quick windows, if the auction house is open
       for _, n in ipairs({ "MarginToolsSellQueue", "MarginToolsBuyQueue", "MarginToolsAuctionsList" }) do local w = _G[n] if w and w.IsShown and w:IsShown() then pcall(w.Hide, w) end end
     end
-    if key == "ah" then quiet(MarginAuction and MarginAuction.redraw) end
-    if key == "craft" and MarginProfession and MarginProfession.redraw then
-      for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(MarginProfession.redraw, w) end
+    if key == "ah" then quiet(ns.MarginAuction and ns.MarginAuction.redraw) end
+    if key == "craft" and ns.MarginProfession and ns.MarginProfession.redraw then
+      for _, w in ipairs({ "modern", "trade", "craft" }) do quiet(ns.MarginProfession.redraw, w) end
     end
-    local shown = MarginItems and MarginItems.shown and MarginItems.shown()
+    local shown = ns.MarginItems and ns.MarginItems.shown and ns.MarginItems.shown()
     if (key == "dungeons" and shown == "dungeons") or (key == "gather" and shown == "routes") or (key == "moves" and shown == "moves") then
-      quiet(MarginItems.close)
+      quiet(ns.MarginItems.close)
     end
-  elseif MarginUI.reloadPrompt then
-    for _, f in ipairs(MarginUI.FEATURES or {}) do
-      if f[1] == key then quiet(MarginUI.reloadPrompt, f[2] .. " is on", "Some of it starts after a reload. Reload now, or it starts next time you log in.") end
+  elseif ns.MarginUI.reloadPrompt then
+    for _, f in ipairs(ns.MarginUI.FEATURES or {}) do
+      if f[1] == key then quiet(ns.MarginUI.reloadPrompt, f[2] .. " is on", "Some of it starts after a reload. Reload now, or it starts next time you log in.") end
     end
   end
-  if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end
+  if ns.MarginHome and ns.MarginHome.layout then quiet(ns.MarginHome.layout) end
 end
 
 -- Settings put in place all at once (a settings code, or its Undo): a part they turn off stops what it was doing,
 -- the same as its own switch would. (was: MarginUI.on for each feature, read before)
 function MS.featuresAfter(was)
-  for _, f in ipairs(MarginUI.FEATURES or {}) do
-    if was[f[1]] and not MarginUI.on(f[1]) then MS.setFeature(f[1], false) end
+  for _, f in ipairs(ns.MarginUI.FEATURES or {}) do
+    if was[f[1]] and not ns.MarginUI.on(f[1]) then MS.setFeature(f[1], false) end
   end
 end
 function MS.featuresNow()
   local was = {}
-  for _, f in ipairs(MarginUI.FEATURES or {}) do was[f[1]] = MarginUI.on(f[1]) end
+  for _, f in ipairs(ns.MarginUI.FEATURES or {}) do was[f[1]] = ns.MarginUI.on(f[1]) end
   return was
 end
 
@@ -311,9 +312,9 @@ function MS.applyDoing(picks)
     for _, grp in ipairs(MS.GROUPS) do for _, sp in ipairs(grp[2]) do if sp.label == label then return sp end end end
   end
   local tiles = type(d.homeTiles) == "table" and d.homeTiles or nil
-  if not tiles and MarginHome and MarginHome.TILES and MarginHome.tileOn then   -- (no saved choice yet: the defaults)
+  if not tiles and ns.MarginHome and ns.MarginHome.TILES and ns.MarginHome.tileOn then   -- (no saved choice yet: the defaults)
     tiles = {}
-    for _, k in ipairs(MarginHome.TILES) do if MarginHome.tileOn(k[1]) then tiles[k[1]] = true end end
+    for _, k in ipairs(ns.MarginHome.TILES) do if ns.MarginHome.tileOn(k[1]) then tiles[k[1]] = true end end
   end
   for key, g in pairs(MS.DOING) do
     local want = (not any) or (picks[key] and true or false)
@@ -327,8 +328,8 @@ function MS.applyDoing(picks)
     end
     for _, fk in ipairs(g.features or {}) do   -- a whole part: off for an unpicked group, back only if this turned it off
       local k = "feat:" .. fk
-      if not rowsOn and MarginUI.on(fk) then MS.setFeature(fk, false) off[k] = true   -- (stops what it was doing too)
-      elseif rowsOn and off[k] then MarginUI.setFeature(fk, true) off[k] = nil end
+      if not rowsOn and ns.MarginUI.on(fk) then MS.setFeature(fk, false) off[k] = true   -- (stops what it was doing too)
+      elseif rowsOn and off[k] then ns.MarginUI.setFeature(fk, true) off[k] = nil end
     end
     for _, t in ipairs(g.tiles) do
       local k = "tile:" .. t
@@ -341,7 +342,7 @@ function MS.applyDoing(picks)
   if tiles then d.homeTiles = tiles end
   d.doingOff = next(off) and off or nil
   d.doing = any and { gather = picks.gather or nil, craft = picks.craft or nil, trade = picks.trade or nil } or nil
-  if MarginHome and MarginHome.layout then pcall(MarginHome.layout) end
+  if ns.MarginHome and ns.MarginHome.layout then pcall(ns.MarginHome.layout) end
   if MS.refresh then pcall(MS.refresh) end   -- (it only redraws when Settings is open)
 end
 
@@ -351,7 +352,7 @@ function MS.keepOn()
   local d = gdb()
   local off = d and type(d.doingOff) == "table" and d.doingOff
   if not off then return end
-  if off["feat:cds"] then MarginUI.setFeature("cds", true) off["feat:cds"] = nil end   -- (1.9 test builds turned it off)
+  if off["feat:cds"] then ns.MarginUI.setFeature("cds", true) off["feat:cds"] = nil end   -- (1.9 test builds turned it off)
   if off["Dungeon tracker"] then d.runTracker = nil off["Dungeon tracker"] = nil end   -- (a pick without Gather did, until 12/30/2026)
   for _, g in pairs(MS.DOING) do
     if g.keep then
@@ -364,7 +365,7 @@ function MS.keepOn()
         end
       end
       for _, fk in ipairs(g.features or {}) do   -- and the whole part (1.9's Features)
-        if off["feat:" .. fk] then MarginUI.setFeature(fk, true) off["feat:" .. fk] = nil end
+        if off["feat:" .. fk] then ns.MarginUI.setFeature(fk, true) off["feat:" .. fk] = nil end
       end
     end
   end
@@ -392,20 +393,20 @@ local function makeSwitch(parent)
   b.bg:SetAllPoints()
   b.knob = tex(b, NAVY, 1, "ARTWORK")
   b.knob:SetSize(12, 12)
-  b.round = MarginUI and MarginUI.roundTexture(b.bg, 4, MarginUI.rgb("switchOn", 1)) and MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
-  if MarginUI then MarginUI.pad(b, 4) MarginUI.press(b, nil, b.bg) end
+  b.round = ns.MarginUI and ns.MarginUI.roundTexture(b.bg, 4, ns.MarginUI.rgb("switchOn", 1)) and ns.MarginUI.roundTexture(b.knob, 4, NAVY[1], NAVY[2], NAVY[3], 1)
+  if ns.MarginUI then ns.MarginUI.pad(b, 4) ns.MarginUI.press(b, nil, b.bg) end
   function b:Show_(on)
-    if MarginHub and self.round then   -- 2.0: navy like the buttons, only the knob is gold (Zach, 12/21/2026)
-      if on then MarginUI.paint(self.bg, "on") else self.bg:SetVertexColor(MarginUI.rgb("navy", 1)) end
-      self.knob:SetVertexColor(MarginUI.rgb(on and "goldHi" or "grey", 1))
+    if ns.MarginHub and self.round then   -- 2.0: navy like the buttons, only the knob is gold (Zach, 12/21/2026)
+      if on then ns.MarginUI.paint(self.bg, "on") else self.bg:SetVertexColor(ns.MarginUI.rgb("navy", 1)) end
+      self.knob:SetVertexColor(ns.MarginUI.rgb(on and "goldHi" or "grey", 1))
       self.knob:ClearAllPoints()
       self.knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
       return
     end
     -- 1.7.21: quiet. On: a gold knob on a dim gold track; off: a grey knob on the line colour. (A window of
     -- solid gold switches was a wall of gold.)
-    local c, ca = on and MarginUI.C.switchOn or LINE, on and 0.30 or 1
-    local k = on and MarginUI.C.switchOn or GREY
+    local c, ca = on and ns.MarginUI.C.switchOn or LINE, on and 0.30 or 1
+    local k = on and ns.MarginUI.C.switchOn or GREY
     if self.round then   -- rounded textures are tinted, not recoloured
       self.bg:SetVertexColor(c[1], c[2], c[3], ca)
       self.knob:SetVertexColor(k[1], k[2], k[3], 1)
@@ -421,17 +422,17 @@ end
 
 local function makeChip(parent, text)
   local b = CreateFrame("Button", nil, parent)
-  b.fill = MarginUI.tab(b, false)
+  b.fill = ns.MarginUI.tab(b, false)
   b.text = fs(b, 10)
-  MarginUI.buttonFont(b.text, 9)
-  MarginUI.word(b, b.text)
+  ns.MarginUI.buttonFont(b.text, 9)
+  ns.MarginUI.word(b, b.text)
   b.text:SetText(text)
   b:SetHeight(20)
-  MarginUI.fit(b, b.text, 24, 38)
-  if MarginUI then MarginUI.pad(b, 2) MarginUI.press(b, b.text) end
+  ns.MarginUI.fit(b, b.text, 24, 38)
+  if ns.MarginUI then ns.MarginUI.pad(b, 2) ns.MarginUI.press(b, b.text) end
   function b:Show_(on)
     -- picked: brighter, with white text
-    MarginUI.paint(self.fill, on and "on" or "normal")
+    ns.MarginUI.paint(self.fill, on and "on" or "normal")
     if on then self.text:SetTextColor(1, 1, 1) else self.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   return b
@@ -471,7 +472,7 @@ local function makeSlider(parent, spec, onChange)
     s:SetScript("OnUpdate", nil)
     if s.last then onChange(s.last, true) end
   end)
-  MarginController.slider(s, function(d)
+  ns.MarginController.slider(s, function(d)
     local v = math.max(spec.min, math.min(spec.max, (s.value or spec.min) + d * spec.step))
     if v ~= s.value then onChange(v, true) end
   end)
@@ -483,7 +484,7 @@ local win
 local function houseText()
   local d = gdb()
   local key = d and d.house
-  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do
+  for _, h in ipairs((ns.MarginPrices and ns.MarginPrices.houses) or {}) do
     if h.key == key then return tostring(h.name or key) end
   end
   return key and tostring(key) or "Not chosen yet"
@@ -501,10 +502,10 @@ end
 
 local function build()
   -- 2.0: the same pages inside the one window (MS.embed), without a window of their own round them
-  local hub = MarginHub and MarginHub.pages.settings.frame
+  local hub = ns.MarginHub and ns.MarginHub.pages.settings.frame
   local f = CreateFrame("Frame", hub and "MarginToolsHubSettings" or "MarginToolsSettings", hub or UIParent, not hub and BackdropTemplateMixin and "BackdropTemplate" or nil)
   if hub then
-    SIDE, W = 144, MarginHub.PW - 144   -- the groups, then their settings in a panel
+    SIDE, W = 144, ns.MarginHub.PW - 144   -- the groups, then their settings in a panel
     f:SetPoint("TOPLEFT", 0, 34)   -- (its title's room, not used here)
   else
   f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
@@ -515,25 +516,25 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  if MarginUI then MarginUI.fade(f) end
+  if ns.MarginUI then ns.MarginUI.fade(f) end
   f:SetPoint("CENTER", 0, 40)
-  if MarginUI then MarginUI.place(f, "settings") end
+  if ns.MarginUI then ns.MarginUI.place(f, "settings") end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(NAVY[1], NAVY[2], NAVY[3], 0.97)
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI then MarginUI.round(f, 6) end
-  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if ns.MarginUI then ns.MarginUI.round(f, 6) end
+  if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc closes it
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
   end
   f:SetWidth(SIDE + W)
   f.title = fs(f, nil, GOLD, "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
-  f.title:SetTextColor(MarginUI.rgb("goldHi"))
+  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 11, "") end
+  f.title:SetTextColor(ns.MarginUI.rgb("goldHi"))
   f.title:SetPoint("TOPLEFT", PAD, -9)
   f.title:SetText("Settings")   -- (the heading font's small letters are small capitals)
-  f.close = MarginUI.close(f)
+  f.close = ns.MarginUI.close(f)
   local top = tex(f, LINE, 1)
   top:SetHeight(1)
   top:SetPoint("TOPLEFT", 0, -30)
@@ -543,21 +544,21 @@ local function build()
 
   -- 1.9: whose settings these are. All characters (as always), or only this one.
   f.forLabel = fs(f, 10, GREY)
-  MarginUI.menuFont(f.forLabel, 10)
+  ns.MarginUI.menuFont(f.forLabel, 10)
   f.forLabel:SetPoint("TOPLEFT", hub and 10 or PAD, -41)
-  if hub then MarginUI.menuFont(f.forLabel, 12) end
+  if hub then ns.MarginUI.menuFont(f.forLabel, 12) end
   f.forLabel:SetText("Settings for")
   f.forAll = makeChip(f, "All characters")
   f.forAll:SetPoint("LEFT", f.forLabel, "RIGHT", 8, 0)
   f.forOwn = makeChip(f, "Only this character")
-  MarginUI.after(f.forOwn, f.forAll)
+  ns.MarginUI.after(f.forOwn, f.forAll)
   local function pickFor(own)
-    if not MarginUI.setSettingsOwn or MarginUI.settingsOwn() == own then return end
-    local changed = MarginUI.setSettingsOwn(own)
+    if not ns.MarginUI.setSettingsOwn or ns.MarginUI.settingsOwn() == own then return end
+    local changed = ns.MarginUI.setSettingsOwn(own)
     MS.refresh()
-    if MarginHome and MarginHome.layout then quiet(MarginHome.layout) end
-    if changed and MarginUI.reloadPrompt then
-      quiet(MarginUI.reloadPrompt, own and "THIS CHARACTER'S SETTINGS" or "SHARED SETTINGS", "Reload your interface to see all of them.")
+    if ns.MarginHome and ns.MarginHome.layout then quiet(ns.MarginHome.layout) end
+    if changed and ns.MarginUI.reloadPrompt then
+      quiet(ns.MarginUI.reloadPrompt, own and "THIS CHARACTER'S SETTINGS" or "SHARED SETTINGS", "Reload your interface to see all of them.")
     end
   end
   f.forAll:SetScript("OnClick", function() pickFor(false) end)
@@ -577,11 +578,11 @@ local function build()
     -- bigger words, like the pages' own tabs
     for _, c in ipairs({ f.forAll, f.forOwn }) do
       c:SetHeight(26)
-      MarginUI.buttonFont(c.text, 11)
-      MarginUI.fit(c, c.text, 24, 40)
+      ns.MarginUI.buttonFont(c.text, 11)
+      ns.MarginUI.fit(c, c.text, 24, 40)
     end
     forLine:Hide()
-    f.box = MarginHub.panel(f, SIDE, 70, W, MarginHub.PH - 36)
+    f.box = ns.MarginHub.panel(f, SIDE, 70, W, ns.MarginHub.PH - 36)
   end
 
   -- the tabs (laid out once the heading font is in: a row that's too wide wraps onto a second line)
@@ -599,33 +600,33 @@ local function build()
   for i, gi in ipairs(order) do
     local t = CreateFrame("Button", nil, f)
     t:SetSize(SIDE - 16, 24)
-    t.bg = tex(t, MarginUI.C.btnOn, 1, "BACKGROUND")
+    t.bg = tex(t, ns.MarginUI.C.btnOn, 1, "BACKGROUND")
     t.bg:SetAllPoints()
     if hub then
       t:SetSize(SIDE - 10, 30)
       t.bg:Hide()
-      t.bg = MarginUI.pill(t, false, true)   -- the page you're on is an arrow, like the sidebar's section beside it
-      MarginUI.paint(t.bg, "off")
-      MarginUI.onTheme(function() MarginUI.paint(t.bg, t.on and "on" or "off") end)
+      t.bg = ns.MarginUI.pill(t, false, true)   -- the page you're on is an arrow, like the sidebar's section beside it
+      ns.MarginUI.paint(t.bg, "off")
+      ns.MarginUI.onTheme(function() ns.MarginUI.paint(t.bg, t.on and "on" or "off") end)
     end
     t.text = fs(t, 12, GREY)
-    MarginUI.menuFont(t.text, hub and 13 or 12)
+    ns.MarginUI.menuFont(t.text, hub and 13 or 12)
     t.text:SetPoint("LEFT", 10, 0)
     t.text:SetText(tabName(MS.GROUPS[gi][1]))
-    t.line = tex(t, MarginUI.C.goldHi, 1, "OVERLAY")
+    t.line = tex(t, ns.MarginUI.C.goldHi, 1, "OVERLAY")
     t.line:SetWidth(2)
     t.line:SetPoint("TOPLEFT", 0, 0)
     t.line:SetPoint("BOTTOMLEFT", 0, 0)
     t.gi = gi
     t:SetScript("OnClick", function() MS.select(gi) end)
-    if MarginUI then MarginUI.press(t, t.text) end
+    if ns.MarginUI then ns.MarginUI.press(t, t.text) end
     f.tabs[i] = t
   end
   f.tabLine = tex(f, LINE, 1)   -- the sidebar's edge
   f.tabLine:SetWidth(1)
   if hub then
     f.tabLine:Hide()
-    f.report = MarginHub.link(f, "Report a bug", function() if MarginReport then MarginReport.open() end end)
+    f.report = ns.MarginHub.link(f, "Report a bug", function() if ns.MarginReport then ns.MarginReport.open() end end)
     f.report:SetPoint("BOTTOMLEFT", f.box, "BOTTOMLEFT", 10 - SIDE, 7)
   end
 
@@ -640,14 +641,14 @@ local function build()
     f.pages[gi] = pg
     local y = -4
     local specs = group[2]
-    if group.page then y = -((MarginShare and group.page(pg, W, PAD, makeChip, fs)) or 40) + 6 end
+    if group.page then y = -((ns.MarginShare and group.page(pg, W, PAD, makeChip, fs)) or 40) + 6 end
     -- 2.0: the page has a set height, so its rows are as roomy as their number allows
     local hintH, plainH = 36, 26
     local function twoLines(spec)   -- an explanation too long for one line gets a second one instead of "..."
-      return hub and hintH >= 36 and spec.kind == "switch" and MarginHub.wide(spec.hint or "", 11) > W - 2 * PAD - 42
+      return hub and hintH >= 36 and spec.kind == "switch" and ns.MarginHub.wide(spec.hint or "", 11) > W - 2 * PAD - 42
     end
     if hub then
-      local room = MarginHub.PH - 36 - 2 + y
+      local room = ns.MarginHub.PH - 36 - 2 + y
       for _, k in ipairs({ { 44, 36 }, { 40, 32 }, { 36, 28 }, { 33, 26 } }) do
         hintH, plainH = k[1], k[2]
         local need = 0
@@ -667,7 +668,7 @@ local function build()
       local mid = y - h / 2   -- the row's middle, where its control sits
       r.label = fs(pg, 11)
       local tight = hub and hintH < 36   -- (twelve switches: smaller names, so the rows keep some air)
-      MarginUI.menuFont(r.label, hub and (tight and 12 or 13) or 11)
+      ns.MarginUI.menuFont(r.label, hub and (tight and 12 or 13) or 11)
       r.label:SetTextColor(0.92, 0.91, 0.87)
       r.label:SetWordWrap(false)
       r.label:SetPoint("TOPLEFT", PAD, y - (hub and (hasHint and (h - (tight and 25 or 28) - (twoLines(spec) and 14 or 0)) / 2 or (h - 14) / 2) or (hasHint and 6 or 7)))
@@ -675,7 +676,7 @@ local function build()
       if hasHint then
         r.hint = CreateFrame("Frame", nil, pg)
         r.hint.text = fs(r.hint, 10, GREY)
-        MarginUI.menuFont(r.hint.text, hub and 11 or 10)
+        ns.MarginUI.menuFont(r.hint.text, hub and 11 or 10)
         r.hint.text:SetTextColor(GREY[1], GREY[2], GREY[3])
         r.hint.text:SetWordWrap(false)
         r.hint.text:SetText(spec.hint)
@@ -722,7 +723,7 @@ local function build()
         for i = #spec.options, 1, -1 do
           local o = spec.options[i]
           local c = makeChip(pg, o[2])
-          if prev then MarginUI.before(c, prev) else c:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid) end
+          if prev then ns.MarginUI.before(c, prev) else c:SetPoint("RIGHT", pg, "TOPRIGHT", -PAD, mid) end
           prev = c
           c:SetScript("OnClick", function()
             local d = gdb()
@@ -747,7 +748,7 @@ local function build()
           c.box:SetSize(10, 10)
           c.box:SetPoint("LEFT", 0, 0)
           c.text = fs(c, 11)
-          MarginUI.menuFont(c.text, hub and 12 or 11)
+          ns.MarginUI.menuFont(c.text, hub and 12 or 11)
           c.text:SetPoint("LEFT", c.box, "RIGHT", 7, 0)
           c.text:SetText(o[2])
           function c:Show_(on)
@@ -842,14 +843,14 @@ local function build()
   f.foot = tex(f, LINE, 1)
   f.foot:SetHeight(1)
   f.house = fs(f, 10, GREY)
-  MarginUI.menuFont(f.house, 10)
+  ns.MarginUI.menuFont(f.house, 10)
   f.change = CreateFrame("Button", nil, f)
   f.change:SetSize(60, 14)
   f.change.text = fs(f.change, 10, GOLD)
-  MarginUI.buttonFont(f.change.text, 10)
+  ns.MarginUI.buttonFont(f.change.text, 10)
   f.change.text:SetPoint("RIGHT")
   f.change.text:SetText("Change")
-  f.change:SetScript("OnClick", function() if MarginHome and MarginHome.pickHouse then quiet(MarginHome.pickHouse) end end)
+  f.change:SetScript("OnClick", function() if ns.MarginHome and ns.MarginHome.pickHouse then quiet(ns.MarginHome.pickHouse) end end)
   f.house:SetPoint("RIGHT", f.change, "LEFT", -8, 0)
   f.house:SetWordWrap(false)
   if hub then f.foot:Hide() f.house:Hide() f.change:Hide() end   -- (the window's own header has the market and Change)
@@ -866,10 +867,10 @@ function MS.layoutTabs()
   local f = win
   if not f then return end
   local top = -64   -- under the title and the "Settings for" line
-  if MarginHub then top = -66 end   -- (2.0: level with the panel the settings sit in)
+  if ns.MarginHub then top = -66 end   -- (2.0: level with the panel the settings sit in)
   for i, t in ipairs(f.tabs) do
     t:ClearAllPoints()
-    if MarginHub then t:SetPoint("TOPLEFT", 0, top - 4 - (i - 1) * 33) else t:SetPoint("TOPLEFT", 8, top - 8 - (i - 1) * 27) end
+    if ns.MarginHub then t:SetPoint("TOPLEFT", 0, top - 4 - (i - 1) * 33) else t:SetPoint("TOPLEFT", 8, top - 8 - (i - 1) * 27) end
   end
   local sideH = 8 + #f.tabs * 27 + 8
   local sel = rawget(f, "selected") or (f.tabs[1] and f.tabs[1].gi) or 1
@@ -879,9 +880,9 @@ function MS.layoutTabs()
   pg:SetPoint("TOPLEFT", SIDE, top - 4)
   for _, t in ipairs(f.tabs) do
     local on = t.gi == sel
-    t.line:SetShown(on and not MarginHub)
+    t.line:SetShown(on and not ns.MarginHub)
     t.on = on and true or false
-    if MarginHub then MarginUI.paint(t.bg, on and "on" or "off") else t.bg:SetShown(on) end
+    if ns.MarginHub then ns.MarginUI.paint(t.bg, on and "on" or "off") else t.bg:SetShown(on) end
     if on then t.text:SetTextColor(1, 1, 1) else t.text:SetTextColor(GREY[1], GREY[2], GREY[3]) end
   end
   local footY = top - math.max(sideH, (pg.height or 100) + 4)
@@ -910,7 +911,7 @@ local function setNames()
       if r.hint and r.hint.text then r.hint.text:SetText("") r.hint.text:SetText(r.spec.hint) end
     end
   end
-  if MS.GROUPS[sel] and MS.GROUPS[sel].page and MarginShare and MarginShare.freshText then quiet(MarginShare.freshText) end
+  if MS.GROUPS[sel] and MS.GROUPS[sel].page and ns.MarginShare and ns.MarginShare.freshText then quiet(ns.MarginShare.freshText) end
 end
 function MS.freshText()
   setNames()
@@ -926,7 +927,7 @@ function MS.select(gi)
   MS.freshText()
   MS.refresh()
 end
-MarginUI.afterRefit(function() if win and win:IsShown() then MS.layoutTabs() end end)
+ns.MarginUI.afterRefit(function() if win and win:IsShown() then MS.layoutTabs() end end)
 
 function MS.refresh()
   if not win then return end
@@ -951,9 +952,9 @@ function MS.refresh()
     elseif s.kind == "text" then
       if not (r.ctl.HasFocus and r.ctl:HasFocus()) then r.ctl:SetText(s.get(d) or "") end
     elseif s.kind == "key" and not r.listening then
-      local k = MarginDEQueue and MarginDEQueue.key and MarginDEQueue.key(s.which)
+      local k = ns.MarginDEQueue and ns.MarginDEQueue.key and ns.MarginDEQueue.key(s.which)
       r.ctl.text:SetText(k or "Set key")
-      MarginUI.fit(r.ctl, r.ctl.text, 16, 54)
+      ns.MarginUI.fit(r.ctl, r.ctl.text, 16, 54)
       r.ctl:Show_(k ~= nil)
     elseif s.kind == "slider" and not r.ctl.dragging then
       local v = s.get(d)
@@ -961,29 +962,29 @@ function MS.refresh()
       r.ctl:Show_(v)
     end
   end
-  local own = MarginUI.settingsOwn and MarginUI.settingsOwn() or false
+  local own = ns.MarginUI.settingsOwn and ns.MarginUI.settingsOwn() or false
   local me = UnitName and UnitName("player")
   win.forOwn.text:SetText(type(me) == "string" and me ~= "" and ("Only " .. me) or "Only this character")
-  MarginUI.refit(win.forOwn)
+  ns.MarginUI.refit(win.forOwn)
   win.forAll:Show_(not own)
   win.forOwn:Show_(own)
-  if MarginShare and MarginShare.refresh and MarginShare.page and MarginShare.page() then quiet(MarginShare.refresh) end
-  win.house:SetText(("Auction house: " .. MarginUI.S.gold) .. houseText() .. "|r")
-  if MarginHome and MarginHome.refresh then quiet(MarginHome.refresh) end
+  if ns.MarginShare and ns.MarginShare.refresh and ns.MarginShare.page and ns.MarginShare.page() then quiet(ns.MarginShare.refresh) end
+  win.house:SetText(("Auction house: " .. ns.MarginUI.S.gold) .. houseText() .. "|r")
+  if ns.MarginHome and ns.MarginHome.refresh then quiet(ns.MarginHome.refresh) end
 end
 
 -- Listen for the disenchant key on its row ("Press a key..."), then show it.
 function MS.captureRow(r)
-  if not (r and MarginDEQueue and MarginDEQueue.captureKey) then return end
+  if not (r and ns.MarginDEQueue and ns.MarginDEQueue.captureKey) then return end
   r.listening = true
-  local ok = MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end, r.spec.which)
+  local ok = ns.MarginDEQueue.captureKey(function() r.listening = nil MS.refresh() end, r.spec.which)
   if not ok then r.listening = nil MS.refresh() end
 end
 -- anchor (optional): a window to open beside, top edges level (the home window's ALL SETTINGS does this).
 function MS.open(anchor, group)
-  if MarginUI and MarginUI.used then MarginUI.used("settings") end
+  if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("settings") end
   if not gdb() then return end
-  if MarginHub then MarginHub.open("settings", group or gdb().settingsTab) return end
+  if ns.MarginHub then ns.MarginHub.open("settings", group or gdb().settingsTab) return end
   win = win or build()
   local want = group or (gdb().settingsTab)
   win.selected = rawget(win, "selected") or (win.tabs[1] and win.tabs[1].gi) or 1   -- first time: the first tab
@@ -998,7 +999,7 @@ function MS.open(anchor, group)
   MS.refresh()
 end
 
-function MS.prebuild() if not gdb() or MarginHub then return end win = win or build() win:Hide() end
+function MS.prebuild() if not gdb() or ns.MarginHub then return end win = win or build() win:Hide() end
 -- 2.0: the settings are a page of the one window
 function MS.embed() win = win or build() win:Show() end
 function MS.pick(group)
@@ -1006,8 +1007,8 @@ function MS.pick(group)
   for gi, g in ipairs(MS.GROUPS) do if g[1] == group then win.selected = gi end end
 end
 function MS.toggle(anchor)
-  if MarginHub then
-    if MarginHub.shown() and MarginHub.current() == "settings" then MarginHub.toggle() else MS.open() end
+  if ns.MarginHub then
+    if ns.MarginHub.shown() and ns.MarginHub.current() == "settings" then ns.MarginHub.toggle() else MS.open() end
     return
   end
   if win and win:IsShown() then
@@ -1027,27 +1028,27 @@ local function registerOptions()
   if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
   local p = CreateFrame("Frame")
   p.title = fs(p, 16)
-  if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 16, "") end
-  p.title:SetTextColor(MarginUI.rgb("goldHi"))
+  if ns.MARGIN_TITLE_FONT then p.title:SetFont(ns.MARGIN_TITLE_FONT, 16, "") end
+  p.title:SetTextColor(ns.MarginUI.rgb("goldHi"))
   p.title:SetPoint("TOPLEFT", 16, -16)
   p.title:SetText("Margin Tools")
   p.text = fs(p, 11, GREY)
-  MarginUI.menuFont(p.text, 11)
+  ns.MarginUI.menuFont(p.text, 11)
   p.text:SetPoint("TOPLEFT", 16, -42)
   local version = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("MarginScanner", "Version"))
     or (GetAddOnMetadata and GetAddOnMetadata("MarginScanner", "Version")) or ""
-  local y, m, d = tostring(MarginPrices and MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
+  local y, m, d = tostring(ns.MarginPrices and ns.MarginPrices.date or ""):match("^(%d+)-(%d+)-(%d+)")
   p.text:SetText((version ~= "" and ("Version " .. version) or "") .. (y and ((version ~= "" and " · " or "") .. "prices from " .. m .. "/" .. d .. "/" .. y) or ""))
   -- Margin's own button (never the game's red one)
   p.button = CreateFrame("Button", nil, p)
   p.button:SetHeight(22)
   p.button.text = fs(p.button, 10)
-  MarginUI.buttonFont(p.button.text, 10)
+  ns.MarginUI.buttonFont(p.button.text, 10)
   p.button.text:SetPoint("CENTER", 0, 0)
   p.button.text:SetText("Open Margin settings")
-  MarginUI.primaryButton(p.button, p.button.text)
-  MarginUI.fit(p.button, p.button.text, 24, 60)
-  MarginUI.press(p.button, p.button.text)
+  ns.MarginUI.primaryButton(p.button, p.button.text)
+  ns.MarginUI.fit(p.button, p.button.text, 24, 60)
+  ns.MarginUI.press(p.button, p.button.text)
   p.button:SetPoint("TOPLEFT", 16, -64)
   p.button:SetScript("OnClick", function()
     if InCombatLockdown and InCombatLockdown() then MS.open() return end   -- (the game's panel can't be closed in a fight)
@@ -1055,7 +1056,7 @@ local function registerOptions()
     MS.open()
   end)
   p.more = fs(p, 11, GREY)
-  MarginUI.menuFont(p.more, 11)
+  ns.MarginUI.menuFont(p.more, 11)
   p.more:SetPoint("TOPLEFT", 16, -98)
   p.more:SetText("Or type /margin for the home window, /margin settings for this.")
   MS.optionsPage = p

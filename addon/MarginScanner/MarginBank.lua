@@ -5,17 +5,18 @@
 -- Show opens the rows (item, value, Take out) and becomes Hide. Each Take out moves one stack (or the part of one the
 -- list needs) into your bags: the game moves one item per click (tested at the bank, 12/21/2026: several at once
 -- didn't move). Nothing moves without a click, nothing pops up. Settings > Features > Bank bar turns it off.
-MarginBank = MarginBank or {}
-local MB = MarginBank
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginBank = ns.MarginBank or {}
+local MB = ns.MarginBank
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 
 local W, LINE_H, ROW_H, PAD, MAX_ROWS = 300, 26, 22, 10, 8
 local SELL_MIN = 10000        -- a stack worth under a gold isn't worth a line
 local GREYC, TEXTC = "|cff9ba2b8", "|cffebe8df"
-MarginUI.onTheme(function(S) GREYC = S.grey TEXTC = S.text end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GREYC = S.grey TEXTC = S.text end)   -- colour theme
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-function MB.on() return not (MarginUI.on and not MarginUI.on("bank")) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+function MB.on() return not (ns.MarginUI.on and not ns.MarginUI.on("bank")) end
 
 local bankOpen = false
 local open = false            -- the sell rows are showing
@@ -33,7 +34,7 @@ end
 -- Every stack in the bank: { id, n, bag, slot, bound, locked }, in bag order.
 function MB.stacks()
   local out = {}
-  for _, bag in ipairs(MarginUI.bankBags()) do
+  for _, bag in ipairs(ns.MarginUI.bankBags()) do
     for slot = 1, numSlots(bag) do
       local id, n, bound, locked = info(bag, slot)
       if id then out[#out + 1] = { id = id, n = n, bag = bag, slot = slot, bound = bound, locked = locked } end
@@ -43,7 +44,7 @@ function MB.stacks()
 end
 local function bagHas(id)
   local n = 0
-  for _, bag in ipairs(MarginUI.carriedBags()) do
+  for _, bag in ipairs(ns.MarginUI.carriedBags()) do
     for slot = 1, numSlots(bag) do
       local i, c = info(bag, slot)
       if i == id then n = n + c end
@@ -54,7 +55,7 @@ end
 -- A free slot in your bags, or nil. A split is placed by hand, so not in the reagent bag (it takes only reagents); a
 -- whole stack the game places itself, so the reagent bag counts as room then.
 local function freeSlot(anyBag)
-  for _, b in ipairs(anyBag and MarginUI.carriedBags() or { 0, 1, 2, 3, 4 }) do
+  for _, b in ipairs(anyBag and ns.MarginUI.carriedBags() or { 0, 1, 2, 3, 4 }) do
     for slot = 1, numSlots(b) do
       if not info(b, slot) then return b, slot end
     end
@@ -63,7 +64,7 @@ end
 
 -- What the shopping list wants from this bank: { id, n (to take out), have (in the bank) }, in list order.
 function MB.needs(stacks)
-  local MS = MarginShop
+  local MS = ns.MarginShop
   local l = MS and MS.list and MS.list()
   if not l then return {} end
   stacks = stacks or MB.stacks()
@@ -81,11 +82,11 @@ end
 -- What's worth selling: unbound, a market price at your market, a gold or more for what's here, not on your list or
 -- on your Never list. { id, n, value }, dearest first.
 function MB.sellable(stacks)
-  local MA = MarginAuction
-  if not (MA and MA.normal) or (MarginUI.on and not MarginUI.on("ah")) then return {} end
+  local MA = ns.MarginAuction
+  if not (MA and MA.normal) or (ns.MarginUI.on and not ns.MarginUI.on("ah")) then return {} end
   stacks = stacks or MB.stacks()
   local onList = {}
-  local MS = MarginShop
+  local MS = ns.MarginShop
   local l = MS and MS.list and MS.list()
   for _, e in ipairs(l and l.buy or {}) do onList[e[1]] = true end
   local d = gdb()
@@ -174,7 +175,7 @@ local function place(b)
 end
 local function fs(parent, size, justify)
   local s = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  if MARGIN_TEXT_FONT then s:SetFont(MARGIN_TEXT_FONT, size, "") end
+  if ns.MARGIN_TEXT_FONT then s:SetFont(ns.MARGIN_TEXT_FONT, size, "") end
   s:SetJustifyH(justify or "LEFT")
   s:SetWordWrap(false)
   return s
@@ -183,17 +184,17 @@ local function button(parent, text, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(20)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  MarginUI.buttonFont(b.label, 9)
+  ns.MarginUI.buttonFont(b.label, 9)
   b.label:SetPoint("CENTER", 0, 0)
-  b.fill = MarginUI.solidButton(b, b.label)   -- every button's look, brighter under the mouse
+  b.fill = ns.MarginUI.solidButton(b, b.label)   -- every button's look, brighter under the mouse
   b.label:SetText(text)
-  MarginUI.fit(b, b.label, 12, 60)
+  ns.MarginUI.fit(b, b.label, 12, 60)
   b:SetScript("OnClick", onClick)
-  MarginUI.press(b, b.label)
+  ns.MarginUI.press(b, b.label)
   return b
 end
-local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(c, true) or tostring(math.floor((c or 0) / 10000)) .. "g" end
-local function itemName(id) return MarginShop and MarginShop.name and MarginShop.name(id) or ("Item " .. id) end
+local function coins(c) return ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(c, true) or tostring(math.floor((c or 0) / 10000)) .. "g" end
+local function itemName(id) return ns.MarginShop and ns.MarginShop.name and ns.MarginShop.name(id) or ("Item " .. id) end
 local function qualityHex(id)
   local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
   if q == nil then q = select(3, GetItemInfo(id)) end
@@ -210,10 +211,10 @@ local function build()
   b:SetClampedToScreen(true)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy", 1))
-    b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    b:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    b:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(b, 6)
+  ns.MarginUI.round(b, 6)
   b.list = CreateFrame("Frame", nil, b)
   b.list:SetHeight(LINE_H)
   b.list.text = fs(b.list, 12)
@@ -268,7 +269,7 @@ function MB.refresh()
   local needs, sells = MB.needs(stacks), MB.sellable(stacks)
   if #needs == 0 and #sells == 0 and not note then if bar then bar:Hide() end shownSig = nil return end
   local b = build()
-  local set = MarginUI.setText
+  local set = ns.MarginUI.setText
   local y = -4
   if #needs > 0 then
     set(b.list.text, "Your list needs " .. TEXTC .. #needs .. (#needs == 1 and " item" or " items") .. "|r" .. GREYC .. " from here|r")
@@ -327,7 +328,7 @@ local pending = false
 local function soon()   -- bag events come in bursts: one redraw after them
   if pending then return end
   pending = true
-  local function go() pending = false MarginUI.timed("bank bar", MB.refresh) end
+  local function go() pending = false ns.MarginUI.timed("bank bar", MB.refresh) end
   if C_Timer and C_Timer.After then C_Timer.After(0.15, go) else go() end
 end
 ev:SetScript("OnEvent", function(_, event)
@@ -344,6 +345,6 @@ ev:SetScript("OnEvent", function(_, event)
   end
 end)
 for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED" }) do ev:RegisterEvent(e) end
-if MarginUI.onFeature then
-  MarginUI.onFeature(function(key) if key == "bank" or key == "ah" then MB.refresh() end end)
+if ns.MarginUI.onFeature then
+  ns.MarginUI.onFeature(function(key) if key == "bank" or key == "ah" then MB.refresh() end end)
 end

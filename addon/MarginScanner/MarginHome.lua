@@ -2,18 +2,19 @@
 -- farm routes, dungeon runs, your auction house, helping Margin, settings), so nobody has to remember commands.
 -- It only does work while it's open (it refreshes once a second).
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local HOME = {}
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 _G["BINDING_NAME_MARGINTOOLS_SEARCH"] = "Search items and windows"   -- Bindings.xml; Settings > General > Search key
 local picking = false        -- the banner shows the house picker (after "Change house" or /margin house)
-MarginHome = HOME
+ns.MarginHome = HOME
 
-local GOLD = MarginUI.C.gold
-local GREY = MarginUI.C.grey
+local GOLD = ns.MarginUI.C.gold
+local GREY = ns.MarginUI.C.grey
 local GREEN = { 0.42, 0.85, 0.47 }
 local GOLDC, GREYC, WHITEC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cffffffff", "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local W, TILE_W, TILE_H, PAD = 560, 268, 132, 8
 local BAND_H = 22                    -- the header band across the top of each tile (1.7.13)
 local BEST_H = 90                    -- the "Today's best" banner across the top
@@ -31,7 +32,7 @@ local build   -- the panel (below); declared here for the search's /margin find
 
 local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
-local function G() return MarginGold end
+local function G() return ns.MarginGold end
 local function gdb() return G() and G().db and G().db() end
 
 -- "Prices updated today" / "yesterday" / "3 days ago". The price file's date is in UTC, so a file made this evening
@@ -52,12 +53,12 @@ local zoneCount
 local function routeZones()
   if not zoneCount then
     local seen, n = {}, 0
-    for _, r in ipairs(MarginRoutes or {}) do if r.map and not seen[r.map] then seen[r.map] = true n = n + 1 end end
+    for _, r in ipairs(ns.MarginRoutes or {}) do if r.map and not seen[r.map] then seen[r.map] = true n = n + 1 end end
     zoneCount = n
   end
   return zoneCount
 end
-local function setT(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
+local function setT(fs, t) if ns.MarginUI then ns.MarginUI.setText(fs, t) else fs:SetText(t) end end
 local function fontString(parent, template, size, color)
   local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
   if size then
@@ -71,8 +72,8 @@ local function fontString(parent, template, size, color)
 end
 
 local function titleFont(fs, size)
-  if MARGIN_TITLE_FONT then fs:SetFont(MARGIN_TITLE_FONT, size, "") end
-  fs:SetTextColor(MarginUI.rgb("goldHi"))   -- 1.9: the logo's light gold
+  if ns.MARGIN_TITLE_FONT then fs:SetFont(ns.MARGIN_TITLE_FONT, size, "") end
+  fs:SetTextColor(ns.MarginUI.rgb("goldHi"))   -- 1.9: the logo's light gold
 end
 
 -- radius: 6 for windows and tiles (default), 4 for buttons (MarginUI.round: slightly rounded corners)
@@ -81,7 +82,7 @@ local function backdrop(f, bg, edge, radius)
   f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
   f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
   f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4])
-  if MarginUI then MarginUI.round(f, radius or 6) end
+  if ns.MarginUI then ns.MarginUI.round(f, radius or 6) end
 end
 
 -- A small bordered button with gold text (white on hover).
@@ -90,17 +91,17 @@ local function button(parent, label, onClick)
   -- 8 Dec: the same solid gold pill as the quick windows' main button (one kind of button everywhere)
   local b = CreateFrame("Button", nil, parent)
   b.label = fontString(b, "GameFontHighlightSmall")
-  MarginUI.buttonFont(b.label, 10)
+  ns.MarginUI.buttonFont(b.label, 10)
   b.label:SetPoint("CENTER", 0, 0)
   b.label:SetText(label)
   b:SetHeight(20)
-  MarginUI.fit(b, b.label, 22)
-  MarginUI.solidButton(b, b.label)
+  ns.MarginUI.fit(b, b.label, 22)
+  ns.MarginUI.solidButton(b, b.label)
   b:SetScript("OnClick", onClick)
-  if MarginUI then MarginUI.press(b, b.label) MarginUI.pad(b, 2) end
+  if ns.MarginUI then ns.MarginUI.press(b, b.label) ns.MarginUI.pad(b, 2) end
   function b:SetLabel(text)
     self.label:SetText(text)
-    MarginUI.fit(self, self.label, rawget(self, "fitPad") or 22)
+    ns.MarginUI.fit(self, self.label, rawget(self, "fitPad") or 22)
   end
   return b
 end
@@ -126,8 +127,8 @@ local function lay(parent)
       for _, b in ipairs(buttons) do
         if b.label and (rawget(b, "fontSize") ~= step[1] or rawget(b, "fitPad") ~= step[2]) then
           b.fontSize, b.fitPad = step[1], step[2]
-          MarginUI.buttonFont(b.label, step[1])
-          MarginUI.fit(b, b.label, step[2])
+          ns.MarginUI.buttonFont(b.label, step[1])
+          ns.MarginUI.fit(b, b.label, step[2])
         end
       end
       if total() <= avail then break end
@@ -136,7 +137,7 @@ local function lay(parent)
   for i, b in ipairs(buttons) do
     b:ClearAllPoints()
     if i == 1 then b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 10, y or 10)
-    else MarginUI.after(b, buttons[i - 1]) end
+    else ns.MarginUI.after(b, buttons[i - 1]) end
   end
 end
 local function row(buttons, parent, y)
@@ -145,24 +146,24 @@ local function row(buttons, parent, y)
   lay(parent)
   if first and parent.HookScript then parent:HookScript("OnShow", lay) end
 end
-MarginUI.afterRefit(function() for p in pairs(rows) do lay(p) end end)
+ns.MarginUI.afterRefit(function() for p in pairs(rows) do lay(p) end end)
 
 -- 1.9 (Option C): no boxes. A section is its label and a hairline above it; the right column has a line on its left.
 local function dividers(t, left)
-  t.divTop = MarginUI.divider(t, true)
+  t.divTop = ns.MarginUI.divider(t, true)
   t.divTop:SetPoint("TOPLEFT", t, "TOPLEFT", -PAD / 2, PAD / 2)
   t.divTop:SetPoint("TOPRIGHT", t, "TOPRIGHT", PAD / 2, PAD / 2)
   if left then
-    t.divLeft = MarginUI.divider(t, false)
+    t.divLeft = ns.MarginUI.divider(t, false)
     t.divLeft:SetPoint("TOPLEFT", t, "TOPLEFT", -PAD / 2, PAD / 2)
     t.divLeft:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", -PAD / 2, -PAD / 2)
   end
 end
 local function sectionTitle(t, title)
-  t.band = MarginUI.band(t, BAND_H)
+  t.band = ns.MarginUI.band(t, BAND_H)
   t.band.line:SetAlpha(0)   -- the line goes above the section, not under its label
   t.title = fontString(t, "GameFontNormalSmall")
-  MarginUI.sectionLabel(t.title, 10)
+  ns.MarginUI.sectionLabel(t.title, 10)
   t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)
 end
 local function tile(parent, col, rowIndex, title)
@@ -202,17 +203,17 @@ local function buildGold(parent)
   t.code:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Session code", 1, 1, 1)
-    GameTooltip:AddLine("Copy this session's code, to paste on margintools.app", MarginUI.rgb("grey"))
+    GameTooltip:AddLine("Copy this session's code, to paste on margintools.app", ns.MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   t.code:HookScript("OnLeave", function() GameTooltip:Hide() end)
-  t.ledger = button(t, "Ledger", function() if MarginLedger then MarginLedger.toggle() end end)
+  t.ledger = button(t, "Ledger", function() if ns.MarginLedger then ns.MarginLedger.toggle() end end)
   row({ t.open, t.hist, t.code, t.ledger }, t)
   -- The ledger's one line (line 4): click it for the ledger window.
   t.ledgerHit = CreateFrame("Button", nil, t)
   t.ledgerHit:SetPoint("TOPLEFT", t.lines[4], "TOPLEFT", 0, 2)
   t.ledgerHit:SetSize(TILE_W - 20, 16)
-  t.ledgerHit:SetScript("OnClick", function() if MarginLedger then MarginLedger.toggle() end end)
+  t.ledgerHit:SetScript("OnClick", function() if ns.MarginLedger then ns.MarginLedger.toggle() end end)
   return t
 end
 
@@ -220,14 +221,14 @@ local function buildRoutes(parent)
   local t = tile(parent, 1, 0, "FARM ROUTES")
   t.a = button(t, "Herb route", function() end)
   t.b = button(t, "Ore route", function() end)
-  t.all = button(t, "All zones", function() if MarginItems then MarginItems.showRoutes() end end)   -- 1.9: in this window
+  t.all = button(t, "All zones", function() if ns.MarginItems then ns.MarginItems.showRoutes() end end)   -- 1.9: in this window
   return t
 end
 
 local function buildRuns(parent)
   local t = tile(parent, 0, 1, "DUNGEON RUNS")
   t.all = button(t, "All runs", function() if G() then G().command("runs", "") end end)
-  t.best = button(t, "Best dungeons", function() if MarginItems then MarginItems.showDungeons() end end)   -- 1.9
+  t.best = button(t, "Best dungeons", function() if ns.MarginItems then ns.MarginItems.showDungeons() end end)   -- 1.9
   row({ t.all, t.best }, t)
   return t
 end
@@ -235,9 +236,9 @@ end
 -- Shopping list from margintools.app (MarginShop.lua). Your auction house moved up into the title bar.
 local function buildShop(parent)
   local t = tile(parent, 1, 1, "SHOPPING LIST")
-  t.paste = button(t, "Paste list", function() if MarginShop then MarginShop.open() end end)
+  t.paste = button(t, "Paste list", function() if ns.MarginShop then ns.MarginShop.open() end end)
   t.clear = button(t, "Clear", function()
-    local MS = MarginShop
+    local MS = ns.MarginShop
     if MS and MS.canUndo and MS.canUndo() then MS.undoClear() elseif MS then MS.clear() end
     HOME.refresh()
   end)
@@ -253,7 +254,7 @@ local function buildHelp(parent)
   t:SetSize(W - 2 * PAD, BAR_H)
   dividers(t, false)   -- 1.9 (Option C): an open bar under a hairline
   t.title = fontString(t, "GameFontNormalSmall")
-  MarginUI.sectionLabel(t.title, 10)
+  ns.MarginUI.sectionLabel(t.title, 10)
   t.title:SetPoint("LEFT", 10, 0)
   t.title:SetText("HELP MARGIN")
   t.text = fontString(t, "GameFontHighlightSmall", 10, GREY)
@@ -262,15 +263,15 @@ local function buildHelp(parent)
   t.code = button(t, "Upload code", function() HOME.uploadCode() end)
   t.sync = button(t, "Sync", function() HOME.sync() end)
   t.scan:SetPoint("RIGHT", t, "RIGHT", -8, 0)
-  MarginUI.before(t.code, t.scan)
-  MarginUI.before(t.sync, t.code)
+  ns.MarginUI.before(t.code, t.scan)
+  ns.MarginUI.before(t.sync, t.code)
   t.text:SetPoint("RIGHT", t.sync, "LEFT", -8, 0)   -- long counts shorten instead of running under the buttons
   t.text:SetJustifyH("LEFT")
   if t.text.SetWordWrap then t.text:SetWordWrap(false) end
   t.sync:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Sync")
-    GameTooltip:AddLine("Saves your Margin data now (your UI reloads for a few seconds), so " .. (MARGIN_SITE or "margintools.app") ..
+    GameTooltip:AddLine("Saves your Margin data now (your UI reloads for a few seconds), so " .. (ns.MARGIN_SITE or "margintools.app") ..
       " picks it up by itself in Chrome, Edge or Opera once you've chosen your file on its Upload page. Logging out saves it too.",
       GREY[1], GREY[2], GREY[3], true)
     GameTooltip:Show()
@@ -279,7 +280,7 @@ local function buildHelp(parent)
   t.code:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Help Margin")
-    GameTooltip:AddLine("Paste the code at " .. (MARGIN_SITE or "margintools.app") .. "/upload, or upload your whole " ..
+    GameTooltip:AddLine("Paste the code at " .. (ns.MARGIN_SITE or "margintools.app") .. "/upload, or upload your whole " ..
       "SavedVariables\\MarginScanner.lua there after a /reload. It keeps prices, routes and dungeon numbers accurate for everyone.",
       GREY[1], GREY[2], GREY[3], true)
     GameTooltip:Show()
@@ -302,7 +303,7 @@ local function buildCooldowns(parent)
     t.lines[i]:SetWidth(TILE_W - 100)
   end
   -- Show all: the cooldowns window, every character's (8 Dec streamline: reachable from home, not only /margin cd)
-  t.open = button(t, "Show all", function() if MarginCooldowns and MarginCooldowns.toggle then MarginCooldowns.toggle() end end)
+  t.open = button(t, "Show all", function() if ns.MarginCooldowns and ns.MarginCooldowns.toggle then ns.MarginCooldowns.toggle() end end)
   row({ t.open }, t)
   return t
 end
@@ -338,12 +339,12 @@ function HOME.startGot()
   -- the same picks as before change nothing: what you've since set by hand in Settings stays
   local had, same = d and type(d.doing) == "table" and d.doing or {}, true
   for _, k in ipairs({ "gather", "craft", "trade" }) do if (had[k] and true or false) ~= (startPicks[k] and true or false) then same = false end end
-  if any and not same and MarginSettings and MarginSettings.applyDoing then pcall(MarginSettings.applyDoing, startPicks) end
+  if any and not same and ns.MarginSettings and ns.MarginSettings.applyDoing then pcall(ns.MarginSettings.applyDoing, startPicks) end
 end
 local function buildStart(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   t:SetSize(W - 2 * PAD, START_H)
-  backdrop(t, { MarginUI.C.btnFill[1], MarginUI.C.btnFill[2], MarginUI.C.btnFill[3], 0.9 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
+  backdrop(t, { ns.MarginUI.C.btnFill[1], ns.MarginUI.C.btnFill[2], ns.MarginUI.C.btnFill[3], 0.9 }, { ns.MarginUI.C.line[1], ns.MarginUI.C.line[2], ns.MarginUI.C.line[3], 1 })
   t.head = fontString(t, "GameFontNormal", 13, { 1, 1, 1 })
   t.head:SetPoint("TOPLEFT", 12, -10)
   t.head:SetText("Start here: Margin in 30 seconds")
@@ -354,11 +355,11 @@ local function buildStart(parent)
   for i, c in ipairs(DOING) do
     local b = CreateFrame("Button", nil, t)
     b.label = fontString(b, "GameFontHighlightSmall")
-    MarginUI.buttonFont(b.label, 10)
+    ns.MarginUI.buttonFont(b.label, 10)
     b.label:SetPoint("CENTER")
     b.label:SetText(c[2])
     b:SetHeight(18)
-    MarginUI.fit(b, b.label, 20, 52)
+    ns.MarginUI.fit(b, b.label, 20, 52)
     b.key = c[1]
     b:SetScript("OnClick", function() startPicks[c[1]] = not startPicks[c[1]] or nil HOME.paintStart() end)
     if i == 1 then b:SetPoint("LEFT", t.ask, "RIGHT", 10, 0) else b:SetPoint("LEFT", t.chips[i - 1], "RIGHT", 6, 0) end
@@ -391,10 +392,10 @@ function HOME.paintStart()
   local t = tiles and tiles.start
   if not t then return end
   for _, b in ipairs(t.chips) do
-    if not rawget(b, "painted") then b.painted = true b.fill = MarginUI.pill(b, false) end
+    if not rawget(b, "painted") then b.painted = true b.fill = ns.MarginUI.pill(b, false) end
     local on = startPicks[b.key] and true or false
-    MarginUI.paint(rawget(b, "fill"), on and "on" or "normal")
-    if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(MarginUI.rgb("grey")) end
+    ns.MarginUI.paint(rawget(b, "fill"), on and "on" or "normal")
+    if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(ns.MarginUI.rgb("grey")) end
   end
 end
 local function refreshStart(t)
@@ -411,14 +412,14 @@ end
 -- One line under the search while one runs (MarginPrices.competition, from the site), gone with its x until the next.
 local function compKey(c) return tostring(c.dungeon) .. "|" .. tostring(c.ends) end
 function HOME.competition()
-  local c = MarginPrices and MarginPrices.competition
-  if type(c) ~= "table" or not (c.dungeon and c.prize and c.starts and c.ends) or not MarginUI.on("dungeons") then return nil end
+  local c = ns.MarginPrices and ns.MarginPrices.competition
+  if type(c) ~= "table" or not (c.dungeon and c.prize and c.starts and c.ends) or not ns.MarginUI.on("dungeons") then return nil end
   local now, d = time(), gdb()
   if now < c.starts or now >= c.ends or (d and d.compSeen == compKey(c)) then return nil end
   return c
 end
 local function compEnds(c)
-  return "ends " .. (c.ends - time() < 6.5 * 86400 and date("%A", c.ends) or MarginUI.dateText(c.ends))
+  return "ends " .. (c.ends - time() < 6.5 * 86400 and date("%A", c.ends) or ns.MarginUI.dateText(c.ends))
 end
 HOME.compEnds = compEnds
 function HOME.closeCompetition()
@@ -432,7 +433,7 @@ function HOME.compRules()
     ((c.open or "") ~= "" and (" Open to " .. c.open .. ".") or ""))
   say("  1. A party of five, at least two on Margin Tools with \"Show me on the leaderboards\" on (Settings).")
   say("  2. Kill every boss. The clock runs from the first of you in to the last boss.")
-  say("  3. Those two sync or upload the run, and the times agree. Full rules: " .. (MARGIN_SITE or "margintools.app") .. ", Dungeons > Leaderboards.")
+  say("  3. Those two sync or upload the run, and the times agree. Full rules: " .. (ns.MARGIN_SITE or "margintools.app") .. ", Dungeons > Leaderboards.")
 end
 local function buildComp(parent)
   local t = CreateFrame("Frame", nil, parent)
@@ -443,7 +444,7 @@ local function buildComp(parent)
   t.sub = fontString(t, "GameFontHighlightSmall", 10, GREY)
   t.sub:SetPoint("TOPLEFT", 10, -21)
   t.sub:SetWidth(W - 2 * PAD - 150)
-  t.x = MarginUI.close(t, function()
+  t.x = ns.MarginUI.close(t, function()
     HOME.closeCompetition()
     HOME.layout()
   end)
@@ -464,7 +465,7 @@ end
 -- What moved since yesterday at your market, biggest first: only items that trade often (a Solid or Fair price)
 -- whose move is bigger than their own usual swing (MarginItems). Click one for its price.
 function HOME.movesOn()
-  if not MarginUI.on("moves") then return false end
+  if not ns.MarginUI.on("moves") then return false end
   local d = gdb()
   return not (d and d.homeMoves == false)
 end
@@ -512,13 +513,13 @@ local function buildMoves(parent)
   end
   t.empty = fontString(t, "GameFontHighlightSmall", 11, GREY)
   t.empty:SetPoint("TOPLEFT", 10, -28)
-  t.all = button(t, "All price moves", function() if MarginItems then MarginItems.showMoves() end end)
+  t.all = button(t, "All price moves", function() if ns.MarginItems then ns.MarginItems.showMoves() end end)
   row({ t.all }, t, 4)
   return t
 end
 local function refreshMoves(t)
   if not t:IsShown() then return end
-  local IT = MarginItems
+  local IT = ns.MarginItems
   local by, order = {}, {}
   if IT then by, order = IT.moves() end
   for i, b in ipairs(t.rows) do
@@ -544,8 +545,8 @@ end
 local function bestFor()
   local d = gdb()
   local key = d and d.house
-  if not key and MarginPrices and MarginPrices.houses and MarginPrices.houses[1] then return nil, nil end
-  return key and MarginPrices and MarginPrices.best and MarginPrices.best[key] or nil, key
+  if not key and ns.MarginPrices and ns.MarginPrices.houses and ns.MarginPrices.houses[1] then return nil, nil end
+  return key and ns.MarginPrices and ns.MarginPrices.best and ns.MarginPrices.best[key] or nil, key
 end
 
 -- The cards' pictures (12/21/2026): the dungeon's loading screen, the zone's map, or the item's icon as tall as the
@@ -579,7 +580,7 @@ local function cardArt(c, icon, file, block)
     end
   elseif file then
     c.art:SetTexture(file)
-    MarginItems.artCrop(c.art, file, c.artW / c.artH, 0.8, 0.485)   -- the painting's middle, without its frame
+    ns.MarginItems.artCrop(c.art, file, c.artW / c.artH, 0.8, 0.485)   -- the painting's middle, without its frame
   end
   -- the fade covers the picture and one pixel more on the left, so no edge shows there
   c.shade:SetWidth(icon and c.artH + 1 or c.artW)
@@ -604,8 +605,8 @@ local function buildCard(c, w, h)
   c.shade:SetHeight(h)
   c.shade:SetWidth(w)
   c.shade:Hide()
-  MarginUI.onTheme(function()
-    local r, g, b = MarginUI.rgb("soft")   -- the panels' own colour, solid, so the fade starts from exactly it
+  ns.MarginUI.onTheme(function()
+    local r, g, b = ns.MarginUI.rgb("soft")   -- the panels' own colour, solid, so the fade starts from exactly it
     c.card:SetColorTexture(r, g, b, 1)
     if c.shade.SetGradient and CreateColor then
       c.shade:SetColorTexture(1, 1, 1, 1)
@@ -653,9 +654,9 @@ local function buildBest(parent)
   -- 1.9: the DUNGEON column opens the best dungeons list
   t.dungeonHit = CreateFrame("Button", nil, t.cols[3])
   t.dungeonHit:SetAllPoints(t.cols[3].card)
-  t.dungeonHit:SetScript("OnClick", function() if MarginItems then MarginItems.showDungeons() end end)
+  t.dungeonHit:SetScript("OnClick", function() if ns.MarginItems then ns.MarginItems.showDungeons() end end)
   t.dungeonHit:SetScript("OnEnter", function(self)
-    t.cols[3].name:SetTextColor(MarginUI.rgb("goldHi"))
+    t.cols[3].name:SetTextColor(ns.MarginUI.rgb("goldHi"))
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:SetText("See the best dungeons", 1, 1, 1)
     GameTooltip:Show()
@@ -689,7 +690,7 @@ local function refreshPicker(t)
   showColumns(t, false)
   local d = gdb()
   local choices = G() and G().houseChoices and G().houseChoices() or {}
-  local mine = MarginHouse and MarginHouse.houseForMe and MarginHouse.houseForMe()
+  local mine = ns.MarginHouse and ns.MarginHouse.houseForMe and ns.MarginHouse.houseForMe()
   local faction = UnitFactionGroup and UnitFactionGroup("player")
   t.title:SetText("PICK YOUR AUCTION HOUSE" .. (faction and (GREYC .. " · " .. string.upper(faction) .. "|r") or ""))
   if #choices == 0 then
@@ -708,10 +709,10 @@ local function refreshPicker(t)
     if mine == h.key then label = label .. GREENC .. "  yours|r" end
     if d and d.house == h.key then label = GREENC .. "> |r" .. label end
     b:SetLabel(label)
-    MarginUI.menuFont(b.label, 11)   -- a house name is a longer label: Inter, like menus
-    MarginUI.fit(b, b.label, 28, 110)
+    ns.MarginUI.menuFont(b.label, 11)   -- a house name is a longer label: Inter, like menus
+    ns.MarginUI.fit(b, b.label, 28, 110)
     b:ClearAllPoints()   -- each hangs off the one before, so they stay apart when they're measured again
-    if i == 1 then b:SetPoint("TOPLEFT", 10, -32) else MarginUI.after(b, t.picks[i - 1]) end
+    if i == 1 then b:SetPoint("TOPLEFT", 10, -32) else ns.MarginUI.after(b, t.picks[i - 1]) end
     b:Show()
   end
   if d and d.house then t.keep:Show() end
@@ -729,7 +730,7 @@ local function refreshBest(t)
   t.title:SetText("TODAY'S BEST" .. (key and (GREYC .. " · |r" .. string.upper(label:gsub(" %(.-%)$", ""))) or ""))
   local coins = function(c) return G().coins(c, true) end
   local cols = t.cols
-  local IT = MarginItems
+  local IT = ns.MarginItems
   local function fill(c, name, value, sub, icon, file, block)
     cardArt(c, icon, file, block)
     c.name:SetText(name or GREYC .. "-|r")
@@ -759,11 +760,11 @@ local function refreshBest(t)
   local r = best.route
   if r then
     local route
-    for _, x in ipairs(MarginRoutes or {}) do if x.id == r[1] then route = x break end end
+    for _, x in ipairs(ns.MarginRoutes or {}) do if x.id == r[1] then route = x break end end
     fill(cols[4], WHITEC .. r[2] .. (r[3] == "Mining" and " ore" or " herbs") .. "|r", "~" .. coins(r[4]) .. "/hr",
       (r[5] > 0 and ("skill " .. r[5] .. "+") or r[3]), nil, nil, IT and route and IT.zoneBlock(route.map))
-    if route and MarginRoute then
-      t.start:SetScript("OnClick", function() MarginRoute.start(route) HOME.refresh() end)
+    if route and ns.MarginRoute then
+      t.start:SetScript("OnClick", function() ns.MarginRoute.start(route) HOME.refresh() end)
       t.start:Show()
     else
       t.start:Hide()
@@ -785,10 +786,10 @@ local function whoAmI() return (UnitName and UnitName("player") or "?") .. "-" .
 -- { what, which one, text }, the most useful first.
 function HOME.loginParts()
   local out, now = {}, time()
-  local ah = not MarginUI.on or MarginUI.on("ah")
-  if ah and MarginMail and MarginMail.onWay and MarginMail.on() then
+  local ah = not ns.MarginUI.on or ns.MarginUI.on("ah")
+  if ah and ns.MarginMail and ns.MarginMail.onWay and ns.MarginMail.on() then
     local n, gold, unknown, newest = 0, 0, 0, 0
-    local _, _, _, _, list = MarginMail.onWay()
+    local _, _, _, _, list = ns.MarginMail.onWay()
     for _, o in ipairs(list or {}) do
       local due = o.due or 0
       if due <= now and now - due < 30 * 86400 then   -- (the game keeps mail 30 days)
@@ -801,7 +802,7 @@ function HOME.loginParts()
         (gold > 0 and ((unknown > 0 and "at least " or "") .. G().coins(gold, true) .. " is") or "the gold is") .. " waiting in your mail." }
     end
   end
-  local cds = MarginCooldowns and MarginCooldowns.held or {}
+  local cds = ns.MarginCooldowns and ns.MarginCooldowns.held or {}
   if #cds > 0 then
     out[#out + 1] = { "cd", nil, #cds == 1 and (cds[1].name .. " is ready" .. (cds[1].me and "" or " on " .. cds[1].char) .. ".")
       or ("Cooldowns ready: " .. (function()
@@ -811,7 +812,7 @@ function HOME.loginParts()
       end)() .. ".") }
   end
   local watched, which = 0, nil
-  if MarginWatch and MarginWatch.hits then watched, which = MarginWatch.hits() end
+  if ns.MarginWatch and ns.MarginWatch.hits then watched, which = ns.MarginWatch.hits() end
   if watched > 0 then
     out[#out + 1] = { "watch", which, watched == 1 and "1 item you watch is under your price." or watched .. " items you watch are under your price." }
   end
@@ -819,7 +820,7 @@ function HOME.loginParts()
   if age and age >= 3 then
     out[#out + 1] = { "old", "", string.format("Your prices are %d days old. Update Margin Tools for today's.", age) }
   end
-  local snap = ah and MarginUndercut and MarginUndercut.on() and MarginUndercut.snapshot() or nil
+  local snap = ah and ns.MarginUndercut and ns.MarginUndercut.on() and ns.MarginUndercut.snapshot() or nil
   if snap and (snap.under or 0) > 0 and now - (snap.at or 0) < 48 * 3600 then   -- (no auction lasts longer than 48 hours)
     out[#out + 1] = { "under", tostring(snap.at), snap.under == 1 and "1 item you have up for sale was undercut when you last checked."
       or snap.under .. " items you have up for sale were undercut when you last checked." }
@@ -843,7 +844,7 @@ function HOME.loginLine()
       bits[#bits + 1] = p[3]
     end
   end
-  if MarginCooldowns then MarginCooldowns.held = nil end
+  if ns.MarginCooldowns then ns.MarginCooldowns.held = nil end
   if #bits > 0 then say(table.concat(bits, " ")) end
 end
 
@@ -857,12 +858,12 @@ loginEv:SetScript("OnEvent", function(_, event)
   -- half second, so no single frame carries them all, and never during a fight.
   local steps = {
     function() if HOME.prebuild then HOME.prebuild() end end,
-    function() if MarginSettings and MarginSettings.prebuild then MarginSettings.prebuild() end end,
-    function() if MarginLedger and MarginLedger.prebuild then MarginLedger.prebuild() end end,
-    function() if MarginGold and MarginGold.prebuildRuns then MarginGold.prebuildRuns() end end,
-    function() if MarginSellQueue and MarginSellQueue.prebuild then MarginSellQueue.prebuild() end end,
-    function() if MarginBuyQueue and MarginBuyQueue.prebuild then MarginBuyQueue.prebuild() end end,
-    function() if MarginUndercut and MarginUndercut.prebuild then MarginUndercut.prebuild() end end,
+    function() if ns.MarginSettings and ns.MarginSettings.prebuild then ns.MarginSettings.prebuild() end end,
+    function() if ns.MarginLedger and ns.MarginLedger.prebuild then ns.MarginLedger.prebuild() end end,
+    function() if ns.MarginGold and ns.MarginGold.prebuildRuns then ns.MarginGold.prebuildRuns() end end,
+    function() if ns.MarginSellQueue and ns.MarginSellQueue.prebuild then ns.MarginSellQueue.prebuild() end end,
+    function() if ns.MarginBuyQueue and ns.MarginBuyQueue.prebuild then ns.MarginBuyQueue.prebuild() end end,
+    function() if ns.MarginUndercut and ns.MarginUndercut.prebuild then ns.MarginUndercut.prebuild() end end,
   }
   local i = 0
   local function prebuild()
@@ -870,7 +871,7 @@ loginEv:SetScript("OnEvent", function(_, event)
     i = i + 1
     if steps[i] then pcall(steps[i]) C_Timer.After(0.5, prebuild) end
   end
-  C_Timer.After(0.5, function() if MarginAuction and MarginAuction.warm then MarginAuction.warm() end end)   -- the first tooltip read 11,000 prices at once
+  C_Timer.After(0.5, function() if ns.MarginAuction and ns.MarginAuction.warm then ns.MarginAuction.warm() end end)   -- the first tooltip read 11,000 prices at once
   C_Timer.After(3, prebuild)   -- the home screen and Settings first, so a click right after a reload opens at once
 end)
 
@@ -880,7 +881,7 @@ local function refreshGold(t)
   if not s then
     setT(t.big, "")
     setT(t.note, "")
-    local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+    local ledger = ns.MarginLedger and ns.MarginLedger.homeLine and ns.MarginLedger.homeLine()
     setLines(t, { "", "", ledger and "No farming yet: gather, skin or fish." or "No farming yet. Gather, skin or fish and",
       ledger or "the gold per hour starts by itself." })
     t.ledgerHit:SetShown(ledger ~= nil)
@@ -889,7 +890,7 @@ local function refreshGold(t)
   end
   setT(t.note, string.format("%s · %s%s", s.zone or "?", G().clock(s.secs), s.live and "" or " · last"))
   setT(t.big, G().coins(s.rate, true) .. GREYC .. "  per hour|r")
-  local ledger = MarginLedger and MarginLedger.homeLine and MarginLedger.homeLine()
+  local ledger = ns.MarginLedger and ns.MarginLedger.homeLine and ns.MarginLedger.homeLine()
   setLines(t, { "", "", string.format("Earned %s%s", G().coins(s.total, true), s.nodes > 0 and (" · " .. s.nodes .. " nodes") or ""), ledger })
   t.ledgerHit:SetShown(ledger ~= nil)
   t.ledger:SetShown(ledger ~= nil)
@@ -898,13 +899,13 @@ end
 local function startButton(b, item)
   if not item then b:Hide() return end
   b:SetLabel(item.route.prof == "Mining" and "Ore route" or item.route.prof == "Skinning" and "Skins" or "Herb route")
-  b:SetScript("OnClick", function() if MarginRoute then MarginRoute.start(item.route) end HOME.refresh() end)
+  b:SetScript("OnClick", function() if ns.MarginRoute then ns.MarginRoute.start(item.route) end HOME.refresh() end)
   b:Show()
 end
 
 local function refreshRoutes(t)
-  local list = MarginRoute and MarginRoute.routesHere and MarginRoute.routesHere() or {}
-  local running = MarginRoute and MarginRoute.running and MarginRoute.running()
+  local list = ns.MarginRoute and ns.MarginRoute.routesHere and ns.MarginRoute.routesHere() or {}
+  local running = ns.MarginRoute and ns.MarginRoute.running and ns.MarginRoute.running()
   t.note:SetText(list[1] and list[1].route.zone or (GetZoneText and GetZoneText() or ""))
   if #list == 0 then
     setLines(t, { "No route for this zone yet.", GREYC .. "Routes cover " .. routeZones() .. " zones, and new zones fill in|r", GREYC .. "from players' uploads.|r" })
@@ -918,7 +919,7 @@ local function refreshRoutes(t)
     lines[i] = string.format("%s · %d areas · %d min loop%s", x.route.prof == "Mining" and "Ore" or x.route.what or "Herbs", x.points,
       math.floor((x.route.mins or 0) + 0.5), x.est and x.est > 0 and (" · " .. WHITEC .. "~" .. G().coins(x.est, true) .. "/hr|r") or "")
   end
-  if running then lines[3] = GREENC .. "Running: " .. running.zone .. " " .. MarginRoute.wordOf(running) .. "|r" end
+  if running then lines[3] = GREENC .. "Running: " .. running.zone .. " " .. ns.MarginRoute.wordOf(running) .. "|r" end
   setLines(t, lines)
   startButton(t.a, list[1])
   startButton(t.b, list[2])
@@ -958,7 +959,7 @@ local function refreshRuns(t)
 end
 
 local function refreshShop(t)
-  local MS = MarginShop
+  local MS = ns.MarginShop
   local l = MS and MS.list()
   if not l then
     t.note:SetText("")
@@ -984,7 +985,7 @@ local function refreshShop(t)
     local short = e[2] - MS.owned(e[1])
     if short > 0 then
       todo[#todo + 1] = e
-      local each = MarginAuction and MarginAuction.normal and MarginAuction.normal(e[1])
+      local each = ns.MarginAuction and ns.MarginAuction.normal and ns.MarginAuction.normal(e[1])
       if each then cost = cost + each * short end
     end
   end
@@ -1028,15 +1029,15 @@ function HOME.layoutHeader(f)
     if try(parts.icon .. name .. "...") then return end
   end
 end
-if MarginUI and MarginUI.afterRefit then MarginUI.afterRefit(function() if frame then HOME.layoutHeader(frame) end end) end
+if ns.MarginUI and ns.MarginUI.afterRefit then ns.MarginUI.afterRefit(function() if frame then HOME.layoutHeader(frame) end end) end
 
 -- Title bar: your auction house (click to change) and how old the prices are.
 local function refreshHeader(f)
   local d = gdb()
   if d and d.house then
     local label = G() and G().houseShort and G().houseShort() or "?"
-    local known = (MarginHouse and MarginHouse.remembered and MarginHouse.remembered() == d.house)
-      or (MarginHouse and MarginHouse.detected == d.house)
+    local known = (ns.MarginHouse and ns.MarginHouse.remembered and ns.MarginHouse.remembered() == d.house)
+      or (ns.MarginHouse and ns.MarginHouse.detected == d.house)
     -- dark text on the solid gold pill (8 Dec): no colour codes, they'd vanish on gold
     -- 1.9: a small green dot (your house is known) instead of the ready-check tick
     f.chipParts = { icon = known and "|TInterface\\AddOns\\MarginScanner\\Media\\Dot:8:8:0:0:64:64:0:64:0:64:107:217:120|t " or "", name = label }
@@ -1050,14 +1051,14 @@ end
 
 local function refreshHelp(t)
   local d, g = sdb(), gdb()
-  local scanned = d and d.scanned and ("Scanned " .. MarginUI.dateText(d.scanned)) or "Not scanned yet"
+  local scanned = d and d.scanned and ("Scanned " .. ns.MarginUI.dateText(d.scanned)) or "Not scanned yet"
   local nodes, runs = g and #g.nodes or 0, g and #g.runs or 0
   setT(t.text, string.format("%s \194\183 %d %s \194\183 %d %s", scanned, nodes, nodes == 1 and "node" or "nodes",
     runs, runs == 1 and "run" or "runs"))
 end
 
 local function refreshCooldowns(t)
-  local CDm = MarginCooldowns
+  local CDm = ns.MarginCooldowns
   local list = CDm and CDm.list and CDm.list() or {}
   local chars = {}
   for _, c in ipairs(list) do chars[c.char] = true end
@@ -1101,7 +1102,7 @@ end
 -- "+38g 40s on the way · next due in ~35 min" (MarginMail.onWay), or nil when nothing's on the way.
 local function onWayLine(money)
   local gold, n, unknown, nextIn = 0, 0, 0, nil
-  if MarginMail and MarginMail.onWay then gold, n, unknown, nextIn = MarginMail.onWay() end
+  if ns.MarginMail and ns.MarginMail.onWay then gold, n, unknown, nextIn = ns.MarginMail.onWay() end
   if (n or 0) == 0 then return nil end
   local amount = gold > 0 and (GREENC .. "+" .. money(gold) .. "|r") or (n .. (n == 1 and " sale" or " sales"))
   if gold > 0 and unknown > 0 then amount = amount .. GREYC .. " +" .. unknown .. " more|r" end
@@ -1114,9 +1115,9 @@ end
 -- quality colour; a name that's still loading fills in a moment later), its amount and when it's due.
 local function onWayTooltip(owner, money, tries)
   local _, n, _, _, list = 0, 0, 0, nil, {}
-  if MarginMail and MarginMail.onWay then _, n, _, _, list = MarginMail.onWay() end
+  if ns.MarginMail and ns.MarginMail.onWay then _, n, _, _, list = ns.MarginMail.onWay() end
   local waitN, w = 0, nil
-  if MarginMail and MarginMail.waiting then waitN, w = MarginMail.waiting() end
+  if ns.MarginMail and ns.MarginMail.waiting then waitN, w = ns.MarginMail.waiting() end
   if (n or 0) == 0 and (waitN or 0) == 0 then return end
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   if (waitN or 0) > 0 and w then
@@ -1131,7 +1132,7 @@ local function onWayTooltip(owner, money, tries)
   local loading = false
   for _, o in ipairs(list) do
     local id, name, q, icon
-    if MarginMail.itemOf then id, name, q, icon = MarginMail.itemOf(o) else name = o.name end
+    if ns.MarginMail.itemOf then id, name, q, icon = ns.MarginMail.itemOf(o) else name = o.name end
     if id and not name then loading = true end
     local hex = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex
     local label = name or (GREYC .. "Loading...|r")
@@ -1155,7 +1156,7 @@ local function onWayTooltip(owner, money, tries)
 end
 HOME.onWayTooltip, HOME.agoFull = onWayTooltip, agoFull   -- 2.0
 local function refreshAuctions(t)
-  local s = MarginUndercut and MarginUndercut.snapshot and MarginUndercut.snapshot()
+  local s = ns.MarginUndercut and ns.MarginUndercut.snapshot and ns.MarginUndercut.snapshot()
   local coins = G() and G().coins
   local function money(c) return coins and coins(c, true) or tostring(c) end
   if not rawget(t, "hoverSet") and t.SetScript then
@@ -1167,8 +1168,8 @@ local function refreshAuctions(t)
   -- most useful first; the tile has four lines
   local lines = {}
   local waitN, waitW
-  if MarginMail and MarginMail.waiting then waitN, waitW = MarginMail.waiting() end
-  if waitN and waitN > 0 and MarginMinimap and MarginMinimap.mailText then lines[#lines + 1] = MarginMinimap.mailText(waitN, waitW) end
+  if ns.MarginMail and ns.MarginMail.waiting then waitN, waitW = ns.MarginMail.waiting() end
+  if waitN and waitN > 0 and ns.MarginMinimap and ns.MarginMinimap.mailText then lines[#lines + 1] = ns.MarginMinimap.mailText(waitN, waitW) end
   local way = onWayLine(money)
   if way then lines[#lines + 1] = way end
   if not (s and (s.at or s.mailAt)) then
@@ -1212,7 +1213,7 @@ end
 function HOME.tick()
   if not (frame and frame:IsShown()) then return end
   local ok, err = pcall(function()
-    if MarginUI then MarginUI.timed("home screen (gold, each second)", refreshGold, tiles.gold) else refreshGold(tiles.gold) end
+    if ns.MarginUI then ns.MarginUI.timed("home screen (gold, each second)", refreshGold, tiles.gold) else refreshGold(tiles.gold) end
   end)
   local d = gdb()
   if not ok and d and d.debug then say("home screen: " .. tostring(err)) end
@@ -1237,7 +1238,7 @@ local function fullRefresh()
 end
 local function placeDE(f)
   if not (f and f.de) then return end
-  local can = MarginDEQueue and MarginDEQueue.knowsDE and MarginDEQueue.knowsDE() and MarginUI.on("de")
+  local can = ns.MarginDEQueue and ns.MarginDEQueue.knowsDE and ns.MarginDEQueue.knowsDE() and ns.MarginUI.on("de")
   if can == (f.de:IsShown() and true or false) and f.deSet then return end
   f.deSet = true
   f.date:ClearAllPoints()
@@ -1250,7 +1251,7 @@ function HOME.refresh()
   if frame then pcall(placeDE, frame) end
   -- a competition that started or ended since the window was laid out (layout comes back here, then they agree)
   if frame and tiles and tiles.comp and (HOME.competition() ~= nil) ~= (tiles.comp:IsShown() and true or false) then HOME.layout() return end
-  if MarginUI then MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
+  if ns.MarginUI then ns.MarginUI.timed("home screen", fullRefresh) else fullRefresh() end
 end
 
 -- ---------------------------------------------------------------- which tiles (Settings > Home screen tiles)
@@ -1270,7 +1271,7 @@ end
 -- Each section belongs to a part of Margin (Settings > Features): a part turned off takes its section with it.
 local TILE_FEATURE = { gold = "gold", routes = "gather", runs = "dungeons", shop = "ah", cds = "cds", auctions = "ah" }
 function HOME.tileOn(kind)
-  if TILE_FEATURE[kind] and not MarginUI.on(TILE_FEATURE[kind]) then return false end
+  if TILE_FEATURE[kind] and not ns.MarginUI.on(TILE_FEATURE[kind]) then return false end
   local d = gdb()
   dropLedgerTile(d)
   local pick = d and type(d.homeTiles) == "table" and d.homeTiles or DEFAULT_TILES
@@ -1386,36 +1387,36 @@ local function searchList()
     ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Raid consumables"] = "raid", ["Shopping list: paste from margintools.app"] = "ah",
     ["Disenchant queue"] = "de", ["Farm route for this zone"] = "gather" }
   local function add(kind, name, go, sub)
-    if kind == "Window" and WIN_FEATURE[name] and not MarginUI.on(WIN_FEATURE[name]) then return end
-    if kind == "Route" and not MarginUI.on("gather") then return end
+    if kind == "Window" and WIN_FEATURE[name] and not ns.MarginUI.on(WIN_FEATURE[name]) then return end
+    if kind == "Route" and not ns.MarginUI.on("gather") then return end
     out[#out + 1] = { kind = kind, name = name, low = name:lower(), go = go, sub = sub }
   end
   local function cmd(c) return function() SlashCmdList.MARGINSCANNER(c) end end
   add("Window", "Gold per hour", function() if G() then G().show() end end)
   add("Window", "Gold per hour history", function() if G() then G().command("gold", "history") end end)
-  add("Window", "Gold ledger", function() if MarginLedger then MarginLedger.toggle() end end)
-  if MarginLedger then add("Window", "Today's AH Ledger", function() MarginHub.open("ahday") end) end
+  add("Window", "Gold ledger", function() if ns.MarginLedger then ns.MarginLedger.toggle() end end)
+  if ns.MarginLedger then add("Window", "Today's AH Ledger", function() ns.MarginHub.open("ahday") end) end
   add("Window", "Dungeon runs", function() if G() then G().command("runs", "") end end)
   add("Window", "Profession cooldowns", cmd("cd"))
-  if MarginHubRaid then add("Window", "Raid consumables", function() MarginHub.open("raid") end) end
+  if ns.MarginHubRaid then add("Window", "Raid consumables", function() ns.MarginHub.open("raid") end) end
   add("Window", "Counts on your characters (alts)", cmd("alts"))
-  add("Window", "Shopping list: paste from margintools.app", function() if MarginShop then MarginShop.open() end end)
+  add("Window", "Shopping list: paste from margintools.app", function() if ns.MarginShop then ns.MarginShop.open() end end)
   add("Window", "Upload code", function() HOME.uploadCode() end)
   add("Window", "Sync with margintools.app (reloads your UI)", function() HOME.sync() end)
-  add("Window", "Disenchant queue", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
+  add("Window", "Disenchant queue", function() if ns.MarginDEQueue then ns.MarginDEQueue.toggle() end end)
   add("Window", "Scan items for Margin", cmd("scan"))
   add("Window", "Pick your auction house", function() HOME.pickHouse() end)
-  add("Window", "Settings", function() if MarginSettings then MarginSettings.toggle(frame) end end)
+  add("Window", "Settings", function() if ns.MarginSettings then ns.MarginSettings.toggle(frame) end end)
   add("Window", "Dock panels back in place", cmd("dock"))
   add("Window", "Welcome window", cmd("about"))
   add("Window", "Farm route for this zone", cmd("route"))
-  for _, g in ipairs((MarginSettings and MarginSettings.GROUPS) or {}) do
+  for _, g in ipairs((ns.MarginSettings and ns.MarginSettings.GROUPS) or {}) do
     for _, spec in ipairs(g[2] or {}) do
-      if spec.label then add("Setting", spec.label, function() if MarginSettings then MarginSettings.openAt(g[1], frame) end end, g[1] and g[1]:lower()) end
+      if spec.label then add("Setting", spec.label, function() if ns.MarginSettings then ns.MarginSettings.openAt(g[1], frame) end end, g[1] and g[1]:lower()) end
     end
   end
-  for _, r in ipairs(MarginRoutes or {}) do
-    add("Route", r.zone .. " " .. (MarginRoute and MarginRoute.wordOf(r) or "route"), function() if MarginRoute and MarginRoute.start then MarginRoute.start(r) end end,
+  for _, r in ipairs(ns.MarginRoutes or {}) do
+    add("Route", r.zone .. " " .. (ns.MarginRoute and ns.MarginRoute.wordOf(r) or "route"), function() if ns.MarginRoute and ns.MarginRoute.start then ns.MarginRoute.start(r) end end,
       "skill " .. (r.skill or 0) .. (r.where and " \194\183 " .. r.where or ""))
   end
   -- items on any character (names the game already knows), and on the shopping list
@@ -1425,16 +1426,16 @@ local function searchList()
     for id in pairs(e.bags or {}) do ids[id] = true end
     for id in pairs(e.bank or {}) do ids[id] = true end
   end
-  if MarginShop and MarginShop.list then for _, l in ipairs((MarginShop.list() or {}).buy or {}) do if l[1] then ids[l[1]] = true end end end
+  if ns.MarginShop and ns.MarginShop.list then for _, l in ipairs((ns.MarginShop.list() or {}).buy or {}) do if l[1] then ids[l[1]] = true end end end
   local added = {}   -- (one whose name isn't known yet stays in the priced list below, so it can still be found)
   for id in pairs(ids) do
     local name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))
     if type(name) == "string" then add("Item", name, function() HOME.itemPick(id, name) end) out[#out].id = id added[id] = true end
   end
   -- 1.9: every item with a price, seen before or not (the price file's names; built once, they don't change)
-  if not itemEntries and MarginItems then
+  if not itemEntries and ns.MarginItems then
     itemEntries = {}
-    for _, e in ipairs(MarginItems.names()) do
+    for _, e in ipairs(ns.MarginItems.names()) do
       itemEntries[#itemEntries + 1] = { kind = "Item", name = e.name, low = e.low, id = e.id,
         go = function() HOME.itemPick(e.id, e.name) end }
     end
@@ -1443,10 +1444,10 @@ local function searchList()
   return out
 end
 function HOME.itemPick(id, name)
-  if AuctionHouseFrame and AuctionHouseFrame:IsShown() and MarginShop and MarginShop.search then MarginShop.search(id) return end
-  if MarginItems and MarginItems.showItem then MarginItems.showItem(id) return end   -- 1.9: its price, in this window
-  local normal = MarginAuction and MarginAuction.normal and MarginAuction.normal(id)
-  local total = MarginBags and MarginBags.counts and MarginBags.counts(id) or 0
+  if AuctionHouseFrame and AuctionHouseFrame:IsShown() and ns.MarginShop and ns.MarginShop.search then ns.MarginShop.search(id) return end
+  if ns.MarginItems and ns.MarginItems.showItem then ns.MarginItems.showItem(id) return end   -- 1.9: its price, in this window
+  local normal = ns.MarginAuction and ns.MarginAuction.normal and ns.MarginAuction.normal(id)
+  local total = ns.MarginBags and ns.MarginBags.counts and ns.MarginBags.counts(id) or 0
   local coins = G() and G().coins
   say(name .. ": " .. (normal and ("normal price " .. (coins and coins(normal, true) or normal) .. " at your auction house") or "no normal price at your house yet") ..
     (total > 0 and (", you have " .. total .. " across your characters") or "") .. ".")
@@ -1468,27 +1469,27 @@ function HOME.search(text)
   local q = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if q == "" then return {} end
   -- 1.9: a code pasted here (a shopping list, or a friend's settings) is offered as the one result
-  if MarginHubRaid and MarginHubRaid.isCode and MarginHubRaid.isCode(text) then   -- 2.0: a friend's raid list, looked at first
-    if not MarginUI.on("raid") then return {} end
-    local l, why = MarginHubRaid.read(text)
+  if ns.MarginHubRaid and ns.MarginHubRaid.isCode and ns.MarginHubRaid.isCode(text) then   -- 2.0: a friend's raid list, looked at first
+    if not ns.MarginUI.on("raid") then return {} end
+    local l, why = ns.MarginHubRaid.read(text)
     local name = l and string.format("Raid list for %s %s (%d %s)", l.spec[2], l.spec[1], #l.items, #l.items == 1 and "item" or "items") or why
-    return { { kind = "Code", name = name, low = name:lower(), go = function() if l then MarginHubRaid.paste(text) end end } }
+    return { { kind = "Code", name = name, low = name:lower(), go = function() if l then ns.MarginHubRaid.paste(text) end end } }
   end
   if q:find("^margin1;") or q:find("^marginset1;") or q:find("^[^%^]*%^.+;") then
-    local r = MarginShare and MarginShare.read and MarginShare.read(text)
+    local r = ns.MarginShare and ns.MarginShare.read and ns.MarginShare.read(text)
     if not r then return {} end
     if r.kind == "list" then
-      if not MarginUI.on("ah") then return {} end
+      if not ns.MarginUI.on("ah") then return {} end
       local name = string.format("Add this shopping list (%d %s)", r.n, r.n == 1 and "item" or "items")
       return { { kind = "Code", name = name, low = name:lower(), go = function()
-        if MarginShare.apply(r) then say(string.format("added %d %s to your shopping list.", r.n, r.n == 1 and "item" or "items")) end
+        if ns.MarginShare.apply(r) then say(string.format("added %d %s to your shopping list.", r.n, r.n == 1 and "item" or "items")) end
       end } }
     end
     local name = "Settings code: open Share to look before using it"
     return { { kind = "Code", name = name, low = name:lower(), go = function()
-      if MarginSettings and MarginSettings.openAt then MarginSettings.openAt("SHARE", _G.MarginToolsHome) end
-      local pg = MarginShare.page and MarginShare.page()
-      if pg and pg.inp then pg.inp:SetText(text) MarginShare.refresh() end
+      if ns.MarginSettings and ns.MarginSettings.openAt then ns.MarginSettings.openAt("SHARE", _G.MarginToolsHome) end
+      local pg = ns.MarginShare.page and ns.MarginShare.page()
+      if pg and pg.inp then pg.inp:SetText(text) ns.MarginShare.refresh() end
     end } }
   end
   searchIndex = searchIndex or searchList()
@@ -1539,7 +1540,7 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
   box:SetAutoFocus(false)
   box:SetFontObject(ChatFontNormal or GameFontHighlight)
   box:SetTextInsets(26, 8, 0, 0)
-  backdrop(box, { 0, 0, 0, 0.35 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
+  backdrop(box, { 0, 0, 0, 0.35 }, { ns.MarginUI.C.line[1], ns.MarginUI.C.line[2], ns.MarginUI.C.line[3], 1 })
   box.icon = box:CreateTexture(nil, "OVERLAY")
   box.icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
   box.icon:SetSize(14, 14)
@@ -1547,15 +1548,15 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
   box.hint = fontString(box, "GameFontHighlightSmall", 11, GREY)
   box.hint:SetPoint("LEFT", 26, 0)
   box.hint:SetText("Search items, windows, settings and routes")
-  if w and MARGIN_TEXT_FONT then   -- 2.0: the window's own font
-    box:SetFont(MARGIN_TEXT_FONT, 13, "")
-    box.hint:SetFont(MARGIN_TEXT_FONT, 12, "")
+  if w and ns.MARGIN_TEXT_FONT then   -- 2.0: the window's own font
+    box:SetFont(ns.MARGIN_TEXT_FONT, 13, "")
+    box.hint:SetFont(ns.MARGIN_TEXT_FONT, 12, "")
   end
   local list = CreateFrame("Frame", nil, f, BackdropTemplateMixin and "BackdropTemplate" or nil)
   list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
   list:SetPoint("TOPRIGHT", box, "BOTTOMRIGHT", 0, -2)
   list:SetFrameLevel((f:GetFrameLevel() or 1) + 20)
-  backdrop(list, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.99 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
+  backdrop(list, { ns.MarginUI.C.navy[1], ns.MarginUI.C.navy[2], ns.MarginUI.C.navy[3], 0.99 }, { ns.MarginUI.C.line[1], ns.MarginUI.C.line[2], ns.MarginUI.C.line[3], 1 })
   list:Hide()
   list.rows, list.hits, list.sel = {}, {}, 1
   local function pick(i)
@@ -1608,11 +1609,11 @@ local function buildSearch(f, x, y, w, h)   -- (2.0 puts it on its own page, in 
         b.icon:SetShown(icon and true or false)
         b.name:SetPoint("LEFT", anyItem and 27 or 6, 0)
         -- items in their rarity colour, typo matches too; windows, settings and routes stay white
-        local shown = x.id and MarginItems and MarginItems.colored and MarginItems.colored(x.id) or x.name
+        local shown = x.id and ns.MarginItems and ns.MarginItems.colored and ns.MarginItems.colored(x.id) or x.name
         b.name:SetText(shown .. (x.sub and (GREYC .. "  " .. x.sub .. "|r") or ""))
         -- 1.9: an item shows its price at your market (and its move today) where the others show their kind
-        local IT = MarginItems
-        local price = x.kind == "Item" and x.id and IT and (IT.today(x.id) or (MarginAuction and MarginAuction.normal and MarginAuction.normal(x.id)))
+        local IT = ns.MarginItems
+        local price = x.kind == "Item" and x.id and IT and (IT.today(x.id) or (ns.MarginAuction and ns.MarginAuction.normal and ns.MarginAuction.normal(x.id)))
         if price then
           local was, now = IT.move(x.id)
           b.kind:SetText(WHITEC .. G().coins(price, true) .. "|r" .. (was and (GREYC .. "  " .. IT.pct(was, now) .. "|r") or ""))
@@ -1666,7 +1667,7 @@ build = function()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  backdrop(f, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.97 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
+  backdrop(f, { ns.MarginUI.C.navy[1], ns.MarginUI.C.navy[2], ns.MarginUI.C.navy[3], 0.97 }, { ns.MarginUI.C.line[1], ns.MarginUI.C.line[2], ns.MarginUI.C.line[3], 1 })
   f.title = fontString(f, "GameFontNormalLarge")
   titleFont(f.title, 16)
   -- the logo (the site's mark, no background) left of the name
@@ -1676,16 +1677,16 @@ build = function()
   f.title:SetPoint("TOPLEFT", 40, -12)
   f.logo:SetPoint("RIGHT", f.title, "LEFT", -6, 2)   -- +2: level with the capitals, like the chip
   f.title:SetText("Margin Tools")   -- (the heading font's small letters are small capitals)
-  f.close = MarginUI.close(f)
+  f.close = ns.MarginUI.close(f)
   f.close:SetPoint("TOPRIGHT", -8, -10)
   -- Settings live behind this button (the settings window opens beside the home screen).
   f.cog = button(f, "Settings", function()
-    if MarginSettings then MarginSettings.toggle(f) end   -- a second click closes it
+    if ns.MarginSettings then ns.MarginSettings.toggle(f) end   -- a second click closes it
   end)
   f.cog:SetPoint("RIGHT", f.close, "LEFT", -2, 0)   -- (the x sits in a 16 px box: the space it leaves is the same 6 px)
   -- The disenchant queue, for characters who can disenchant (shown by HOME.refresh)
-  f.de = button(f, "Disenchant", function() if MarginDEQueue then MarginDEQueue.toggle() end end)
-  MarginUI.before(f.de, f.cog)
+  f.de = button(f, "Disenchant", function() if ns.MarginDEQueue then ns.MarginDEQueue.toggle() end end)
+  ns.MarginUI.before(f.de, f.cog)
   f.de:Hide()
   f.date = fontString(f, "GameFontHighlightSmall", 11)
   f.date:SetPoint("RIGHT", f.cog, "LEFT", -10, 0)
@@ -1695,14 +1696,14 @@ build = function()
   f.chip:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:SetText("Your auction house")
-    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", MarginUI.C.grey[1], MarginUI.C.grey[2], MarginUI.C.grey[3], true)
+    GameTooltip:AddLine("Margin Tools prices everything at this house. Click to change it.", ns.MarginUI.C.grey[1], ns.MarginUI.C.grey[2], ns.MarginUI.C.grey[3], true)
     GameTooltip:Show()
   end)
   f.chip:HookScript("OnLeave", function() GameTooltip:Hide() end)
   f:SetScale((G() and G().scale and G().scale()) or 1)
   if G() and G().sizeGrip then f.grip = G().sizeGrip(f) end   -- drag the bottom-right corner to resize
   f.line = f:CreateTexture(nil, "ARTWORK")
-  f.line:SetColorTexture(MarginUI.rgb("line", 0.9))   -- 1.9: a hairline, not gold
+  f.line:SetColorTexture(ns.MarginUI.rgb("line", 0.9))   -- 1.9: a hairline, not gold
   f.line:SetPoint("TOPLEFT", 0, -36)
   f.line:SetPoint("TOPRIGHT", 0, -36)
   f.line:SetHeight(1)
@@ -1719,10 +1720,10 @@ build = function()
     if full >= 10 then full, elapsed = 0, 0 HOME.refresh()
     elseif elapsed >= 1 then elapsed = 0 HOME.tick() end
   end)
-  f:HookScript("OnHide", function() if MarginUI.homeClosed then MarginUI.homeClosed() end end)
+  f:HookScript("OnHide", function() if ns.MarginUI.homeClosed then ns.MarginUI.homeClosed() end end)
   f:HookScript("OnShow", function() HOME.refresh() end)   -- HookScript: SetScript would wipe the Esc hook added above
-  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it (the last-opened Margin window first)
-  if MarginUI then MarginUI.place(f, "home") MarginUI.fade(f) end
+  if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc closes it (the last-opened Margin window first)
+  if ns.MarginUI then ns.MarginUI.place(f, "home") ns.MarginUI.fade(f) end
   f:Hide()
   frame = f
   HOME.layout()
@@ -1793,7 +1794,7 @@ function HOME.level()
 end
 function HOME.syncLine()
   local d = gdb()
-  local house = MarginUI.houseMark(d and d.house)
+  local house = ns.MarginUI.houseMark(d and d.house)
   local profs = professions()
   local classToken
   if UnitClass then classToken = select(2, UnitClass("player")) end
@@ -1807,7 +1808,7 @@ function HOME.syncLine()
 end
 function HOME.saveSync()
   if type(MarginScannerDB) ~= "table" then return end
-  if MarginLevel and MarginLevel.noteSkills then pcall(MarginLevel.noteSkills) end   -- (for "Bram could learn it")
+  if ns.MarginLevel and ns.MarginLevel.noteSkills then pcall(ns.MarginLevel.noteSkills) end   -- (for "Bram could learn it")
   local ok, line = pcall(HOME.syncLine)
   -- whose line it is (never sent): the same character keeps its professions when the game hasn't listed them yet
   local me = UnitGUID and UnitGUID("player")
@@ -1821,7 +1822,7 @@ function HOME.saveSync()
     MarginScannerDB.sync, MarginScannerDB.syncWho = line, me
   end
   -- this week's counts for a file upload too (nil when sharing is off or nothing was used)
-  local ok2, usage = pcall(MarginUI.usageLine)
+  local ok2, usage = pcall(ns.MarginUI.usageLine)
   MarginScannerDB.usage = ok2 and usage or nil
 end
 do
@@ -1859,7 +1860,7 @@ local function showSteps(f, on)
     rawset(f, "step1", s1) rawset(f, "step2", s2)
   end
   s1.text:SetText("Press " .. GOLDC .. "Ctrl+C|r (the code is already selected)")
-  s2.text:SetText("Paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
+  s2.text:SetText("Paste it at " .. GOLDC .. (ns.MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
   s1:SetShown(on) s2:SetShown(on)
 end
 local uploadCounted = false   -- counted once a session (opening it again mustn't change the code)
@@ -1901,13 +1902,13 @@ end
 
 local function showCode(all)
   local d = gdb()
-  if not uploadCounted and MarginUI and MarginUI.used then uploadCounted = true MarginUI.used("upload") end
+  if not uploadCounted and ns.MarginUI and ns.MarginUI.used then uploadCounted = true ns.MarginUI.used("upload") end
   if not d then return end
   if not codeWin then
     local f = CreateFrame("Frame", "MarginToolsUploadCode", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     f:SetSize(360, 196)
     f:SetPoint("CENTER", 0, 140)
-    if MarginUI then MarginUI.fade(f) end
+    if ns.MarginUI then ns.MarginUI.fade(f) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the home screen it opens from
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -1916,12 +1917,12 @@ local function showCode(all)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    if MarginUI then MarginUI.place(f, "upload") end
-    backdrop(f, { MarginUI.C.navy[1], MarginUI.C.navy[2], MarginUI.C.navy[3], 0.97 }, { MarginUI.C.line[1], MarginUI.C.line[2], MarginUI.C.line[3], 1 })
+    if ns.MarginUI then ns.MarginUI.place(f, "upload") end
+    backdrop(f, { ns.MarginUI.C.navy[1], ns.MarginUI.C.navy[2], ns.MarginUI.C.navy[3], 0.97 }, { ns.MarginUI.C.line[1], ns.MarginUI.C.line[2], ns.MarginUI.C.line[3], 1 })
     f.title = fontString(f, "GameFontNormalSmall")
     f.title:SetText("MARGIN TOOLS  " .. GREYC .. "\194\183 UPLOAD CODE|r")
-    f.band = MarginUI.titleBand(f, f.title, 10, 11)
-    f.close = MarginUI.close(f)
+    f.band = ns.MarginUI.titleBand(f, f.title, 10, 11)
+    f.close = ns.MarginUI.close(f)
     f.text = fontString(f, "GameFontHighlightSmall", 11)
     f.text:SetPoint("TOPLEFT", 10, -32)
     f.text:SetWidth(340)
@@ -1938,7 +1939,7 @@ local function showCode(all)
       if b:GetText() == "" and (f.cutting or (IsControlKeyDown and IsControlKeyDown())) then
         f.cutting = nil
         f.copied = true
-        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (ns.MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
         return
       end
       b:SetText(f.code or "") b:SetCursorPosition(0) b:HighlightText()   -- anything else typed: the code comes back
@@ -1952,7 +1953,7 @@ local function showCode(all)
       if k == "X" and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then f.cutting = true end
       if ((k == "C" and b:GetText() ~= "") or (k == "X" and f.cutting)) and IsControlKeyDown and IsControlKeyDown() and (f.code or "") ~= "" then
         f.copied = true
-        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
+        f.text:SetText(GREENC .. "Copied.|r Now paste it at " .. GOLDC .. (ns.MARGIN_SITE or "margintools.app") .. "/upload|r. It sends by itself.")
       end
     end)
     f.all = button(f, "Include all saved spots", function() showCode(true) end)
@@ -1961,17 +1962,17 @@ local function showCode(all)
     f.hint:SetPoint("BOTTOMRIGHT", -12, 16)
     f.hint:SetJustifyH("RIGHT")
     f.hint:SetText("Ctrl+X: copy and clear")
-    if MarginUI.escapable then MarginUI.escapable(f) end
+    if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end
     if G() and G().scale then f:SetScale(G().scale()) end
     codeWin = f
   end
   local f = codeWin
   local parts, newest, total = buildCode(all)
   -- The code also carries your auction house, so pasting it sets your market on margintools.app too.
-  local house = MarginUI.houseMark(d.house)
+  local house = ns.MarginUI.houseMark(d.house)
   local profs = professions()
   local errs, nerrs = "", 0
-  if MarginErrors and MarginErrors.code then errs, nerrs = MarginErrors.code() end
+  if ns.MarginErrors and ns.MarginErrors.code then errs, nerrs = ns.MarginErrors.code() end
   -- Route legs you've followed (l=route,ax,ay,bx,by,slow,ok/...): slow ones help reorder routes around ridges.
   local legs = {}
   for key, v in pairs(d.legs or {}) do
@@ -1995,14 +1996,14 @@ local function showCode(all)
   local extra = (house and (";h=" .. house) or "") .. (profs ~= "" and (";p=" .. profs) or "") .. klass .. (nerrs > 0 and (";e=" .. errs) or "") ..
     (#legs > 0 and (";l=" .. table.concat(legs, "/")) or "") .. (#dex > 0 and (";x=" .. table.concat(dex, "/")) or "")
   -- what you used this week (counts only; with "Share with Margin" on): u=ah:12,gold:5
-  local usage = MarginUI.usageLine and MarginUI.usageLine()
+  local usage = ns.MarginUI.usageLine and ns.MarginUI.usageLine()
   if usage then extra = extra .. ";u=" .. usage end
   -- your auction sales from mail (s=time,ruleset,market,item,qty,each/...; with "Share with Margin" on): real sales
   -- that correct the hourly sales counts
-  local sales = MarginMail and MarginMail.saleLines and MarginMail.saleLines() or nil
+  local sales = ns.MarginMail and ns.MarginMail.saleLines and ns.MarginMail.saleLines() or nil
   if sales then extra = extra .. ";s=" .. table.concat(sales, "/") end
   -- the skins you took (sk=map,x,y,creature,level,time,item*n+item*n/...; with "Share with Margin" on): like herb spots
-  local skins = MarginSkins and MarginSkins.codeLines() or nil
+  local skins = ns.MarginSkins and ns.MarginSkins.codeLines() or nil
   if skins then extra = extra .. ";sk=" .. table.concat(skins, "/") end
   -- your dungeon runs (r=) and leaderboard name (b=, only with "Show me on the leaderboards" on): like a file upload
   local runs = HOME.runLines(d)
@@ -2016,7 +2017,7 @@ local function showCode(all)
   if #parts == 0 and (house or nerrs > 0 or #legs > 0 or #dex > 0 or usage or sales or skins or #runs > 0) then
     f.code = "MARGINUP1;v=" .. version .. extra
     f.text:SetText("No gathered spots saved yet" ..
-      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (MARGIN_SITE or "margintools.app") .. "|r." .. errNote)
+      (house and (". This code sets your auction house" .. (profs ~= "" and " and professions" or "")) or ". This code sends your notes") .. " on " .. GOLDC .. (ns.MARGIN_SITE or "margintools.app") .. "|r." .. errNote)
     showSteps(f, true)
     f.box:Show()
     f.box:SetText(f.code)
@@ -2057,7 +2058,7 @@ function HOME.sync()
     return
   end
   pcall(HOME.saveSync)
-  if MarginUI and MarginUI.used then pcall(MarginUI.used, "sync") end
+  if ns.MarginUI and ns.MarginUI.used then pcall(ns.MarginUI.used, "sync") end
   if ReloadUI then ReloadUI() end
 end
 
@@ -2072,7 +2073,7 @@ end
 
 function HOME.prebuild() frame = frame or build() end
 function HOME.toggle()
-  if MarginUI and MarginUI.used then MarginUI.used("home") end
+  if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("home") end
   frame = frame or build()
   if frame:IsShown() then frame:Hide() else frame:Show() HOME.refresh() end
 end

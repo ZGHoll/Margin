@@ -6,8 +6,9 @@
 -- What each disenchant gives is saved (the scanner's disenchant record) and sent with your next upload, so margintools.app can check
 -- Forever's real odds against Classic's tables. /margin de opens it (or the key: Key Bindings > Margin Tools).
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local Q = {}
-MarginDEQueue = Q
+ns.MarginDEQueue = Q
 local win, queue, sold = nil, {}, {}
 local more   -- the details window above it: better sold, rules, this session, odds
 
@@ -15,13 +16,13 @@ local DE_SPELL = 13262
 local W, PAD = 320, 8
 local MAX_ROWS, MAX_SOLD = 5, 3
 local LOG_MAX = 500
-local S = MarginUI.S
+local S = ns.MarginUI.S
 
 BINDING_HEADER_MARGINTOOLS = "Margin Tools"
 _G["BINDING_NAME_CLICK MarginToolsDEButton:LeftButton"] = "Disenchant next item"
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function coins(c) return (MarginGold and MarginGold.coins and MarginGold.coins(math.floor((c or 0) + 0.5), true)) or tostring(c) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function coins(c) return (ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(math.floor((c or 0) + 0.5), true)) or tostring(c) end
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. t) end
 local function getInfo(item)
   local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -49,8 +50,7 @@ local function spellName()
   return "Disenchant"
 end
 local function knowsDE()
-  if IsPlayerSpell then return IsPlayerSpell(DE_SPELL) and true or false end
-  if IsSpellKnown then return IsSpellKnown(DE_SPELL) and true or false end
+  if C_SpellBook and C_SpellBook.IsSpellKnown then return C_SpellBook.IsSpellKnown(DE_SPELL) and true or false end
   return true
 end
 Q.knowsDE = function() return knowsDE() end
@@ -115,20 +115,20 @@ local function buildPrompt()
   f:EnableMouse(true)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(f, 6)
+  ns.MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.title:SetText("MARGIN TOOLS  " .. S.grey .. "\194\183 DISENCHANT KEY|r")
-  MarginUI.titleBand(f, f.title, 10, 11)
+  ns.MarginUI.titleBand(f, f.title, 10, 11)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.text:SetPoint("TOPLEFT", 12, -32)
   f.text:SetWidth(276)
   f.text:SetJustifyH("LEFT")
   f.big = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   f.big:SetPoint("TOP", 0, -76)
-  local G = MarginAuction and MarginAuction.goldButton
+  local G = ns.MarginAuction and ns.MarginAuction.goldButton
   f.done = G(f, "Close", function() if f.listening then idle(f) else f:Hide() end end, true)
   f.change = G(f, "Bind a key", function() listen(f) end)
   f.done:SetPoint("BOTTOMRIGHT", -12, 12)
@@ -161,7 +161,7 @@ local function buildPrompt()
     self:EnableKeyboard(false)
     if self.onDone then self.onDone() end
   end)
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
   f:Hide()
   return f
 end
@@ -221,14 +221,14 @@ end
 -- What it would sell for: the auction house after its cut (not for bound items), else a vendor.
 local function sellValue(id, bound, link)
   local vendor = select(11, getInfo(id)) or 0
-  if not bound and MarginAuction and MarginVersions.is(MarginVersions.of(link)) then   -- "of the Bear": what this one brings
+  if not bound and ns.MarginAuction and ns.MarginVersions.is(ns.MarginVersions.of(link)) then   -- "of the Bear": what this one brings
     local d = gdb()
-    local gets = MarginVersions.gets(MarginVersions.of(link), d and d.house or MarginHouse and MarginHouse.detected)
-    if gets and gets > vendor then return gets, "sell", math.max(vendor, math.floor(gets * MarginVersions.SURE)) end
+    local gets = ns.MarginVersions.gets(ns.MarginVersions.of(link), d and d.house or ns.MarginHouse and ns.MarginHouse.detected)
+    if gets and gets > vendor then return gets, "sell", math.max(vendor, math.floor(gets * ns.MarginVersions.SURE)) end
     return vendor, "vendor"
   end
-  if not bound and MarginAuction and MarginAuction.normal then
-    local each = MarginAuction.normal(id)
+  if not bound and ns.MarginAuction and ns.MarginAuction.normal then
+    local each = ns.MarginAuction.normal(id)
     if each and each > 0 then
       local ah = math.floor(each * 0.95)
       if ah > vendor then return ah, "sell" end
@@ -242,16 +242,16 @@ Q.skipped = {}   -- "bag:slot:id" skipped this session
 function Q.scan()
   local d = gdb()
   local queue, sold = {}, {}
-  if not (MarginDisenchant and MarginDisenchant.value and MarginUI.carriedBags) then return queue, sold end
+  if not (ns.MarginDisenchant and ns.MarginDisenchant.value and ns.MarginUI.carriedBags) then return queue, sold end
   local never = d and type(d.neverSell) == "table" and d.neverSell or {}
   local quals, sets, anyway = Q.qualities(), setItems(), Q.ignoreSold()
-  for _, bag in ipairs(MarginUI.carriedBags()) do
+  for _, bag in ipairs(ns.MarginUI.carriedBags()) do
     for slot = 1, numSlots(bag) do
       local id, link, quality, bound = slotInfo(bag, slot)
       if id and link and not never[id] and not sets[id] and not Q.skipped[bag .. ":" .. slot .. ":" .. id] then
         quality = quality or select(3, getInfo(link))
         if quality and quals[quality] then
-          local de = MarginDisenchant.value(link)
+          local de = ns.MarginDisenchant.value(link)
           if de and de > 0 then
             local sell, how, sure = sellValue(id, bound, link)   -- (sure: what's counted on, when it's less than that)
             local e = { id = id, link = link, bag = bag, slot = slot, quality = quality, de = de, sell = sell, how = how }
@@ -271,13 +271,13 @@ end
 -- and goes up with your uploads; it tells us each one too (noteResult) for this session's totals.
 Q.session = { n = 0, value = 0, mats = {} }
 function Q.noteResult(itemId, mats)
-  if MarginUI and MarginUI.used then MarginUI.used("de") end
+  if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("de") end
   local worth = 0
   for mid, n in pairs(mats or {}) do
     mid = tonumber(mid)
     if mid then
       Q.session.mats[mid] = (Q.session.mats[mid] or 0) + n
-      worth = worth + ((MarginGold and MarginGold.valueOf and MarginGold.valueOf(mid)) or 0) * n
+      worth = worth + ((ns.MarginGold and ns.MarginGold.valueOf and ns.MarginGold.valueOf(mid)) or 0) * n
     end
   end
   Q.session.n = Q.session.n + 1
@@ -322,7 +322,7 @@ local function nameOf(e) return (getInfo(e.link)) or ("Item " .. e.id) end
 function Q.arm()
   local b = _G.MarginToolsDEButton
   if not b or inCombat() then return end
-  if MarginUI.on and not MarginUI.on("de") then Q.disarm() return end   -- Disenchanting off: the key does nothing
+  if ns.MarginUI.on and not ns.MarginUI.on("de") then Q.disarm() return end   -- Disenchanting off: the key does nothing
   local cur = queue[1]
   -- The spell is cast straight on the item (its bag and slot), with no "/use" in a macro: a press while you're still
   -- casting (or on cooldown) then does nothing, instead of /use equipping the item (and asking to bind it).
@@ -353,13 +353,13 @@ local function textButton(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)   -- a small arrow, like every button (gold words until 12/23/2026)
   b:SetHeight(17)
   b.text = fs(b, 11)
-  MarginUI.buttonFont(b.text, 9)
-  MarginUI.solidButton(b, b.text)
-  MarginUI.word(b, b.text)
+  ns.MarginUI.buttonFont(b.text, 9)
+  ns.MarginUI.solidButton(b, b.text)
+  ns.MarginUI.word(b, b.text)
   b.text:SetText(label)
-  MarginUI.fit(b, b.text, 20, 34)
+  ns.MarginUI.fit(b, b.text, 20, 34)
   b:SetScript("OnClick", onClick)
-  if MarginUI.press then MarginUI.press(b, b.text) end
+  if ns.MarginUI.press then ns.MarginUI.press(b, b.text) end
   return b
 end
 
@@ -368,23 +368,23 @@ local function buildMore()
   local f = CreateFrame("Frame", "MarginToolsDisenchantMore", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(W, 300)
   f:SetFrameStrata("MEDIUM")
-  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
+  if ns.MarginUI.overHome then ns.MarginUI.overHome(f, "MEDIUM") end
   f:SetClampedToScreen(true)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(f, 6)
+  ns.MarginUI.round(f, 6)
   -- 2.0 (12/22): a title like every window, two rows of chips, then one line each; what's empty isn't there
   f.title = fs(f, 10, "GameFontNormal")
   f.title:SetText("RULES")
-  MarginUI.titleBand(f, f.title)
-  f.close = MarginUI.close(f)
+  ns.MarginUI.titleBand(f, f.title)
+  f.close = ns.MarginUI.close(f)
   f.lines = {}
   for i = 1, 2 do
     f.lines[i] = f:CreateTexture(nil, "ARTWORK")
-    f.lines[i]:SetColorTexture(MarginUI.rgb("line", 1))
+    f.lines[i]:SetColorTexture(ns.MarginUI.rgb("line", 1))
     f.lines[i]:SetHeight(1)
   end
   local function row()
@@ -402,14 +402,14 @@ local function buildMore()
   for i, q in ipairs({ 2, 3, 4 }) do
     local c = CreateFrame("Button", nil, f)
     c:SetSize(56, 20)
-    c.fill = MarginUI.pill(c, false, true)   -- arrows, joined (Zach, 12/22/2026)
-    if MarginUI.pad then MarginUI.pad(c, 3) end
+    c.fill = ns.MarginUI.pill(c, false, true)   -- arrows, joined (Zach, 12/22/2026)
+    if ns.MarginUI.pad then ns.MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
-    MarginUI.buttonFont(c.text, 9)
-    MarginUI.word(c, c.text)
+    ns.MarginUI.buttonFont(c.text, 9)
+    ns.MarginUI.word(c, c.text)
     c.text:SetText(({ "", "Green", "Blue", "Purple" })[q])
     c:SetScript("OnClick", function() Q.setQuality(q, not Q.qualities()[q]) end)
-    MarginUI.press(c, c.text)
+    ns.MarginUI.press(c, c.text)
     c.q = q
     f.chips[i] = c
   end
@@ -417,14 +417,14 @@ local function buildMore()
   local function chip(label, w, onClick)
     local c = CreateFrame("Button", nil, f)
     c:SetSize(w, 20)
-    c.fill = MarginUI.pill(c, false, true)
-    if MarginUI.pad then MarginUI.pad(c, 3) end
+    c.fill = ns.MarginUI.pill(c, false, true)
+    if ns.MarginUI.pad then ns.MarginUI.pad(c, 3) end
     c.text = fs(c, 10)
-    MarginUI.buttonFont(c.text, 9)
-    MarginUI.word(c, c.text)
+    ns.MarginUI.buttonFont(c.text, 9)
+    ns.MarginUI.word(c, c.text)
     c.text:SetText(label)
     c:SetScript("OnClick", onClick)
-    MarginUI.press(c, c.text)
+    ns.MarginUI.press(c, c.text)
     return c
   end
   f.soldChips = { chip("Keep out", 78, function() Q.setIgnoreSold(false) end),
@@ -435,7 +435,7 @@ local function buildMore()
   f.rulesNote = fs(f, 10)
   f.rulesNote:SetText(S.grey .. "Skips equipped items, equipment sets and Never.|r")
   f.sessLine, f.sessMats, f.oddsLine = row(), fs(f, 10), row()
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
   f:HookScript("OnShow", function() Q.refresh() end)
   f:Hide()
   return f
@@ -460,7 +460,7 @@ end
 -- a row of chips from the labels' column to the right edge, all as wide
 local function placeChips(chips, label, y, on)
   local w = more.GetWidth and tonumber((more:GetWidth())) or W
-  local each = (w - PAD - CHIP_X + MarginUI.overlap(chips[1]) * (#chips - 1)) / #chips
+  local each = (w - PAD - CHIP_X + ns.MarginUI.overlap(chips[1]) * (#chips - 1)) / #chips
   label:ClearAllPoints()
   label:SetPoint("LEFT", more, "TOPLEFT", PAD, y - 10)
   for i, c in ipairs(chips) do
@@ -468,7 +468,7 @@ local function placeChips(chips, label, y, on)
     c:SetWidth(each)
     c:SetHeight(20)
     c:Show()
-    if i == 1 then c:SetPoint("TOPLEFT", CHIP_X, y) else MarginUI.after(c, chips[i - 1]) end
+    if i == 1 then c:SetPoint("TOPLEFT", CHIP_X, y) else ns.MarginUI.after(c, chips[i - 1]) end
     Q.chipLook(c, on(i, c) and true or false)
   end
   return y - 26
@@ -559,7 +559,7 @@ local function layout(f, message, better)
 end
 
 local function build()
-  local UIx = MarginSellQueue and MarginSellQueue.ui
+  local UIx = ns.MarginSellQueue and ns.MarginSellQueue.ui
   local f = UIx.build({ name = "MarginToolsDisenchant", title = "DISENCHANT", key = "deQueue", button = "MarginToolsDEButton",
     secure = true, movable = true, close = true, footer = true, strata = "MEDIUM",
     rowClick = rowClick, rowEnter = rowEnter, tick = function() end, refresh = function() Q.refresh() end,
@@ -575,7 +575,7 @@ local function build()
   f.better:SetPoint("BOTTOM", 0, 6)
   f.fixedAll = f.fixed
   UIx.place(f)
-  if MarginUI.escapable then MarginUI.escapable(f) end
+  if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end
   f.go = f.button
   -- what this press disenchants: a Disenchant cast from the spellbook on some other item isn't ours to track
   -- (8 Dec triple check: it used to mark the item up next as done)
@@ -592,8 +592,8 @@ local function build()
   f.key:SetPoint("LEFT")
   f.keyBtn:SetPoint("TOPLEFT", f.footerTop or f.button, "BOTTOMLEFT", 0, -4)
   f.keyBtn:SetScript("OnClick", function() Q.openKeySetting() end)
-  if MarginUI.press then MarginUI.press(f.keyBtn, f.key) end
-  if MarginUI.pad then MarginUI.pad(f.keyBtn, 3) end
+  if ns.MarginUI.press then ns.MarginUI.press(f.keyBtn, f.key) end
+  if ns.MarginUI.pad then ns.MarginUI.pad(f.keyBtn, 3) end
   f.skip = textButton(f, "Skip", function()
     local cur = queue[1]
     if cur then Q.skipped[cur.bag .. ":" .. cur.slot .. ":" .. cur.id] = true end
@@ -608,13 +608,13 @@ local function build()
     Q.refresh()
   end)
   f.never:SetPoint("TOPRIGHT", f.footerTop or f.button, "BOTTOMRIGHT", 0, -3)
-  MarginUI.before(f.skip, f.never)
+  ns.MarginUI.before(f.skip, f.never)
   f.info.onClick = nil
   f:HookScript("OnShow", function() Q.refresh() end)
   f:HookScript("OnHide", function() if more then more:Hide() end end)
-  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
+  if ns.MarginUI.overHome then ns.MarginUI.overHome(f, "MEDIUM") end
   if f.close then f.close:HookScript("OnClick", function() Q.closedAt = GetTime and GetTime() or 0 end) end
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
   f:Hide()
   return f
 end
@@ -634,7 +634,7 @@ function Q.refresh()
       if e.bag .. ":" .. e.slot .. ":" .. e.id == Q.front then table.insert(queue, 1, table.remove(queue, i)) break end
     end
   end
-  local UIx = MarginSellQueue.ui
+  local UIx = ns.MarginSellQueue.ui
   local setT = UIx.setT
   local total = 0
   for _, e in ipairs(queue) do total = total + e.de end
@@ -651,7 +651,7 @@ function Q.refresh()
   if win.better.n ~= #sold then
     win.better.n = #sold
     win.better.text:SetText(#sold .. " better sold")
-    MarginUI.refit(win.better)
+    ns.MarginUI.refit(win.better)
   end
   -- the button: its text changes any time; what it casts on (Q.arm) only out of combat
   local b = win.go
@@ -670,8 +670,8 @@ end
 
 -- A rules chip (1.9): the picked one brighter, with white text.
 function Q.chipLook(c, on)
-  MarginUI.paint(c.fill, on and "on" or "normal")
-  if on then c.text:SetTextColor(1, 1, 1) else c.text:SetTextColor(MarginUI.rgb("grey")) end
+  ns.MarginUI.paint(c.fill, on and "on" or "normal")
+  if on then c.text:SetTextColor(1, 1, 1) else c.text:SetTextColor(ns.MarginUI.rgb("grey")) end
 end
 
 -- The details above the window: better sold, rules, this session, odds.
@@ -724,7 +724,7 @@ function Q.open()
   Q.refresh()
 end
 function Q.toggle()
-  if win and MarginUI.surface and MarginUI.surface(win) then if more and more:IsShown() then MarginUI.surface(more) end return end
+  if win and ns.MarginUI.surface and ns.MarginUI.surface(win) then if more and more:IsShown() then ns.MarginUI.surface(more) end return end
   if win and win:IsShown() then win:Hide() else Q.open() end
 end
 function Q.shown() return win ~= nil and win:IsShown() end
@@ -755,7 +755,7 @@ end
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   -- Settings > Features (1.9): off does nothing here, but combat is always followed (the key must never be left
   -- armed going into a fight) and the key is disarmed
-  if MarginUI.on and not MarginUI.on("de") then
+  if ns.MarginUI.on and not ns.MarginUI.on("de") then
     if event == "PLAYER_REGEN_DISABLED" then Q.disarm() fighting = true
     elseif event == "PLAYER_REGEN_ENABLED" then fighting = false Q.disarm() end
     return
@@ -808,7 +808,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   end
   if event == "BAG_UPDATE_DELAYED" and win then
     local fn = win:IsShown() and Q.refresh or Q.armHidden
-    if MarginUI.timed then MarginUI.timed("disenchant queue", fn) else fn() end
+    if ns.MarginUI.timed then ns.MarginUI.timed("disenchant queue", fn) else fn() end
   end
 end)
 

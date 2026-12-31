@@ -63,9 +63,11 @@ a real WoW: Forever function (`python3 tests/addon/lint.py --update` rewrites th
 
 One addon test on its own: `lua tests/addon/test_x.lua` (from the root). Wrap it in `xpcall` for a traceback.
 
-New addon code also gets a global check: `luac -l -p File.lua | grep SETTABUP` should show only the file's own
-global (e.g. `MarginShop`), and any lowercase global it reads should be a real Lua or WoW function (a local used
-before it's defined shows up here).
+What the files share is in the addon's own table, never in globals (12/31/2026): `local ns = select(2, ...)` at the top, then `ns.MarginShop`. The code check fails on a new global (the few
+allowed ones, and who needs each: `OURS` in lint.py) and on a function the game is dropping (`outdated_names.txt`). Files made outside the addon (prices, routes, skins, the Windows app's
+`Accounts.lua`) stay plain globals: `ns.takeIn` moves them in. Other addons go through `MarginTools` (Cultivate's old names are kept while it's installed). In tests `ns` is `_G`, so they
+call `MarginShop` by its plain name; `test_private.lua` loads the addon the way the game does. Any lowercase global a file reads should be a real Lua or WoW function (a local used before
+it's defined shows up here).
 
 ## The test mock (tests/addon/wow.lua): quirks that bite
 

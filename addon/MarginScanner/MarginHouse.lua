@@ -16,8 +16,9 @@
 -- number is under a million and stays as it is: MV.base(number) is always the item itself.
 -- (In this file and not one of its own: the game only finds a new file when it's restarted, and Sell can't do without this
 -- after an update and a /reload.)
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MV = {}
-MarginVersions = MV
+ns.MarginVersions = MV
 do
 local STEP = 1000000
 
@@ -30,7 +31,7 @@ local VALUE = {}
 for i = 1, 64 do VALUE[LETTERS:byte(i)] = i - 1 end
 local spelled, spelledFrom
 local function codes()
-  local text = MarginPrices and MarginPrices.versionIds
+  local text = ns.MarginPrices and ns.MarginPrices.versionIds
   if type(text) ~= "string" then return {} end
   if spelledFrom ~= text then
     spelled, spelledFrom = {}, text
@@ -85,7 +86,7 @@ end
 -- a house, "item:" and six letters a version, read only for the item you ask about.
 -- Does the price file keep this item by version there?
 function MV.has(id, house)
-  local all = MarginPrices and MarginPrices.versions
+  local all = ns.MarginPrices and ns.MarginPrices.versions
   local text = id and type(all) == "table" and all[house or ""]
   if type(text) ~= "string" then return false end
   id = MV.base(id)
@@ -97,7 +98,7 @@ local function price(a, b)
   return math.floor(100 * math.exp(0.004 * (VALUE[a] * 64 + VALUE[b])) + 0.5)
 end
 function MV.price(v, house)
-  local all = MarginPrices and MarginPrices.versions
+  local all = ns.MarginPrices and ns.MarginPrices.versions
   local text = MV.is(v) and type(all) == "table" and all[house or ""]
   if type(text) ~= "string" then return nil end
   if cacheOf ~= text then cache, cacheOf = {}, text end
@@ -124,7 +125,7 @@ end
 function MV.gets(v, house)
   local p = MV.price(v, house)
   if not p then return nil end
-  local cut = MarginGold and MarginGold.cutFor and house and MarginGold.cutFor(house) or 0.05
+  local cut = ns.MarginGold and ns.MarginGold.cutFor and house and ns.MarginGold.cutFor(house) or 0.05
   return math.floor(math.min(p[1], p[2] or p[1]) * (1 - cut))
 end
 -- What these cost is what others ask for them, and a piece can sit for days: selling has to beat disenchanting clearly.
@@ -133,7 +134,7 @@ end
 
 -- ---------------------------------------------------------------- your auction house
 local MH = {}
-MarginHouse = MH
+ns.MarginHouse = MH
 
 
 local function db()
@@ -152,7 +153,7 @@ local idHouse
 local function fingerprints()
   if idHouse then return idHouse end
   idHouse = {}
-  for house, text in pairs((MarginPrices and MarginPrices.ids) or {}) do
+  for house, text in pairs((ns.MarginPrices and ns.MarginPrices.ids) or {}) do
     if type(text) == "string" then
       for id in text:gmatch("%d+") do idHouse[tonumber(id)] = house end
     end
@@ -205,8 +206,8 @@ local function fromItemSearch(itemKey)
       if info.buyoutAmount and others(info) then
         local each = info.buyoutAmount / math.max(info.quantity or 1, 1)
         if not best or each < best then best = each end
-        local v = MarginVersions.of(info.itemLink)
-        if v and MarginVersions.is(v) then kinds[v] = math.min(kinds[v] or each, each) end
+        local v = ns.MarginVersions.of(info.itemLink)
+        if v and ns.MarginVersions.is(v) then kinds[v] = math.min(kinds[v] or each, each) end
       end
     end
   end
@@ -215,7 +216,7 @@ local function fromItemSearch(itemKey)
   for v, each in pairs(kinds) do setLow(v, each) end
   -- the version it was asked for isn't among them, and nothing's missing: none listed
   local v = MH.asked
-  if v and MarginVersions.base(v) == itemKey.itemID then
+  if v and ns.MarginVersions.base(v) == itemKey.itemID then
     if not kinds[v] and full and n <= 200 and not unknown then setLow(v, nil) end
     if kinds[v] or full then MH.asked = nil end
   end
@@ -263,7 +264,7 @@ end
 
 local function fromBrowse()
   local AH = C_AuctionHouse
-  if not (AH and AH.GetBrowseResults) or MarginScan and MarginScan.scanList() then return end   -- (a scan reads its own pages)
+  if not (AH and AH.GetBrowseResults) or ns.MarginScan and ns.MarginScan.scanList() then return end   -- (a scan reads its own pages)
   -- One item can come in several rows, one for each version of it ("of the Eagle", "of the Bear"): the cheapest of them is
   -- its lowest, and they're counted together. (The last row used to win: the dearest version, as they come cheapest first.)
   local low, many = {}, {}
@@ -291,7 +292,7 @@ end
 -- The house for this character from the price file's server list (MarginPrices.realms["Realm|Faction"] = "1:113").
 function MH.houseForMe()
   local key = realmKey()
-  local map = MarginPrices and MarginPrices.realms
+  local map = ns.MarginPrices and ns.MarginPrices.realms
   return key and map and map[key] or nil
 end
 
@@ -368,7 +369,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
     else return fromOwned() end
   end)
   if ok and ids then match(ids) end
-  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" and MarginScan then pcall(MarginScan.fromSearch, a1) end
+  if event == "COMMODITY_SEARCH_RESULTS_UPDATED" and ns.MarginScan then pcall(ns.MarginScan.fromSearch, a1) end
    -- (no server notes: WoW Forever gives addons no server name)
 end)
 
@@ -382,7 +383,7 @@ clock.frame:Hide()
 local SENDS = { "SendSearchQuery", "SearchForItemKeys", "SendBrowseQuery", "QueryOwnedAuctions", "QueryBids", "RequestMoreCommoditySearchResults",
   "RequestMoreItemSearchResults", "RequestMoreBrowseResults", "CancelCommoditiesPurchase",
   "ReplicateItems" }
-local function goldDb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function goldDb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 function MH.timing() local d = goldDb() return d and d.ahTimer == true or false end
 -- Free, as far as a button shows it. A scan's page and every lookup Margin makes by itself keep the house busy for almost a
 -- second each, half of it after the answer is in, and a button that turned grey each time only flickered (Zach, 12/28 and
@@ -439,9 +440,9 @@ local function finish()
   if r.worst > 0.05 then add(string.format("slowest frame %d ms", r.worst * 1000 + 0.5)) end
   if r.dropped > 0 then add(r.dropped .. " dropped by the auction house") end
   if #r.sent > 0 then add(#r.sent .. " other " .. (#r.sent == 1 and "request" or "requests")) end
-  local name = MarginVersions.name(r.id) or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(MarginVersions.base(r.id)) or ("Item " .. tostring(r.id))
+  local name = ns.MarginVersions.name(r.id) or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(ns.MarginVersions.base(r.id)) or ("Item " .. tostring(r.id))
   local line = w[1] .. " " .. name .. ": " .. table.concat(bits, " \194\183 ")
-  DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: " .. line)
+  DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin timer|r: " .. line)
   d.ahTimes = type(d.ahTimes) == "table" and d.ahTimes or {}
   table.insert(d.ahTimes, date("%m/%d %H:%M:%S ") .. line .. (#r.sent > 0 and (" [" .. table.concat(r.sent, "; ") .. "]") or "") .. (r.how and (" {" .. r.how .. "}") or ""))
   while #d.ahTimes > 60 do table.remove(d.ahTimes, 1) end
@@ -483,7 +484,7 @@ for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_THROTTLED_SYSTEM_READY
 clock.frame:SetScript("OnEvent", function(_, event)
   local r = clock.run
   if event == "AUCTION_HOUSE_SHOW" then   -- so you know it's running before you click
-    if MH.timing() then DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin timer|r: running. Buy, post or cancel and each one's times show here.") end
+    if MH.timing() then DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin timer|r: running. Buy, post or cancel and each one's times show here.") end
     return
   end
   if not r then return end
@@ -500,6 +501,6 @@ function MH.timerCommand()
     local lastOne = type(d.ahTimes) == "table" and d.ahTimes[#d.ahTimes]
     if type(lastOne) ~= "string" or lastOne:sub(1, 5) ~= date("%m/%d") then d.ahTimes = nil end
   end
-  DEFAULT_CHAT_FRAME:AddMessage(MarginUI.S.gold .. "Margin Tools|r: the auction house timer is " .. (d.ahTimer and "ON: buy or post with one click and each one's times show here. /margin ah timer again when you're done: it opens your times, ready to copy." or "OFF."))
-  if not d.ahTimer and type(d.ahTimes) == "table" and #d.ahTimes > 0 and MarginReport and MarginReport.openTimes then MarginReport.openTimes() end
+  DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin Tools|r: the auction house timer is " .. (d.ahTimer and "ON: buy or post with one click and each one's times show here. /margin ah timer again when you're done: it opens your times, ready to copy." or "OFF."))
+  if not d.ahTimer and type(d.ahTimes) == "table" and #d.ahTimes > 0 and ns.MarginReport and ns.MarginReport.openTimes then ns.MarginReport.openTimes() end
 end

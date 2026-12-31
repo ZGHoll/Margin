@@ -10,8 +10,9 @@
 --                                P;token;number;prices           one part of it
 --                                Q;token;house;time              has anyone newer prices than these?
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local SS = {}
-MarginScanShare = SS
+ns.MarginScanShare = SS
 local PREFIX, V = "MarginPx", "1"
 SS.PACE = 1.1      -- seconds between two messages: the game lets about one a second through
 SS.SIZE = 235      -- letters of prices in one (255 is the most a message can be)
@@ -20,10 +21,10 @@ SS.OLD = 1800      -- prices older than this are asked about at login; an answer
 SS.STALE = 6 * 3600   -- an older scan isn't worth sending
 
 local function clock() return GetServerTime and GetServerTime() or time() end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 function SS.on()
   local d = gdb()
-  return d ~= nil and d.shareScans ~= false and not (MarginUI and MarginUI.on and not MarginUI.on("ah"))
+  return d ~= nil and d.shareScans ~= false and not (ns.MarginUI and ns.MarginUI.on and not ns.MarginUI.on("ah"))
 end
 local function hidden(v) return issecretvalue and issecretvalue(v) or false end
 local function log(text)
@@ -61,7 +62,7 @@ function SS.pack(map)
       part, size, one = {}, 0, enc(id) .. enc(map[id])
     end
     part[#part + 1], size, last = one, size + #one, id
-    if i % 32 == 0 then MarginUI.breathe() end
+    if i % 32 == 0 then ns.MarginUI.breathe() end
   end
   if size > 0 then out[#out + 1] = table.concat(part) end
   return out, #ids
@@ -130,7 +131,7 @@ local function raw(body, ch)
 end
 -- Puts a house's scan in line for a guild or party, unless a list of it went out there a moment ago.
 local function queue(ch, house, asked)
-  local map, t = MarginScan.scanned(house)
+  local map, t = ns.MarginScan.scanned(house)
   if not map or clock() - t > SS.STALE then return false end
   local key = ch .. ";" .. house
   if GetTime() - (heard[key] or -1e9) < SS.REST then return false end
@@ -138,7 +139,7 @@ local function queue(ch, house, asked)
   local l = { ch = ch, house = house, t = t, token = newToken(), i = 0, at = GetTime(), asked = asked }
   mine[l.token] = true
   lists[#lists + 1] = l
-  MarginUI.quietly(function() l.parts, l.n = SS.pack(map) end)
+  ns.MarginUI.quietly(function() l.parts, l.n = SS.pack(map) end)
   worker:Show()
   return true
 end
@@ -177,10 +178,10 @@ local function finish(token, l)
   coming[token] = nil
   local whole = l.got == l.k
   log(string.format("got %d of %d prices of %s from the %s in %.0fs", l.items, l.n, l.house, l.ch:lower(), GetTime() - l.from))
-  if l.items > 0 then MarginScan.take(l.house, l.t, l.map, whole) end
+  if l.items > 0 then ns.MarginScan.take(l.house, l.t, l.map, whole) end
 end
 local function known(house)
-  for _, h in ipairs((MarginPrices and MarginPrices.houses) or {}) do if h.key == house then return true end end
+  for _, h in ipairs((ns.MarginPrices and ns.MarginPrices.houses) or {}) do if h.key == house then return true end end
   return false
 end
 function SS.receive(prefix, msg, ch, sender)
@@ -208,14 +209,14 @@ function SS.receive(prefix, msg, ch, sender)
       local l = lists[j]
       if l.ch == ch and l.house == house and (t > l.t or t == l.t and token < l.token) then table.remove(lists, j) end
     end
-    if t > (MarginAuction.seenAt(house) or 0) + 60 then
+    if t > (ns.MarginAuction.seenAt(house) or 0) + 60 then
       coming[token] = { who = sender, ch = ch, house = house, t = t, k = k, n = n, got = 0, items = 0, map = {}, have = {}, from = GetTime(), last = GetTime() }
       worker:Show()
     end
   elseif kind == "Q" then
     local house, t = rest:match("^(%d+:%d+);(%d+)$")
     if not house then return end
-    local map, at = MarginScan.scanned(house)
+    local map, at = ns.MarginScan.scanned(house)
     local key = ch .. ";" .. house
     if map and at > tonumber(t) + SS.OLD and clock() - at < SS.STALE and GetTime() - (heard[key] or -1e9) >= SS.REST and not due[key] then
       due[key] = GetTime() + 2 + math.random() * 10   -- (everyone waits a different while: the first to begin is the only one)
@@ -226,9 +227,9 @@ end
 -- After login, when the prices are old: has anyone newer ones?
 function SS.ask()
   local d = gdb()
-  local house = d and d.house or MarginHouse and MarginHouse.detected
+  local house = d and d.house or ns.MarginHouse and ns.MarginHouse.detected
   if not (SS.on() and house) or busyElsewhere() then return false end
-  local at = MarginAuction.seenAt(house) or 0
+  local at = ns.MarginAuction.seenAt(house) or 0
   if clock() - at < SS.OLD then return false end
   local any = false
   for _, ch in ipairs(SS.places()) do

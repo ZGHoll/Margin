@@ -3,18 +3,19 @@
 -- account, so a bank alt can do the buying. Works with the profession window (TradeSkillFrame) and Enchanting's
 -- window (CraftFrame). /margin prof on|off.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MP = {}
-MarginProfession = MP
+ns.MarginProfession = MP
 
-local GOLD = MarginUI.C.gold
+local GOLD = ns.MarginUI.C.gold
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local PANEL_W, PAD, ROW_H, MAX_ROWS = 290, 12, 16, 8
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() local d = gdb() return not (d and d.profHelp == false) and (not MarginUI.on or MarginUI.on("craft")) end
-local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(math.floor(c + 0.5), true) or tostring(c) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function on() local d = gdb() return not (d and d.profHelp == false) and (not ns.MarginUI.on or ns.MarginUI.on("craft")) end
+local function coins(c) return ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(math.floor(c + 0.5), true) or tostring(c) end
 local function idOf(link) return link and tonumber(link:match("item:(%d+)")) end
 
 -- The two windows and their functions (Classic's names).
@@ -36,30 +37,30 @@ local vendorSet
 local function vendorPrice(id)
   if not vendorSet then
     vendorSet = {}
-    for i, c in tostring((MarginPrices and MarginPrices.vendor) or ""):gmatch("(%d+):?(%d*)") do vendorSet[tonumber(i)] = tonumber(c) or 0 end
+    for i, c in tostring((ns.MarginPrices and ns.MarginPrices.vendor) or ""):gmatch("(%d+):?(%d*)") do vendorSet[tonumber(i)] = tonumber(c) or 0 end
   end
   return vendorSet[id]
 end
 local function soldByVendor(id) return vendorPrice(id) ~= nil end
 MP.vendorPrice = vendorPrice
-local function normal(id) return MarginAuction and MarginAuction.normal and (MarginAuction.normal(id)) end
+local function normal(id) return ns.MarginAuction and ns.MarginAuction.normal and (ns.MarginAuction.normal(id)) end
 -- Any auction house price for it at your house (its normal price, or just the latest one). A reagent counts as
 -- "from a vendor" (left off the shopping list) only when no auction house price is known at all: some reagents
 -- the game lists with a vendor price are really bought at the auction house on Forever (Red Dye, for one).
 local function onAH(id)
   if normal(id) then return true end
   local d = gdb()
-  local P = MarginPrices and MarginPrices.prices
+  local P = ns.MarginPrices and ns.MarginPrices.prices
   local p = d and d.house and P and P[d.house] and P[d.house][id]
   if p and p > 0 then return true end
-  return MarginAuction and MarginAuction.seenLow and MarginAuction.seenLow(id) ~= nil or false
+  return ns.MarginAuction and ns.MarginAuction.seenLow and ns.MarginAuction.seenLow(id) ~= nil or false
 end
 -- Its auction house price each: the normal price, else the latest one at your house.
 local function ahEach(id)
   local n = normal(id)
   if n then return n end
   local d = gdb()
-  local P = MarginPrices and MarginPrices.prices
+  local P = ns.MarginPrices and ns.MarginPrices.prices
   local p = d and d.house and P and P[d.house] and P[d.house][id]
   return (p and p > 0) and p or nil
 end
@@ -135,7 +136,7 @@ local function profitOf(r)
     if each and each > 0 then cost = cost + each * g.qty else unpriced = true end
   end
   local d = gdb()
-  local cut = (d and d.house and MarginGold and MarginGold.cutFor) and MarginGold.cutFor(d.house) or AH_CUT   -- 15% at Blackwater
+  local cut = (d and d.house and ns.MarginGold and ns.MarginGold.cutFor) and ns.MarginGold.cutFor(d.house) or AH_CUT   -- 15% at Blackwater
   return math.floor(sell * r.qty * (1 - cut) - cost), sell, unpriced
 end
 MP.profitOf = profitOf
@@ -189,7 +190,7 @@ local function bestStep(which, job)
   if job.i <= #job.ids then
     if C_Timer and C_Timer.After then
       C_Timer.After(0, function()
-        if MarginUI then MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
+        if ns.MarginUI then ns.MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
       end)
     end
     return
@@ -197,7 +198,7 @@ local function bestStep(which, job)
   bestJob[which] = nil
   local prof, level = MP.profName(which)
   if prof ~= job.prof then MP.findBest(which) return end   -- another profession was opened meanwhile: read that one
-  if MarginRequests and MP.isMine() then pcall(MarginRequests.learn, prof, job.byMade, level) end   -- (what others can ask you for)
+  if ns.MarginRequests and MP.isMine() then pcall(ns.MarginRequests.learn, prof, job.byMade, level) end   -- (what others can ask you for)
   bestCache[which] = { key = job.key, best = job.best, byMade = job.byMade }
   if MP.redraw then MP.redraw(which) end
 end
@@ -223,7 +224,7 @@ end
 function MP.findBest(which)
   local job = { ids = bestIds(which), i = 1, key = bestKey(), byMade = {}, prof = (MP.profName(which)) }
   bestJob[which] = job
-  if MarginUI then MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
+  if ns.MarginUI then ns.MarginUI.timed("profession best craft", bestStep, which, job) else bestStep(which, job) end
 end
 local function bestHere(which)
   local c = bestCache[which]
@@ -273,32 +274,32 @@ local panels = {}
 local readyBoxes = {}   -- (the Ready to craft box per window; the panel's x hides it too)
 local state = { trade = {}, craft = {}, modern = {} }   -- per window: added (message after Add), sig (what's drawn)
 
-local function onTop(f, host) if MarginUI and MarginUI.above then MarginUI.above(f, host) end end
+local function onTop(f, host) if ns.MarginUI and ns.MarginUI.above then ns.MarginUI.above(f, host) end end
 
 local function build(which)
   local api = APIS[which]
   local host = _G[api.frame]
   if panels[which] or not host then return panels[which] end
-  local MA = MarginAuction
+  local MA = ns.MarginAuction
   local p = CreateFrame("Frame", "MarginToolsProfession" .. which, host)
   p:SetWidth(PANEL_W)
   onTop(p, host)
   p:SetPoint("TOPLEFT", host, "TOPRIGHT", api.offsetX or 6, -12)   -- the newer window has profession tabs on its right edge
-  if MarginUI and MarginUI.movable then MarginUI.movable(p, "profession") end   -- drag it anywhere; it remembers
+  if ns.MarginUI and ns.MarginUI.movable then ns.MarginUI.movable(p, "profession") end   -- drag it anywhere; it remembers
   local edge = p:CreateTexture(nil, "BACKGROUND")
   edge:SetAllPoints()
-  edge:SetColorTexture(MarginUI.rgb("line", 1))
+  edge:SetColorTexture(ns.MarginUI.rgb("line", 1))
   local bg = p:CreateTexture(nil, "BORDER")
   bg:SetPoint("TOPLEFT", 1, -1)
   bg:SetPoint("BOTTOMRIGHT", -1, 1)
-  bg:SetColorTexture(MarginUI.rgb("navy", 1))
-  if MarginUI and MarginUI.roundTexture(edge, 6, MarginUI.rgb("line", 1)) then MarginUI.roundTexture(bg, 6, MarginUI.rgb("navy", 1)) end
+  bg:SetColorTexture(ns.MarginUI.rgb("navy", 1))
+  if ns.MarginUI and ns.MarginUI.roundTexture(edge, 6, ns.MarginUI.rgb("line", 1)) then ns.MarginUI.roundTexture(bg, 6, ns.MarginUI.rgb("navy", 1)) end
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then p.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
+  if ns.MARGIN_TITLE_FONT then p.title:SetFont(ns.MARGIN_TITLE_FONT, 9, "") end
   p.title:SetText("MARGIN TOOLS " .. GREYC .. "\194\183 SHOPPING LIST|r")
-  p.band = MarginUI.titleBand(p, p.title, PAD)
+  p.band = ns.MarginUI.titleBand(p, p.title, PAD)
   -- x: hidden until the profession window opens again (like the auction house panel); Clear sits left of it
-  p.close = MarginUI.close(p, function() MP.closed[which] = true p:Hide() if readyBoxes[which] then readyBoxes[which]:Hide() end end)
+  p.close = ns.MarginUI.close(p, function() MP.closed[which] = true p:Hide() if readyBoxes[which] then readyBoxes[which]:Hide() end end)
   -- Clear: empty the shopping list (only while there's one)
   p.clear = CreateFrame("Button", nil, p)
   p.clear:SetSize(34, 14)
@@ -306,19 +307,19 @@ local function build(which)
   if not p.band then p.clear:ClearAllPoints() p.clear:SetPoint("TOPRIGHT", -PAD, -6) end
   p.clear:SetFrameLevel(p:GetFrameLevel() + 5)
   p.clear.text = p.clear:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  MarginUI.buttonFont(p.clear.text, 10)   -- (every title-bar link: the button font at 10)
+  ns.MarginUI.buttonFont(p.clear.text, 10)   -- (every title-bar link: the button font at 10)
   p.clear.text:SetPoint("RIGHT")
   p.clear.text:SetText("Clear")
-  p.clear.text:SetTextColor(MarginUI.rgb("gold"))
+  p.clear.text:SetTextColor(ns.MarginUI.rgb("gold"))
   p.clear:SetScript("OnClick", function()
-    local MS = MarginShop
+    local MS = ns.MarginShop
     if MS and MS.canUndo and MS.canUndo() then MS.undoClear() MP.refresh(which) return end   -- (Undo, 10 s after Clear)
     if MS then if MS.cancel then pcall(MS.cancel) end MS.clear() end
     state[which].added, state[which].sig = nil, nil
     MP.refresh(which)
     if MP.refreshReady then pcall(MP.refreshReady, which) end
   end)
-  if MarginUI then MarginUI.pad(p.clear, 4) MarginUI.press(p.clear, p.clear.text) end
+  if ns.MarginUI then ns.MarginUI.pad(p.clear, 4) ns.MarginUI.press(p.clear, p.clear.text) end
   p.name = p:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   p.name:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -10)
   p.name:SetWidth(PANEL_W - 2 * PAD - 84)
@@ -372,9 +373,9 @@ local function build(which)
     p.add:SetHeight(20)
     p.add:SetPoint("LEFT", p.make, "RIGHT", 10, 0)
   end
-  if MarginGold and MarginGold.scale then p:SetScale(MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.scale then p:SetScale(ns.MarginGold.scale()) end
   -- drag the corner to resize (it sizes all Margin Tools windows together, like the others); stays pinned to the window
-  if MarginGold and MarginGold.sizeGrip then MarginGold.sizeGrip(p, true) end
+  if ns.MarginGold and ns.MarginGold.sizeGrip then ns.MarginGold.sizeGrip(p, true) end
   -- Redraws come from events (recipe list, bags) and from picking another recipe; this only looks, 4 times a
   -- second, whether the selected recipe changed (one cheap call) and redraws at once when it did.
   -- The watcher is its own frame on the profession window, not the panel: the panel hides when there's no recipe
@@ -418,13 +419,13 @@ local function readyBox(which)
   b:SetHeight(50)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy", 1))
-    b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    b:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    b:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI then MarginUI.round(b, 6) end
+  if ns.MarginUI then ns.MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  b.band = MarginUI.titleBand(b, b.title, PAD)
+  if ns.MARGIN_TITLE_FONT then b.title:SetFont(ns.MARGIN_TITLE_FONT, 9, "") end
+  b.band = ns.MarginUI.titleBand(b, b.title, PAD)
   b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -10)
   b.name:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
@@ -435,7 +436,7 @@ local function readyBox(which)
   b.sub:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
   b.sub:SetJustifyH("LEFT")
   b.sub:SetWordWrap(false)
-  local G = MarginAuction and MarginAuction.goldButton
+  local G = ns.MarginAuction and ns.MarginAuction.goldButton
   -- Craft all now (8 Dec): makes as many as your materials allow, from this click, and opens the timer
   b.craft = G and G(b, "Craft all now", function() MP.craftAll(which, b.recipe) end, nil, true) or CreateFrame("Button", nil, b)
   b.craft:SetHeight(20)
@@ -456,17 +457,17 @@ local function readyBox(which)
     if C_Timer and C_Timer.After then C_Timer.After(0.3, fill) else fill() end
   end, true) or CreateFrame("Button", nil, b)
   b.show:SetHeight(20)
-  MarginUI.before(b.show, b.craft)   -- beside Craft all now, on the bottom row
+  ns.MarginUI.before(b.show, b.craft)   -- beside Craft all now, on the bottom row
   b.done = CreateFrame("Button", nil, b)
   b.done:SetSize(34, 14)
   b.done:SetPoint("RIGHT", b.band or b, "RIGHT", -PAD + 2, 0)   -- in the title bar, like Clear
   b.done.text = b.done:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  MarginUI.buttonFont(b.done.text, 10)
+  ns.MarginUI.buttonFont(b.done.text, 10)
   b.done.text:SetPoint("RIGHT")
   b.done.text:SetText("Done")
-  b.done.text:SetTextColor(MarginUI.rgb("gold"))
-  b.done:SetScript("OnClick", function() if b.craftId and MarginShop then MarginShop.dropCraft(b.craftId) MP.refreshReady(which) end end)
-  if MarginUI then MarginUI.pad(b.done, 4) MarginUI.press(b.done, b.done.text) end
+  b.done.text:SetTextColor(ns.MarginUI.rgb("gold"))
+  b.done:SetScript("OnClick", function() if b.craftId and ns.MarginShop then ns.MarginShop.dropCraft(b.craftId) MP.refreshReady(which) end end)
+  if ns.MarginUI then ns.MarginUI.pad(b.done, 4) ns.MarginUI.press(b.done, b.done.text) end
   b:Hide()
   readyBoxes[which] = b
   return b
@@ -495,7 +496,7 @@ function MP.craftAll(which, rec)
     if not idx then say("couldn't find " .. tostring(rec.name) .. " in the list. Clear the search or open its section, then try again.") return false end
     ok = pcall(DoTradeSkill, idx, rec.can)
   end
-  if ok and MarginCraftTime and MarginCraftTime.open then MarginCraftTime.open(rec.can, rec.name) end
+  if ok and ns.MarginCraftTime and ns.MarginCraftTime.open then ns.MarginCraftTime.open(rec.can, rec.name) end
   return ok
 end
 
@@ -503,7 +504,7 @@ end
 local function craftable(r)
   local can = math.huge
   for _, g in ipairs(r.reagents or {}) do
-    local have = MarginShop and MarginShop.have and MarginShop.have(g.id) or 0
+    local have = ns.MarginShop and ns.MarginShop.have and ns.MarginShop.have(g.id) or 0
     can = math.min(can, math.floor(have / math.max(g.qty or 1, 1)))
   end
   return can == math.huge and 0 or can
@@ -513,16 +514,16 @@ function MP.refreshReady(which)
   local b = readyBox(which)
   if not b then return end
   local host = _G[APIS[which].frame]
-  if not (readyOn() and on() and not MP.closed[which] and host and host:IsShown() and MarginShop and MarginShop.crafts) then b:Hide() return end
+  if not (readyOn() and on() and not MP.closed[which] and host and host:IsShown() and ns.MarginShop and ns.MarginShop.crafts) then b:Hide() return end
   local cache = bestCache[which]
   local byMade = cache and cache.byMade or {}
   local first, more = nil, 0
-  for _, c in ipairs(MarginShop.crafts()) do
+  for _, c in ipairs(ns.MarginShop.crafts()) do
     local r = byMade[c.id]
     if r then
-      local left = MarginShop.craftsLeft(c, r.qty)
+      local left = ns.MarginShop.craftsLeft(c, r.qty)
       if left <= 0 then
-        MarginShop.dropCraft(c.id)   -- crafted: done
+        ns.MarginShop.dropCraft(c.id)   -- crafted: done
       else
         local can = math.min(left, craftable(r))
         if can > 0 then
@@ -532,7 +533,7 @@ function MP.refreshReady(which)
     end
   end
   if not first then b:Hide() return end
-  local set = function(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
+  local set = function(fs, t) if ns.MarginUI then ns.MarginUI.setText(fs, t) else fs:SetText(t) end end
   set(b.title, "READY TO CRAFT" .. (more > 0 and (GREYC .. " \194\183 +" .. more .. " MORE|r") or ""))
   set(b.name, first.r.name .. " \195\151" .. first.can)
   local profit = profitOf(first.r)
@@ -541,7 +542,7 @@ function MP.refreshReady(which)
   b.craftId = first.c.id
   local p = panels[which]
   -- Same window size as the profession panel, and as wide as it, right under it.
-  if MarginGold and MarginGold.scale then b:SetScale(MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.scale then b:SetScale(ns.MarginGold.scale()) end
   b:ClearAllPoints()
   if p and p:IsShown() then
     b:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -6)
@@ -575,10 +576,10 @@ function MP.refresh(which)
   -- Only re-draw when something changed (keeps clicks on Add from being swallowed by a redraw).
   local st = state[which]
   if p.clear then
-    local MS = MarginShop
+    local MS = ns.MarginShop
     local undo = MS and MS.canUndo and MS.canUndo()
     p.clear:SetShown((MS and MS.list and MS.list() or undo) and true or false)
-    MarginUI.setText(p.clear.text, undo and "Undo" or "Clear")
+    ns.MarginUI.setText(p.clear.text, undo and "Undo" or "Clear")
   end
   local profit, sell, unpriced = profitOf(r)
   local best = bestHere(which)
@@ -592,13 +593,13 @@ function MP.refresh(which)
   sig = table.concat(sig, "|")
   if sig == st.sig and p:IsShown() then return end
   st.sig = sig
-  p.name:SetText((qhex or MarginUI.S.text) .. r.name .. "|r" .. (n > 1 and (GREYC .. "  \195\151" .. n .. "|r") or ""))
+  p.name:SetText((qhex or ns.MarginUI.S.text) .. r.name .. "|r" .. (n > 1 and (GREYC .. "  \195\151" .. n .. "|r") or ""))
   if profit then
     p.profit:SetText((profit >= 0 and GREENC .. "+" or "|cffff6b6b-") .. coins(math.abs(profit)) .. "|r" .. GREYC .. " each|r")
   else
     p.profit:SetText("")
   end
-  local marketName = MarginGold and MarginGold.db().house and MarginGold.houseShort() or nil
+  local marketName = ns.MarginGold and ns.MarginGold.db().house and ns.MarginGold.houseShort() or nil
   p.sub:SetText(sell and (GREYC .. "Sells for ~" .. coins(sell * r.qty) .. (marketName and (" at " .. marketName) or "") ..
     (r.qty > 1 and (" (" .. r.qty .. " per craft)") or "") .. (unpriced and " \194\183 some materials have no price" or "") .. "|r")
     or (GREYC .. (r.made and "No auction price for what it makes yet." or "Makes no item to sell.") .. "|r"))
@@ -635,7 +636,7 @@ function MP.refresh(which)
     elseif each then total = total + each * need else unpriced = true end
   end
   local extra = #r.reagents > MAX_ROWS and (#r.reagents - MAX_ROWS) or 0
-  local market = MarginAuction and MarginGold and MarginGold.db().house and MarginGold.houseShort() or nil
+  local market = ns.MarginAuction and ns.MarginGold and ns.MarginGold.db().house and ns.MarginGold.houseShort() or nil
   local lines = {}
   if total > 0 then
     lines[1] = "Materials: about " .. GOLDC .. coins(total) .. "|r" .. (market and (GREYC .. " at " .. market .. "|r") or "") ..
@@ -676,7 +677,7 @@ end
 function MP.add(which)
   local p = panels[which]
   local r = p and recipe(APIS[which])
-  if not (r and MarginShop and MarginShop.addTable) then return end
+  if not (r and ns.MarginShop and ns.MarginShop.addTable) then return end
   local n = makeCount(p)
   local buy, one = {}, {}
   for _, g in ipairs(r.reagents) do
@@ -688,10 +689,10 @@ function MP.add(which)
     MP.redraw(which)
     return
   end
-  MarginShop.addTable({ make = { { r.made or 0, n, (not r.made) and r.name or nil, r = not r.made and { many = 1, mats = one } or nil } }, buy = buy })
+  ns.MarginShop.addTable({ make = { { r.made or 0, n, (not r.made) and r.name or nil, r = not r.made and { many = 1, mats = one } or nil } }, buy = buy })
   -- already have it all (bags, bank, alts)? Then there's nothing to buy, and it says so (12/20)
   local toBuy = 0
-  for _, e in ipairs(buy) do toBuy = toBuy + ((MarginShop.missing and MarginShop.missing(e[1])) or e[2]) end
+  for _, e in ipairs(buy) do toBuy = toBuy + ((ns.MarginShop.missing and ns.MarginShop.missing(e[1])) or e[2]) end
   if toBuy == 0 then
     st.added, st.addedFor, st.sig = "You already have the materials for " .. n .. " \195\151 " .. r.name .. ".", r.name, nil
     say("you already have the materials for " .. n .. " \195\151 " .. r.name .. " (bags, bank or alts), so there's " ..
@@ -701,7 +702,7 @@ function MP.add(which)
     say("added the materials for " .. n .. " \195\151 " .. r.name .. " to your shopping list. Every character on this " ..
       "account sees it, so a bank alt can buy them: Search and Buy are in the Margin Tools panel at the auction house.")
   end
-  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  if ns.MarginHome and ns.MarginHome.refresh then pcall(ns.MarginHome.refresh) end
   MP.redraw(which)   -- the "Added" line shows now, under the button you clicked (it waited for the next redraw)
 end
 
@@ -715,10 +716,10 @@ end
 -- One redraw, timed for /margin perf, errors noted quietly.
 function MP.redraw(which)
   local ok, err = pcall(function()
-    if MarginUI then MarginUI.timed("profession panel", MP.refresh, which) else MP.refresh(which) end
+    if ns.MarginUI then ns.MarginUI.timed("profession panel", MP.refresh, which) else MP.refresh(which) end
     MP.refreshReady(which)
   end)
-  if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+  if not ok then MP.lastError = err if ns.MarginErrors then pcall(ns.MarginErrors.note, err) end end
 end
 
 -- ---------------------------------------------------------------- wiring
@@ -727,7 +728,7 @@ for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "TRADE_SK
     "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
 local nameWait = false
 ev:SetScript("OnEvent", function(_, event, name)
-  if MarginUI.on and not MarginUI.on("craft") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("craft") then return end   -- Settings > Features (1.9)
   if event == "GET_ITEM_INFO_RECEIVED" then   -- an item's name came in: redraw once (many can arrive together)
     if nameWait then return end
     nameWait = true
@@ -750,7 +751,7 @@ ev:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" and name ~= "Blizzard_TradeSkillUI" and name ~= "Blizzard_CraftUI" and name ~= "Blizzard_Professions" then return end
   for which in pairs(APIS) do
     local ok, err = pcall(build, which)
-    if not ok then MP.lastError = err if MarginErrors then pcall(MarginErrors.note, err) end end
+    if not ok then MP.lastError = err if ns.MarginErrors then pcall(ns.MarginErrors.note, err) end end
     if panels[which] then
       state[which].added, state[which].sig = nil, nil
       pcall(MP.refresh, which)

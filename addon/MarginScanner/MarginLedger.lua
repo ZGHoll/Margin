@@ -5,11 +5,12 @@
 -- house part on margintools.app if you switch that on there (siteLine, below). Nothing pops up: one line
 -- on the home screen, a small window when you click it. /margin ledger, /margin ledger off (stops it and clears it).
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local LG = {}
-MarginLedger = LG
+ns.MarginLedger = LG
 
 local GOLDC, GREYC, GREENC, REDC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978", "|cffff8a8a"
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local KEEP_DAYS = 30
 -- Sources, in the order the window lists them.
 local SOURCES = {
@@ -20,9 +21,9 @@ local SOURCES = {
 LG.SOURCES = SOURCES
 
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
-local function on() local d = gdb() return d and d.ledgerOn ~= false and (not MarginUI.on or MarginUI.on("ledger")) end
-local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(math.floor(math.abs(c) + 0.5), true) or tostring(c) end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
+local function on() local d = gdb() return d and d.ledgerOn ~= false and (not ns.MarginUI.on or ns.MarginUI.on("ledger")) end
+local function coins(c) return ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(math.floor(math.abs(c) + 0.5), true) or tostring(c) end
 local function today() return date("%Y-%m-%d", time()) end   -- the same clock as the 7/30-day cutoffs
 local function charKey()
   local name = UnitName and UnitName("player") or "?"
@@ -200,15 +201,15 @@ local function onMoney()
 end
 LG.onMoney = onMoney
 function LG.redraw()   -- the page, if it's the one you're looking at
-  if MarginHub and MarginHub.shown and MarginHub.shown() and MarginHub.current() == "ahday" then pcall(MarginHub.refresh) end
+  if ns.MarginHub and ns.MarginHub.shown and ns.MarginHub.shown() and ns.MarginHub.current() == "ahday" then pcall(ns.MarginHub.refresh) end
 end
 
 -- Taking an auction sale (or other mail gold) out of the mailbox.
 local function mailHint(index)
   -- MarginMail knows Forever's auction mail (its invoice is empty until the mail's been looked at)
   local kind
-  if MarginMail and MarginMail.kind then
-    local ok, k = pcall(MarginMail.kind, index)
+  if ns.MarginMail and ns.MarginMail.kind then
+    local ok, k = pcall(ns.MarginMail.kind, index)
     if ok then kind = k end
   end
   if kind == nil and GetInboxInvoiceInfo and GetInboxInvoiceInfo(index) == "seller" then kind = "sold" end
@@ -219,7 +220,7 @@ local function mailHint(index)
     if gold and gold > 0 then note("back", gold, nil, 1) end
     return
   end
-  local line = MarginMail and MarginMail.saleOf and select(2, pcall(MarginMail.saleOf, index))
+  local line = ns.MarginMail and ns.MarginMail.saleOf and select(2, pcall(ns.MarginMail.saleOf, index))
   local item, qty = tostring(line or ""):match("^%d+,%d+,[^,]*,([^,]+),(%d+),")
   note("sale", gold and gold > 0 and gold or nil, tonumber(item), qty, not tonumber(item) and item or nil)
 end
@@ -460,13 +461,13 @@ local function build()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  if MarginUI then MarginUI.place(f, "ledger") MarginUI.fade(f) end
+  if ns.MarginUI then ns.MarginUI.place(f, "ledger") ns.MarginUI.fade(f) end
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI then MarginUI.round(f, 6) end
+  if ns.MarginUI then ns.MarginUI.round(f, 6) end
   local function fs(template, size)
     local s = f:CreateFontString(nil, "OVERLAY", template or "GameFontHighlightSmall")
     if size then local font, _, flags = s:GetFont() s:SetFont(font, size, flags) end
@@ -474,22 +475,22 @@ local function build()
     return s
   end
   f.title = fs("GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
+  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 11, "") end
   f.title:SetText("GOLD")   -- the GOLD window's This week tab (8 Dec): Session is gold per hour
-  f.band = MarginUI.titleBand(f, f.title, 10, 11)
+  f.band = ns.MarginUI.titleBand(f, f.title, 10, 11)
   f:SetWidth(270)   -- the same width as the Session half, so switching tabs doesn't jump
-  f.saveSpot = function() if MarginUI.savePlace then MarginUI.savePlace(f, "ledger") end end
-  if MarginUI.goldTabs then MarginUI.goldTabs(f, "week") end
+  f.saveSpot = function() if ns.MarginUI.savePlace then ns.MarginUI.savePlace(f, "ledger") end end
+  if ns.MarginUI.goldTabs then ns.MarginUI.goldTabs(f, "week") end
   -- Week · Month switch, beside the big total
   f.switch = CreateFrame("Button", nil, f)
   f.switch:SetSize(90, 14)
   f.switch:SetPoint("TOPRIGHT", -10, -34)
   f.switch.text = f.switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  MarginUI.buttonFont(f.switch.text, 10)
+  ns.MarginUI.buttonFont(f.switch.text, 10)
   f.switch.text:SetPoint("RIGHT")
   f.switch:SetScript("OnClick", function() span = span == 7 and 30 or 7 LG.refresh() end)
-  if MarginUI then MarginUI.press(f.switch, f.switch.text) MarginUI.pad(f.switch, 4) end
-  f.close = MarginUI.close(f)
+  if ns.MarginUI then ns.MarginUI.press(f.switch, f.switch.text) ns.MarginUI.pad(f.switch, 4) end
+  f.close = ns.MarginUI.close(f)
   f.total = fs("GameFontNormalLarge", 18)   -- the big number, like gold per hour
   f.total:SetPoint("TOPLEFT", 10, -30)
   f.sub = fs(nil, 11)
@@ -518,13 +519,13 @@ local function build()
   f.off = CreateFrame("Button", nil, f)
   f.off:SetSize(160, 12)
   f.off.text = f.off:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  MarginUI.menuFont(f.off.text, 10)
+  ns.MarginUI.menuFont(f.off.text, 10)
   f.off.text:SetPoint("LEFT")
   f.off.text:SetText(GREYC .. "Turn off and clear|r")
   f.off:SetScript("OnClick", function() LG.command("off") end)
-  if MarginUI then MarginUI.press(f.off, f.off.text) MarginUI.pad(f.off, 3) end
-  if MarginGold and MarginGold.scale then f:SetScale(MarginGold.scale()) end
-  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc closes it
+  if ns.MarginUI then ns.MarginUI.press(f.off, f.off.text) ns.MarginUI.pad(f.off, 3) end
+  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc closes it
   f:Hide()
   return f
 end
@@ -566,7 +567,7 @@ end
 LG.on = function() return on() end
 function LG.prebuild() win = win or build() win:Hide() end
 function LG.show()
-  if MarginUI and MarginUI.used then MarginUI.used("week") end
+  if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("week") end
   win = win or build()
   LG.refresh() win:Show() win:Raise()
 end
@@ -593,5 +594,5 @@ function LG.command(rest)
     if not on() then say("the gold ledger is off. /margin ledger on to start it.") return end
     LG.toggle()
   end
-  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  if ns.MarginHome and ns.MarginHome.refresh then pcall(ns.MarginHome.refresh) end
 end

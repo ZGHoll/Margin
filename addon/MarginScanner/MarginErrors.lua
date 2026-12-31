@@ -2,8 +2,9 @@
 -- Lua errors that come from Margin Tools' own files are noted in the saved file (never shown, never other addons'),
 -- the last 20 different ones with how often each happened. They ride along with the next upload code ("e=") and
 -- full uploads, so bugs get found and fixed without anyone sending screenshots. /margin errors lists them.
-MarginErrors = MarginErrors or {}
-local ME = MarginErrors
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginErrors = ns.MarginErrors or {}
+local ME = ns.MarginErrors
 local KEEP = 20
 
 local function db()

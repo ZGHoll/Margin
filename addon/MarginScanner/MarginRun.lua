@@ -4,10 +4,11 @@
 -- It reads the run MarginGold already records for the site's Dungeons section; nothing extra is saved.
 -- Click the title for the compact view. /margin tracker on|off (or Settings) stops it opening by itself.
 
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local MR = {}
-MarginRun = MR
+ns.MarginRun = MR
 
-local S = MarginUI.S
+local S = ns.MarginUI.S
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients only the global.
 local function GetInfo(id)
   local f = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -16,10 +17,10 @@ end
 local MAX_ITEMS = 4
 local W = 236
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function run() local d = gdb() return d and d.run end
-local function coins(c) return MarginGold.coins(math.floor((c or 0) + 0.5), true) end
-local function on() local d = gdb() return d and d.runTracker ~= false and (not MarginUI.on or MarginUI.on("dungeons")) end
+local function coins(c) return ns.MarginGold.coins(math.floor((c or 0) + 0.5), true) end
+local function on() local d = gdb() return d and d.runTracker ~= false and (not ns.MarginUI.on or ns.MarginUI.on("dungeons")) end
 MR.on = on
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(S.gold .. "Margin Tools|r: " .. t) end
 
@@ -270,8 +271,8 @@ function MR.checkClear(r, dead, total)
   if not ended and dead < total then return end
   r.clear = MR.secs(r)
   r.clearAt = time()   -- the boards' value is the loot up to 5 minutes from now (MR.changed)
-  if MarginGold and MarginGold.runValue then r.cv = MarginGold.runValue(r) end
-  if MarginParty then pcall(MarginParty.clear, r) end   -- the party's clock stops too
+  if ns.MarginGold and ns.MarginGold.runValue then r.cv = ns.MarginGold.runValue(r) end
+  if ns.MarginParty then pcall(ns.MarginParty.clear, r) end   -- the party's clock stops too
   local d = gdb()
   if d and r.i and not r.re then   -- (started over partway: no full run, no best time)
     local key = MR.name(r)
@@ -284,8 +285,8 @@ end
 function MR.timeText(r)
   r = r or run()
   if not r then return "" end
-  if r.clear then return S.gold .. MarginGold.clock(r.clear) .. "|r" end
-  return MarginGold.clock(MR.secs(r))
+  if r.clear then return S.gold .. ns.MarginGold.clock(r.clear) .. "|r" end
+  return ns.MarginGold.clock(MR.secs(r))
 end
 
 -- " · best 28:10" (or " · new best" once you've beaten it)
@@ -295,7 +296,7 @@ function MR.bestText(r)
   if r.newBest and r.oldBest then return "|cff6bd978 new best|r" end
   local b = bestFor(r)
   if r.newBest or not b then return "" end
-  return S.grey .. "  best " .. MarginGold.clock(b) .. "|r"
+  return S.grey .. "  best " .. ns.MarginGold.clock(b) .. "|r"
 end
 
 -- What the run is worth: raw gold, items (with each item's worth), the total.
@@ -303,7 +304,7 @@ function MR.worth(r)
   r = r or run()
   local items, itemsTotal, greys, greyQty = {}, 0, 0, 0
   for id, q in pairs((r and r.items) or {}) do
-    local each, how = MarginGold.valueOf(id)
+    local each, how = ns.MarginGold.valueOf(id)
     local _, _, quality = GetInfo(id)
     local v = (each or 0) * q
     itemsTotal = itemsTotal + v
@@ -541,7 +542,7 @@ local overSure   -- when "Start over" was first clicked
 local MIN_SCALE, MAX_SCALE = 0.6, 2
 function MR.scale()
   local d = gdb()
-  local v = d and tonumber(d.runScale) or (MarginGold.scale and MarginGold.scale()) or 1
+  local v = d and tonumber(d.runScale) or (ns.MarginGold.scale and ns.MarginGold.scale()) or 1
   return math.max(MIN_SCALE, math.min(MAX_SCALE, v))
 end
 function MR.setScale(f, v)
@@ -582,7 +583,7 @@ function MR.grip(f)
   g:SetScript("OnEnter", function()
     GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
     GameTooltip:SetText("Drag to resize")
-    GameTooltip:AddLine(string.format("Size %d%%", math.floor(MR.scale() * 100 + 0.5)), MarginUI.rgb("grey"))
+    GameTooltip:AddLine(string.format("Size %d%%", math.floor(MR.scale() * 100 + 0.5)), ns.MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   g:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -596,7 +597,7 @@ local function fs(parent, size, template)
 end
 local function line(f)
   local t = f:CreateTexture(nil, "ARTWORK")
-  t:SetColorTexture(MarginUI.rgb("line", 1))
+  t:SetColorTexture(ns.MarginUI.rgb("line", 1))
   t:SetHeight(1)
   return t
 end
@@ -613,74 +614,74 @@ local function build()
   f:SetSize(W, 120)
   f:SetPoint("RIGHT", -60, 120)
   f:SetFrameStrata("MEDIUM")
-  if MarginUI.overHome then MarginUI.overHome(f, "MEDIUM") end
+  if ns.MarginUI.overHome then ns.MarginUI.overHome(f, "MEDIUM") end
   f:SetClampedToScreen(true)
   f:SetScale(MR.scale())   -- its own size (before the saved position, which is in its own scale)
-  MarginUI.movable(f, "run")
+  ns.MarginUI.movable(f, "run")
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(f, 6)
+  ns.MarginUI.round(f, 6)
   -- small/full switch beside the close button
   f.size = CreateFrame("Button", nil, f)
   f.size:SetSize(14, 14)
   f.size:SetPoint("TOPRIGHT", -26, -8)
   f.size.t = f.size:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   f.size.t:SetPoint("CENTER")
-  f.size.t:SetTextColor(MarginUI.rgb("gold"))
+  f.size.t:SetTextColor(ns.MarginUI.rgb("gold"))
   f.size:SetScript("OnClick", function()
     local d = gdb()
     if d then d.runCompact = not d.runCompact or nil end
     MR.refresh()
   end)
-  MarginUI.press(f.size, f.size.t)
-  MarginUI.pad(f.size, 4)
+  ns.MarginUI.press(f.size, f.size.t)
+  ns.MarginUI.pad(f.size, 4)
   f.title = fs(f, 13, "GameFontNormal")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 11, "") end
+  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 11, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)
   -- the name runs right up to your best time (or the buttons): BLACKROCK DEPTHS fits whole
   f.title:SetJustifyH("LEFT")
   f.title:SetWordWrap(false)
-  f.title:SetTextColor(MarginUI.rgb("gold"))
-  f.close = MarginUI.close(f, function()
+  f.title:SetTextColor(ns.MarginUI.rgb("gold"))
+  f.close = ns.MarginUI.close(f, function()
     local r = run()
     if r then r.hideTracker, r.hand = true, nil end   -- closed for this run; the next dungeon opens it again
-    if MarginFarm and MarginFarm.close then MarginFarm.close() end   -- (farming alone: for the whole session)
+    if ns.MarginFarm and ns.MarginFarm.close then ns.MarginFarm.close() end   -- (farming alone: for the whole session)
     f:Hide()
   end)
   f.top = line(f)
-  f.band = MarginUI.band(f, 25, 1, 1)   -- title band (1.7.13)
+  f.band = ns.MarginUI.band(f, 25, 1, 1)   -- title band (1.7.13)
   f.bossRows, f.itemRows, f.none = {}, {}, row(f)
   f.mid, f.low = line(f), line(f)
   f.bossLine = row(f)       -- compact: "Bosses   4 of 6"
   f.bar = f:CreateTexture(nil, "ARTWORK")
-  f.bar:SetColorTexture(MarginUI.rgb("bar", 1))
+  f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1))
   f.bar:SetHeight(4)
   f.fill = f:CreateTexture(nil, "OVERLAY")
-  f.fill:SetColorTexture(MarginUI.rgb("gold", 1))
+  f.fill:SetColorTexture(ns.MarginUI.rgb("gold", 1))
   f.fill:SetHeight(4)
   f.raw, f.itm, f.tot, f.time, f.rate = row(f), row(f), row(f), row(f), row(f)
   -- 1.7.21: the clock is the big number at the top (like gold per hour), your best time sits in the title bar
   do
     local font, _, flags = f.time.v:GetFont()
     if font then f.time.v:SetFont(font, 17, flags) end
-    f.time.v:SetTextColor(MarginUI.rgb("goldHi"))
+    f.time.v:SetTextColor(ns.MarginUI.rgb("goldHi"))
   end
   f.best = fs(f, 10)
   f.best:SetJustifyH("RIGHT")
   f.best:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
   f.title:SetPoint("RIGHT", f.best, "LEFT", -6, 0)
   -- a fresh run without leaving (12/22/2026): "Start Upper" once a wing is cleared, a small "Start over" before that
-  f.next = MarginAuction and MarginAuction.goldButton and MarginAuction.goldButton(f, "Start next wing", function() MR.next() end)
+  f.next = ns.MarginAuction and ns.MarginAuction.goldButton and ns.MarginAuction.goldButton(f, "Start next wing", function() MR.next() end)
   if f.next then f.next:SetPoint("BOTTOMLEFT", 10, 9) f.next:Hide() end
   f.over = CreateFrame("Button", nil, f)
   f.over:SetHeight(14)
   f.over.t = fs(f.over, 10)
-  if MarginUI.buttonFont then MarginUI.buttonFont(f.over.t, 10) end
+  if ns.MarginUI.buttonFont then ns.MarginUI.buttonFont(f.over.t, 10) end
   f.over.t:SetPoint("LEFT")
-  f.over.t:SetTextColor(MarginUI.rgb("gold"))
+  f.over.t:SetTextColor(ns.MarginUI.rgb("gold"))
   f.over:SetPoint("LEFT", f.time.l, "LEFT", 34, 0)
   f.over:SetScript("OnClick", function()
     if overSure and GetTime() - overSure < 5 then overSure = nil MR.next() return end   -- (it ends the run: two clicks)
@@ -697,7 +698,7 @@ local function build()
     GameTooltip:Show()
   end)
   f.over:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  MarginUI.press(f.over, f.over.t)
+  ns.MarginUI.press(f.over, f.over.t)
   f.itemBg = {}   -- loot rows tinted by quality
   f.tot.v:SetFontObject(GameFontNormalLarge)
   local font, _, flags = f.tot.v:GetFont()
@@ -711,7 +712,7 @@ local function build()
     acc = acc + dt
     if acc < 1 then return end
     acc = 0
-    if f.time.v:IsShown() then MarginUI.setText(f.time.v, MR.timeText()) end
+    if f.time.v:IsShown() then ns.MarginUI.setText(f.time.v, MR.timeText()) end
   end)
   f.grip = MR.grip(f)
   f.card = false
@@ -748,7 +749,7 @@ local function secretName(r, name, dx, grey)
   r.s:ClearAllPoints()
   r.s:SetPoint("TOPLEFT", r.l, "TOPLEFT", dx, 0)
   r.s:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
-  if grey then r.s:SetTextColor(MarginUI.rgb("grey")) else r.s:SetTextColor(1, 1, 1) end
+  if grey then r.s:SetTextColor(ns.MarginUI.rgb("grey")) else r.s:SetTextColor(1, 1, 1) end
   pcall(r.s.SetText, r.s, name[1])
   r.s:Show()
 end
@@ -781,7 +782,7 @@ local function card()
   c.shade:SetPoint("BOTTOMLEFT")
   c.shade:SetPoint("BOTTOMRIGHT")
   c.shade:SetHeight(CARD_H - 14)
-  local r, g, b = MarginUI.rgb("navy")
+  local r, g, b = ns.MarginUI.rgb("navy")
   if c.shade.SetGradient and CreateColor then
     c.shade:SetColorTexture(1, 1, 1, 1)
     c.shade:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0))
@@ -812,22 +813,22 @@ end
 MR.CARD_H = CARD_H
 function MR.paintCard(t)
   local c = card()
-  local file = MarginItems and MarginItems.art and MarginItems.art(t.name) or ""
+  local file = ns.MarginItems and ns.MarginItems.art and ns.MarginItems.art(t.name) or ""
   if c.pic ~= file then
     c.pic = file
     c.art:SetShown(file ~= "")
     if file ~= "" then
       c.art:SetTexture(file)
-      MarginItems.artCrop(c.art, file, (W - 2) / CARD_H, 0.8, 0.485)
+      ns.MarginItems.artCrop(c.art, file, (W - 2) / CARD_H, 0.8, 0.485)
     end
   end
-  MarginUI.setText(c.word, S.gold .. t.word .. "|r")
-  MarginUI.setText(c.time, t.time)
-  MarginUI.setText(c.gold, coins(t.gold))
-  MarginUI.setText(c.rate, (t.mine and S.goldHi or S.grey) .. "~" .. MarginGold.coinsRound(t.rate) .. "/hr|r")
-  MarginUI.setText(c.how, (t.how == "" or t.how:find("|c", 1, true)) and t.how or S.grey .. t.how .. "|r")
+  ns.MarginUI.setText(c.word, S.gold .. t.word .. "|r")
+  ns.MarginUI.setText(c.time, t.time)
+  ns.MarginUI.setText(c.gold, coins(t.gold))
+  ns.MarginUI.setText(c.rate, (t.mine and S.goldHi or S.grey) .. "~" .. ns.MarginGold.coinsRound(t.rate) .. "/hr|r")
+  ns.MarginUI.setText(c.how, (t.how == "" or t.how:find("|c", 1, true)) and t.how or S.grey .. t.how .. "|r")
   local top = t.drop
-  MarginUI.setText(c.drop, top and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")
+  ns.MarginUI.setText(c.drop, top and S.grey .. "Best drop: |r" .. itemName(top.id) .. (top.qty > 1 and S.grey .. " x" .. top.qty .. "|r" or "") .. " " .. coins(top.value) or "")
   c.drop:SetShown(t.alone == true)
   c.lift(t.alone and 0 or 16)
   c:Show()
@@ -835,12 +836,12 @@ end
 local function drawCard(r, w)
   local d = gdb()
   local best = d and type(d.runBest) == "table" and d.runBest[MR.name(r)]
-  local how = r.re and "" or r.newBest and (r.oldBest and S.gold .. "your fastest, by " .. MarginGold.clock(r.oldBest - r.clear) .. "|r" or "your first full clear")
-    or best and (r.clear > best and MarginGold.clock(r.clear - best) .. " over your fastest" or "as fast as your fastest") or ""
+  local how = r.re and "" or r.newBest and (r.oldBest and S.gold .. "your fastest, by " .. ns.MarginGold.clock(r.oldBest - r.clear) .. "|r" or "your first full clear")
+    or best and (r.clear > best and ns.MarginGold.clock(r.clear - best) .. " over your fastest" or "as fast as your fastest") or ""
   local top
   for _, it in ipairs(w.items) do if not top or it.value > top.value then top = it end end
   -- (with the loot under it, the best drop is its first line)
-  MR.paintCard({ name = MR.name(r), word = r.re and "started over" or "cleared", time = MarginGold.clock(r.clear), gold = w.total,
+  MR.paintCard({ name = MR.name(r), word = r.re and "started over" or "cleared", time = ns.MarginGold.clock(r.clear), gold = w.total,
     rate = w.total * 3600 / math.max(r.clear, 60), how = how, drop = top and top.value > 0 and top or nil, alone = d and d.runCompact == true })
 end
 
@@ -851,7 +852,7 @@ local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mar
 function MR.title(name) win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
 -- Nothing of its own in the window (MarginFarm draws there instead).
 function MR.blank()
-  MarginUI.setText(win.best, "")
+  ns.MarginUI.setText(win.best, "")
   rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
@@ -868,7 +869,7 @@ function MR.refresh()
   local d = gdb()
   local compact = d and d.runCompact
   win.size.t:SetText(compact and "+" or "\226\128\147")
-  if MarginFarm and MarginFarm.draw and MarginFarm.draw(win, r) then return end   -- (farming alone, or just back out)
+  if ns.MarginFarm and ns.MarginFarm.draw and ns.MarginFarm.draw(win, r) then return end   -- (farming alone, or just back out)
   if not r then return end
   local w = MR.worth(r)
   local secs = MR.secs(r)
@@ -876,9 +877,9 @@ function MR.refresh()
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
   MR.title(MR.name(r))
-  MarginUI.setText(win.best, r.clear and "" or (MR.bestText(r):gsub("^%s+", "")))   -- (cleared: the card says it)
+  ns.MarginUI.setText(win.best, r.clear and "" or (MR.bestText(r):gsub("^%s+", "")))   -- (cleared: the card says it)
   MR.checkClear(r, dead, total)
-  local y = -30 - (MarginFarm and MarginFarm.room and MarginFarm.room(r) or 0)
+  local y = -30 - (ns.MarginFarm and ns.MarginFarm.room and ns.MarginFarm.room(r) or 0)
   rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
@@ -892,7 +893,7 @@ function MR.refresh()
   end
   win.over:SetShown(not r.clear)
   if r.clear then overSure = nil end
-  MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
+  ns.MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
   win.over:SetWidth(math.max(20, (win.over.t:GetStringWidth() or 50) + 4))
   if r.clear then   -- cleared: its picture, how it went, and the loot under it
     drawCard(r, w)
@@ -1021,7 +1022,7 @@ function MR.nextLabel(r)
   return #left == 1 and ("Start " .. (left[1][1]:match(": (.+)$") or "next wing")) or "Start next wing"
 end
 function MR.next()
-  if not (MarginGold and MarginGold.nextRun and MarginGold.nextRun()) then say("no dungeon run going. Go into a dungeon first.") return end
+  if not (ns.MarginGold and ns.MarginGold.nextRun and ns.MarginGold.nextRun()) then say("no dungeon run going. Go into a dungeon first.") return end
   MR.show(true)
 end
 
@@ -1033,28 +1034,28 @@ function MR.show(force)
   if not r then return end
   if force then r.hand = true
   elseif r.hideTracker then return
-  elseif not (r.hand or MarginFarm and MarginFarm.byHand and MarginFarm.byHand(r)) and (not on() or MarginUI.quiet and MarginUI.quiet()) then MR.hide() return end   -- (nor the last farm's card)
+  elseif not (r.hand or ns.MarginFarm and ns.MarginFarm.byHand and ns.MarginFarm.byHand(r)) and (not on() or ns.MarginUI.quiet and ns.MarginUI.quiet()) then MR.hide() return end   -- (nor the last farm's card)
   MR.open(force)
 end
 -- Turned off (its switch, /margin tracker off): one you opened yourself goes too.
 function MR.off()
   local r = run()
   if r then r.hand = nil end
-  if MarginFarm and MarginFarm.state and MarginFarm.state() then MarginFarm.state().hand = nil end
+  if ns.MarginFarm and ns.MarginFarm.state and ns.MarginFarm.state() then ns.MarginFarm.state().hand = nil end
   MR.hide()
 end
 function MR.open(force)
   win = win or build()
   MR.refresh()
   win:Show()
-  if force and MarginUI.surface then MarginUI.surface(win) end
+  if force and ns.MarginUI.surface then ns.MarginUI.surface(win) end
 end
 function MR.hide() if win then win:Hide() end end
 local CLEAR_LOOT = 300   -- seconds after the last boss that still count as the clear's loot
 function MR.changed()
   local cr = run()
-  if cr and cr.clearAt and time() - cr.clearAt <= CLEAR_LOOT and MarginGold and MarginGold.runValue then
-    cr.cv = MarginGold.runValue(cr)
+  if cr and cr.clearAt and time() - cr.clearAt <= CLEAR_LOOT and ns.MarginGold and ns.MarginGold.runValue then
+    cr.cv = ns.MarginGold.runValue(cr)
     -- the last boss's own loot stays with its wing when the next one starts by itself: up to your next fight (12/22/2026)
     if cr.batItems and not cr.after then
       cr.batMoney, cr.batItems = cr.money or 0, {}
@@ -1080,9 +1081,9 @@ function MR.summary(r)
   local bosses, total = MR.bosses(r)
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
-  local parts = { r.clear and string.format("%s cleared in %s%s", MR.name(r), MarginGold.clock(r.clear),
-      r.newBest and (r.oldBest and (" (new best, was " .. MarginGold.clock(r.oldBest) .. ")") or "") or "")
-    or string.format("%s done in %s", MR.name(r), MarginGold.clock(r.secs or 0)) }
+  local parts = { r.clear and string.format("%s cleared in %s%s", MR.name(r), ns.MarginGold.clock(r.clear),
+      r.newBest and (r.oldBest and (" (new best, was " .. ns.MarginGold.clock(r.oldBest) .. ")") or "") or "")
+    or string.format("%s done in %s", MR.name(r), ns.MarginGold.clock(r.secs or 0)) }
   if dead > 0 then parts[1] = parts[1] .. ", " .. (total and (dead .. " of " .. total) or dead) .. (((total or dead) == 1) and " boss" or " bosses") end
   if r.re then parts[1] = parts[1] .. " (started over partway, so it isn't a full run)" end
   local text = parts[1] .. ". " .. coins(w.total) .. " earned (" .. coins(w.money) .. " raw gold + " .. coins(w.itemsTotal) ..
@@ -1104,22 +1105,22 @@ function MR.command(rest)
   if a == "on" then
     d.runTracker = nil
     if r then r.hideTracker = nil MR.show() end
-    if MarginFarm and MarginFarm.reopen(true) and not (r and r.inAt) then MarginFarm.outside() end
+    if ns.MarginFarm and ns.MarginFarm.reopen(true) and not (r and r.inAt) then ns.MarginFarm.outside() end
   elseif a == "off" then
     d.runTracker = false
     MR.off()
   elseif a == "new" or a == "next" then MR.next() return
-  elseif a == "check" and MarginFarm and MarginFarm.why then say(MarginFarm.why()) return
+  elseif a == "check" and ns.MarginFarm and ns.MarginFarm.why then say(ns.MarginFarm.why()) return
   elseif r and r.inAt then
     if MR.shown() then r.hideTracker = true MR.off() return end
     r.hideTracker = nil
-    if MarginFarm then MarginFarm.reopen() end
+    if ns.MarginFarm then ns.MarginFarm.reopen() end
     MR.show(true)
     return
-  elseif a == "" and MarginFarm and MarginFarm.state() and MarginFarm.state().out then   -- just back out of one you farm
-    if MR.shown() then MarginFarm.close() MR.hide() return end
-    MarginFarm.reopen()
-    if MarginFarm.view(r) then MR.open(true) return end
+  elseif a == "" and ns.MarginFarm and ns.MarginFarm.state() and ns.MarginFarm.state().out then   -- just back out of one you farm
+    if MR.shown() then ns.MarginFarm.close() MR.hide() return end
+    ns.MarginFarm.reopen()
+    if ns.MarginFarm.view(r) then MR.open(true) return end
   end
   say("the dungeon tracker " .. (on() and "opens when you enter a dungeon" or "is OFF") .. ". /margin tracker on|off, /margin tracker new starts a fresh run")
 end
@@ -1128,7 +1129,7 @@ end
 local zev = CreateFrame("Frame")
 for _, e in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }) do pcall(zev.RegisterEvent, zev, e) end
 zev:SetScript("OnEvent", function()
-  if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
   local r = run()
   if r and MR.hasWings(r) and not r.w then pcall(MR.changed) pcall(MR.look) end
 end)
@@ -1156,18 +1157,18 @@ function MR.seeUnit(unit)
   npc, inst = tonumber(npc), tonumber(inst)
   if inst and r.id and inst ~= r.id then return end   -- (not this dungeon's)
   if zone and zone ~= "" then
-    if not r.zu then r.zu = zone if MarginGold and MarginGold.samePart then pcall(MarginGold.samePart, r) end if MarginParty then pcall(MarginParty.copy, r) end
+    if not r.zu then r.zu = zone if ns.MarginGold and ns.MarginGold.samePart then pcall(ns.MarginGold.samePart, r) end if ns.MarginParty then pcall(ns.MarginParty.copy, r) end
     elseif r.zu == zone then r.zuNew, r.zuN, r.wasOut = nil, nil, nil   -- still the same copy
     elseif r.wasOut then   -- (only after you've zoned out: you can't be in a new copy without leaving)
       -- three different creatures in a row from another copy (not one odd read): it's a new instance
       if r.zuNew == zone then r.zuN = (r.zuN or 1) + (guid ~= r.zuLast and 1 or 0) else r.zuNew, r.zuN = zone, 1 end
       r.zuLast = guid
-      if r.zuN >= 3 and MarginGold and MarginGold.newCopy then
-        MarginGold.newCopy()
+      if r.zuN >= 3 and ns.MarginGold and ns.MarginGold.newCopy then
+        ns.MarginGold.newCopy()
         local r2 = run()
         if r2 then   -- the new run is in the copy that told us
           r2.zu = zone
-          if MarginParty then pcall(MarginParty.copy, r2) end
+          if ns.MarginParty then pcall(ns.MarginParty.copy, r2) end
         end
         return
       end
@@ -1190,7 +1191,7 @@ function MR.seeUnit(unit)
 end
 local fev = CreateFrame("Frame")
 pcall(fev.RegisterEvent, fev, "PLAYER_REGEN_DISABLED")
-fev:SetScript("OnEvent", function(_, event) if event == "PLAYER_REGEN_DISABLED" and (not MarginUI.on or MarginUI.on("dungeons")) then pcall(MR.fight) end end)
+fev:SetScript("OnEvent", function(_, event) if event == "PLAYER_REGEN_DISABLED" and (not ns.MarginUI.on or ns.MarginUI.on("dungeons")) then pcall(MR.fight) end end)
 -- The rare you've found, until it dies: its own health event says so, whoever has it targeted.
 local hev = CreateFrame("Frame")
 hev:SetScript("OnEvent", function(_, _, unit)
@@ -1212,7 +1213,7 @@ end
 local uev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_REGEN_ENABLED" }) do pcall(uev.RegisterEvent, uev, e) end
 uev:SetScript("OnEvent", function(_, event, unit)
-  if MarginUI.on and not MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("dungeons") then return end   -- Settings > Features (1.9)
   local d = gdb()
   if not (d and d.run) then return end
   if event == "NAME_PLATE_UNIT_REMOVED" or event == "PLAYER_REGEN_ENABLED" then   -- a rare may just have died: only then

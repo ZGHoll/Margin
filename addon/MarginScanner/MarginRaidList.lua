@@ -4,13 +4,14 @@
 --  * A friend's list: what's in it and what it costs here, before anything changes.
 -- The code: MARGINRAID1;Class/Spec;<item>x<how many>,...;<how many items>. Item ids and numbers only: no names, nothing of yours.
 
-local HB, HR = MarginHub, MarginHubRaid
-local IT = MarginItems
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+local HB, HR = ns.MarginHub, ns.MarginHubRaid
+local IT = ns.MarginItems
 local text, coins, S = HB.text, HB.coins, HB.S
 local PREFIX, MOST, LONGEST = "MARGINRAID1;", 40, 2000
 local W, ROW, ROWS = 440, 26, 6
 local function grey(t) return S("grey") .. t .. "|r" end
-local function set(f, t) MarginUI.setText(f, t) end
+local function set(f, t) ns.MarginUI.setText(f, t) end
 
 -- ---------------------------------------------------------------- the code
 function HR.code(spec)
@@ -148,15 +149,15 @@ local function window(title, h)
   f:EnableMouse(true)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(f, 6)
+  ns.MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.title:SetText(title)
-  MarginUI.titleBand(f, f.title, 10, 11)
-  MarginUI.close(f, function() f:Hide() end)
-  MarginUI.escapable(f)
+  ns.MarginUI.titleBand(f, f.title, 10, 11)
+  ns.MarginUI.close(f, function() f:Hide() end)
+  ns.MarginUI.escapable(f)
   f:HookScript("OnHide", function() if open == f then open = nil end end)
   f:Hide()
   return f
@@ -173,16 +174,16 @@ local function field(f, y)
   e:SetPoint("TOPLEFT", 12, -y)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if MARGIN_TEXT_FONT then e:SetFont(MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
   e:SetTextInsets(8, 8, 0, 0)
   e.edge = e:CreateTexture(nil, "BACKGROUND")
   e.edge:SetAllPoints()
   e.hole = e:CreateTexture(nil, "BORDER")
   e.hole:SetPoint("TOPLEFT", 1, -1)
   e.hole:SetPoint("BOTTOMRIGHT", -1, 1)
-  MarginUI.onTheme(function()
-    e.edge:SetColorTexture(MarginUI.rgb("btnHot", 1))
-    e.hole:SetColorTexture(MarginUI.rgb("navy", 1))
+  ns.MarginUI.onTheme(function()
+    e.edge:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    e.hole:SetColorTexture(ns.MarginUI.rgb("navy", 1))
   end)
   e:SetScript("OnEscapePressed", function() f:Hide() end)
   return e
@@ -204,7 +205,7 @@ local function itemRow(f, y, onClick)
   b.hot = b:CreateTexture(nil, "BACKGROUND")
   b.hot:SetAllPoints()
   b.hot:Hide()
-  MarginUI.onTheme(function() b.hot:SetColorTexture(MarginUI.rgb("btn", 0.7)) end)
+  ns.MarginUI.onTheme(function() b.hot:SetColorTexture(ns.MarginUI.rgb("btn", 0.7)) end)
   b.icon = b:CreateTexture(nil, "ARTWORK")
   b.icon:SetSize(18, 18)
   b.icon:SetPoint("LEFT", 7, 0)
@@ -219,7 +220,7 @@ local function itemRow(f, y, onClick)
   if onClick then
     b:SetScript("OnEnter", function(self) self.hot:Show() end)
     b:SetScript("OnLeave", function(self) self.hot:Hide() end)
-    b:SetScript("OnClick", function(self) if self.id then MarginUI.click() onClick(self.id) end end)
+    b:SetScript("OnClick", function(self) if self.id then ns.MarginUI.click() onClick(self.id) end end)
   end
   return b
 end
@@ -323,7 +324,7 @@ function HR.openOffer(l)
     f.note = note(f, 0)
     f.use = HB.button(f, "Use this list", function()
       HR.use(f.l)
-      HR.saved().who[(MarginBags and MarginBags.who and MarginBags.who()) or "?"] = HR.key(f.l.spec)
+      HR.saved().who[(ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who()) or "?"] = HR.key(f.l.spec)
       f:Hide()
       HB.open("raid")
       HB.refresh(true)
@@ -334,11 +335,11 @@ function HR.openOffer(l)
       for _, e in ipairs(f.l.items) do
         if not (r.items[e[1]] and r.items[e[1]][6] == 1) then buy[#buy + 1] = { e[1], e[2] } end
       end
-      if #buy > 0 then MarginShop.addTable({ make = {}, buy = buy }) end
+      if #buy > 0 then ns.MarginShop.addTable({ make = {}, buy = buy }) end
       f:Hide()
       HB.open("list")
     end)
-    MarginUI.after(f.buy, f.use)
+    ns.MarginUI.after(f.buy, f.use)
     offer = f
   end
   local f = offer
@@ -364,7 +365,7 @@ function HR.openOffer(l)
   f.note:ClearAllPoints()
   f.note:SetPoint("TOPLEFT", 13, -y - 4)
   set(f.note, "Using it replaces your own changes for this spec. Undo brings them back, until you change something or log out.")
-  f.buy:SetShown(MarginUI.on("ah"))
+  f.buy:SetShown(ns.MarginUI.on("ah"))
   f:SetHeight(y + 4 + 32 + 12 + 26 + 12)
   show(f)
   return f
@@ -372,7 +373,7 @@ end
 -- For the paste boxes: a raid code shows its list, anything wrong with it comes back as words.
 function HR.paste(t)
   if not HR.isCode(t) then return nil end
-  if not MarginUI.on("raid") then return false, "Turn on Raid in Settings to use a raid list." end
+  if not ns.MarginUI.on("raid") then return false, "Turn on Raid in Settings to use a raid list." end
   local l, why = HR.read(t)
   if not l then return false, why end
   HB.open("raid")

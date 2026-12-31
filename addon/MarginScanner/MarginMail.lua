@@ -2,18 +2,19 @@
 -- waiting (bought items, expired or cancelled auctions). Since 12/10/2026 it has no button: the game's Open All opens
 -- the mail, and the gold ledger counts sales however the gold is taken. (The earlier Collect all was removed.)
 -- Settings > Auction house, or /margin mail on|off.
-MarginMail = MarginMail or {}
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.MarginMail = ns.MarginMail or {}
 -- Forever has only C_Item.GetItemInfo (the old global is gone); older clients and the tests the global.
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
-local MM = MarginMail
+local MM = ns.MarginMail
 
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 function MM.on() local d = gdb() return not (d and d.mailCollect == false) end
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. t) end
-local function coins(c) return MarginGold and MarginGold.coins and MarginGold.coins(c, true) or tostring(c) end
+local function coins(c) return ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(c, true) or tostring(c) end
 
 -- Is mail i from the auction house? Returns its kind: "sold", "bought", "returned" (expired, cancelled, outbid), or nil.
 local AH_SENDERS
@@ -147,7 +148,7 @@ local function freeSlots()
   local n = 0
   local free = C_Container and C_Container.GetContainerNumFreeSlots
   if not free then return 1 end
-  for _, bag in ipairs(MarginUI.carriedBags()) do n = n + (free(bag) or 0) end
+  for _, bag in ipairs(ns.MarginUI.carriedBags()) do n = n + (free(bag) or 0) end
   return n
 end
 local function done(why)
@@ -162,7 +163,7 @@ local function takeOne(me, i, sg)
   for a = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
     local link = GetInboxItemLink and GetInboxItemLink(i, a)
     if link or GetInboxItem and GetInboxItem(i, a) then
-      if link then MM.markAgain((MarginVersions.of(link))) end
+      if link then MM.markAgain((ns.MarginVersions.of(link))) end
       if TakeInboxItem then TakeInboxItem(i, a) taken = true break end
     end
   end
@@ -257,14 +258,14 @@ local function build()
   -- Placed under the mailbox, just below its Inbox and Send Mail tabs (see placeBar).
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    b:SetBackdropColor(MarginUI.rgb("navy", 1))
-    b:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    b:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    b:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  if MarginUI then MarginUI.round(b, 6) end
+  if ns.MarginUI then ns.MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then b.title:SetFont(MARGIN_TITLE_FONT, 9, "") end
-  b.band = MarginUI.titleBand(b, b.title, 10)
-  b.take = MarginAuction.goldButton(b, "Take them", function() MM.takeBack() end, false, true)
+  if ns.MARGIN_TITLE_FONT then b.title:SetFont(ns.MARGIN_TITLE_FONT, 9, "") end
+  b.band = ns.MarginUI.titleBand(b, b.title, 10)
+  b.take = ns.MarginAuction.goldButton(b, "Take them", function() MM.takeBack() end, false, true)
   b.take:SetHeight(20)
   b.take:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 9)
   b.take:Hide()
@@ -272,7 +273,7 @@ local function build()
   -- it's taken. The bar is the numbers: sold and gold on the left, bought and returned on the right.
   local function line(justify)
     local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    if MARGIN_TEXT_FONT then fs:SetFont(MARGIN_TEXT_FONT, 13, "") end
+    if ns.MARGIN_TEXT_FONT then fs:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
     fs:SetJustifyH(justify)
     fs:SetWordWrap(false)
     return fs
@@ -290,10 +291,10 @@ function MM.refresh()
   local b = build()
   if not b then return end
   local s = MM.summary()
-  if MarginUndercut and MarginUndercut.saveMail then pcall(MarginUndercut.saveMail, s.gold, s.sold) end   -- for the home screen
+  if ns.MarginUndercut and ns.MarginUndercut.saveMail then pcall(ns.MarginUndercut.saveMail, s.gold, s.sold) end   -- for the home screen
   if not MM.on() then b:Hide() return end
   if s.total == 0 then b:Hide() return end
-  local set = function(fs, t) if MarginUI then MarginUI.setText(fs, t) else fs:SetText(t) end end
+  local set = function(fs, t) if ns.MarginUI then ns.MarginUI.setText(fs, t) else fs:SetText(t) end end
   set(b.title, "MAILBOX \194\183 " .. s.total .. (s.total == 1 and " AUCTION MAIL" or " AUCTION MAILS"))
   local left
   if s.sold > 0 then
@@ -324,8 +325,8 @@ local ev = CreateFrame("Frame")
 for _, e in ipairs({ "MAIL_SHOW", "MAIL_INBOX_UPDATE", "MAIL_CLOSED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, event)
   if event == "MAIL_CLOSED" then run, note = nil, nil if bar then bar:Hide() end return end   -- (always: the bar never outlives the mailbox)
-  if MarginUI.on and not MarginUI.on("ah") then if bar then bar:Hide() end return end   -- Settings > Features (1.9)
-  if MarginUI then MarginUI.timed("mailbox bar", MM.refresh) else MM.refresh() end
+  if ns.MarginUI.on and not ns.MarginUI.on("ah") then if bar then bar:Hide() end return end   -- Settings > Features (1.9)
+  if ns.MarginUI then ns.MarginUI.timed("mailbox bar", MM.refresh) else MM.refresh() end
 end)
 
 function MM.command(rest)
@@ -399,8 +400,8 @@ function MM.noteMail(kind)
   if not w then return end
   w[kind] = (w[kind] or 0) + 1
   w.at = time()
-  if MarginMinimap and MarginMinimap.mailBadge then pcall(MarginMinimap.mailBadge) end
-  if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
+  if ns.MarginMinimap and ns.MarginMinimap.mailBadge then pcall(ns.MarginMinimap.mailBadge) end
+  if ns.MarginHome and ns.MarginHome.refresh then pcall(ns.MarginHome.refresh) end
 end
 -- At the mailbox: what's really there.
 function MM.syncWaiting()
@@ -408,7 +409,7 @@ function MM.syncWaiting()
   if not w then return end
   local s = MM.summary()
   w.won, w.sold, w.back, w.at = s.bought, s.sold, s.returned, time()
-  if MarginMinimap and MarginMinimap.mailBadge then pcall(MarginMinimap.mailBadge) end
+  if ns.MarginMinimap and ns.MarginMinimap.mailBadge then pcall(ns.MarginMinimap.mailBadge) end
 end
 local lastWon = -100
 local wev = CreateFrame("Frame")
@@ -416,14 +417,14 @@ for _, e in ipairs({ "CHAT_MSG_SYSTEM", "COMMODITY_PURCHASE_SUCCEEDED", "AUCTION
   pcall(wev.RegisterEvent, wev, e)
 end
 wev:SetScript("OnEvent", function(_, event, msg)
-  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "CHAT_MSG_SYSTEM" then
     if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end   -- a hidden (secret) message: leave it
     for _, p in ipairs(patterns()) do
       if msg:find(p[1]) then
         if p[2] == "won" then
           lastWon = GetTime()
-          if MarginBuyQueue and MarginBuyQueue.wonSingle then pcall(MarginBuyQueue.wonSingle) end
+          if ns.MarginBuyQueue and ns.MarginBuyQueue.wonSingle then pcall(ns.MarginBuyQueue.wonSingle) end
         end
         MM.noteMail(p[2])
         return
@@ -459,10 +460,10 @@ function MM.noteOwned(order, soldList)
   if not w then return end
   local listed = {}
   -- (the house's cut where you are: this runs at the auction house, so 15% at Blackwater, 5% at the others)
-  local cut = (MarginAuction and MarginAuction.cut and MarginAuction.cut()) or CUT
+  local cut = (ns.MarginAuction and ns.MarginAuction.cut and ns.MarginAuction.cut()) or CUT
   for _, e in ipairs(order or {}) do
     local t = {}
-    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = MarginVersions.base(e.id), cut = cut } end
+    for _, a in ipairs(e.auctions or {}) do t[#t + 1] = { each = a.each, qty = a.qty, commodity = e.commodity, auction = a.id, item = ns.MarginVersions.base(e.id), cut = cut } end
     if e.name then listed[e.name] = t end
   end
   w.listed = listed
@@ -543,7 +544,7 @@ local sev = CreateFrame("Frame")
 pcall(sev.RegisterEvent, sev, "CHAT_MSG_SYSTEM")
 pcall(sev.RegisterEvent, sev, "MAIL_SHOW")
 sev:SetScript("OnEvent", function(_, event, msg)
-  if MarginUI.on and not MarginUI.on("ah") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("ah") then return end   -- Settings > Features (1.9)
   if event == "MAIL_SHOW" then MM.clearArrived() return end
   if event ~= "CHAT_MSG_SYSTEM" or type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then return end
   if not SOLD_PAT then
@@ -593,13 +594,13 @@ function MM.saleOf(i)
   local each = math.max(0, math.floor(total / qty))
   -- (Forever has no GetItemInfoInstant of its own any more: until 12/29/2026 every sale was saved by its name, and nothing
   -- could look it up)
-  local id = MarginItems and MarginItems.idOf and MarginItems.idOf(name)
+  local id = ns.MarginItems and ns.MarginItems.idOf and ns.MarginItems.idOf(name)
   local item = id and tostring(id) or name:gsub("[^%w '%-:]", ""):sub(1, 60)
   if item == "" then return nil end
   local d = gdb()
   local ruleset = d and tostring(d.house or ""):match("^(%d+):") or "0"
   -- Europe's sales can't be told from the US ones by their numbers: 100 more says so (101 is EU PvP), 12/26/2026
-  if MarginUI.region() == "eu" then ruleset = tostring(100 + tonumber(ruleset)) end
+  if ns.MarginUI.region() == "eu" then ruleset = tostring(100 + tonumber(ruleset)) end
   local key = tostring(sender) .. "|" .. subject .. "|" .. tostring(money) .. "|" .. tostring(daysLeft)
   return string.format("%d,%s,%s,%s,%d,%d", time(), ruleset, marketOf(sender), item, qty, each), key
 end

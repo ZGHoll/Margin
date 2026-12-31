@@ -2,5 +2,5 @@
   <Binding name="CLICK MarginToolsDEButton:LeftButton" header="MARGINTOOLS" category="ADDONS"/>
   <Binding name="CLICK MarginToolsPostButton:LeftButton" header="MARGINTOOLS" category="ADDONS"/>
   <Binding name="CLICK MarginToolsBuyButton:LeftButton" header="MARGINTOOLS" category="ADDONS"/>
-  <Binding name="MARGINTOOLS_SEARCH" header="MARGINTOOLS" category="ADDONS">if MarginHome and MarginHome.find then MarginHome.find("") end</Binding>
+  <Binding name="MARGINTOOLS_SEARCH" header="MARGINTOOLS" category="ADDONS">if MarginTools and MarginTools.MarginHome and MarginTools.MarginHome.find then MarginTools.MarginHome.find("") end</Binding>
 </Bindings>

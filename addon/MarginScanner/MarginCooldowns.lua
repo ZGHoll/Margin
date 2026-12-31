@@ -3,17 +3,19 @@
 -- a duration, and saves when each one comes back as a clock time, per character, in your account's saved data, so
 -- your main sees your alts' cooldowns and gets a toast when one is ready ("Mooncloth ready on Zachalt").
 -- Home screen tile, Settings > Professions > Cooldown alerts, /margin cd.
-MarginCooldowns = MarginCooldowns or {}
-local CD = MarginCooldowns
-local GOLDC, GREYC, GREENC = MarginUI.S.gold, MarginUI.S.grey, "|cff6bd978"
-MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
+local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
+ns.takeIn("MarginAccounts")
+ns.MarginCooldowns = ns.MarginCooldowns or {}
+local CD = ns.MarginCooldowns
+local GOLDC, GREYC, GREENC = ns.MarginUI.S.gold, ns.MarginUI.S.grey, "|cff6bd978"
+ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 local CHECK_EVERY = 30   -- seconds between checks for a cooldown coming back
 
-local function gdb() return MarginGold and MarginGold.db and MarginGold.db() end
+local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg) end
 local function who() return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "") end
 local function shortName(key) return (key:match("^(.-)%-") or key) end
-function CD.alertsOn() local d = gdb() return not (d and d.cdAlerts == false) and (not MarginUI.on or MarginUI.on("cds")) end
+function CD.alertsOn() local d = gdb() return not (d and d.cdAlerts == false) and (not ns.MarginUI.on or ns.MarginUI.on("cds")) end
 
 -- Known cooldowns. On Forever every transmute has its own cooldown (12/11/2026: they were counted as one, so
 -- "Transmute" read as on cooldown while another transmute was ready): each is its own row, named by the game.
@@ -49,16 +51,18 @@ local function spellLeft(id)
   if C_Spell and C_Spell.GetSpellCooldown then
     local info = C_Spell.GetSpellCooldown(id)
     if type(info) == "table" then start, duration = info.startTime, info.duration end
-  elseif GetSpellCooldown then
-    start, duration = GetSpellCooldown(id)
   end
   answered = start ~= nil and duration ~= nil
   if not answered or duration <= 1.5 then return 0, answered end   -- 1.5 s or less: the global cooldown
   return leftFrom(start, duration), true
 end
 local function knows(id)
-  if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id) if ok and r then return true end end
-  if IsSpellKnown then local ok, r = pcall(IsSpellKnown, id) if ok and r then return true end end
+  local book = C_SpellBook
+  if not book then return false end
+  local mine = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+  for _, f in ipairs({ book.IsSpellKnown or false, book.IsSpellInSpellBook or false }) do
+    if f then local ok, r = pcall(f, id, mine, false) if ok and r then return true end end
+  end
   return false
 end
 local function itemLeft(id)
@@ -179,7 +183,7 @@ end
 -- its id: a new account's folder can come before it, and every number after that one moves up (12/26/2026).
 function CD.othersOn()
   local d = gdb()
-  return not (d and d.cdOther == false) and (not MarginUI.on or MarginUI.on("cds"))
+  return not (d and d.cdOther == false) and (not ns.MarginUI.on or ns.MarginUI.on("cds"))
 end
 local function nameKey(n)   -- its id; its number while an older addon or app gives none
   for _, a in ipairs(CD.allAccounts()) do if a.n == n then return a.id or n end end
@@ -235,7 +239,7 @@ local function others(a, charKey, own)
 end
 -- What the app wrote, checked: { { n, saved, cds } } in the app's order. Anything malformed is left out.
 function CD.allAccounts()
-  local A = rawget(_G, "MarginAccounts")
+  local A = ns.MarginAccounts
   local out = {}
   if type(A) ~= "table" or type(A.list) ~= "table" then return out end
   for _, a in ipairs(A.list) do
@@ -265,7 +269,7 @@ function CD.accounts()
 end
 -- /margin cd check: the first step that's missing between the other account and this window, in one line.
 function CD.whyNone()
-  local A = rawget(_G, "MarginAccounts")
+  local A = ns.MarginAccounts
   if not CD.othersOn() then return "Cooldowns from other accounts is off. Settings > Professions." end
   if type(A) ~= "table" then return "the game didn't load Accounts.lua. Update Margin Tools, then close the game fully and start it again." end
   if type(A.list) ~= "table" or #A.list == 0 then
@@ -289,7 +293,7 @@ function CD.savedText(t)
   local clock = date("%I:%M %p", t):gsub("^0", "")
   if day == today then return "today, " .. clock end
   if day == date("%Y-%m-%d", now - 86400) then return "yesterday, " .. clock end
-  return (MarginUI and MarginUI.dateText and MarginUI.dateText(t)) or date("%m/%d/%Y", t)
+  return (ns.MarginUI and ns.MarginUI.dateText and ns.MarginUI.dateText(t)) or date("%m/%d/%Y", t)
 end
 
 -- ---------------------------------------------------------------- reading what's saved
@@ -354,7 +358,7 @@ function CD.item(c)
 end
 function CD.icon(c)
   local id = CD.item(c)
-  return id and MarginItems and MarginItems.iconFor and MarginItems.iconFor(id) or c.icon or ICONS[c.key]
+  return id and ns.MarginItems and ns.MarginItems.iconFor and ns.MarginItems.iconFor(id) or c.icon or ICONS[c.key]
     or (tostring(c.key):find("^r:Transmute") and "Interface\\Icons\\Trade_Alchemy")
     or (tostring(c.key):find("^r:") and "Interface\\Icons\\Trade_Engineering") or "Interface\\Icons\\INV_Misc_PocketWatch_01"
 end
@@ -372,26 +376,26 @@ local function buildToast(name, w, title)
   f:SetFrameStrata("HIGH")
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    f:SetBackdropColor(MarginUI.rgb("navy", 1))
-    f:SetBackdropBorderColor(MarginUI.rgb("line", 1))
+    f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
+    f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
-  MarginUI.round(f, 6)
+  ns.MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if MARGIN_TITLE_FONT then f.title:SetFont(MARGIN_TITLE_FONT, 10, "") end
+  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 10, "") end
   f.title:SetText(title)
-  f.band = MarginUI.titleBand(f, f.title, 12)
+  f.band = ns.MarginUI.titleBand(f, f.title, 12)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -10)
   f.text:SetPoint("RIGHT", f, "RIGHT", -28, 0)
   f.text:SetJustifyH("LEFT")
-  f.close = MarginUI.close(f)
+  f.close = ns.MarginUI.close(f)
   -- It stays up until you dismiss it (the X, or a click anywhere on it), then fades out over half a second.
   f.st = {}   -- leaving: seconds since dismissed (nil while it is up)
   local function dismiss() if f:IsShown() and not f.st.leaving then f.st.leaving = 0 end end
   f.close:SetScript("OnClick", dismiss)
   f:SetScript("OnMouseUp", dismiss)
   f.dismiss = dismiss
-  if MarginUI.escapable then MarginUI.escapable(f) end   -- Esc dismisses it too
+  if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc dismisses it too
   -- The pop: over 0.4 s it slides down 14 px, fades in and grows from 95% to full size, all on one ease that
   -- slows to a stop (no overshoot, so it settles without a jolt).
   local IN, OUT, DROP = 0.4, 0.5, 14
@@ -422,7 +426,7 @@ local alerts = {}
 function CD.showToast(f, h)
   alerts[f] = true
   f:SetHeight(h)
-  f.base = (MarginGold and MarginGold.scale and MarginGold.scale()) or 1
+  f.base = (ns.MarginGold and ns.MarginGold.scale and ns.MarginGold.scale()) or 1
   f.y = -140
   for o in pairs(alerts) do if o ~= f and o:IsShown() then f.y = math.min(f.y, o.y - o:GetHeight() - 8) end end
   f.age = 0
@@ -458,7 +462,7 @@ function CD.check()
   end
   if #lines == 0 or not CD.alertsOn() then return end
   CD.toast(lines)
-  if MarginHome and MarginHome.loginPending and MarginHome.loginPending() then   -- just logged in: part of that one line
+  if ns.MarginHome and ns.MarginHome.loginPending and ns.MarginHome.loginPending() then   -- just logged in: part of that one line
     CD.held = CD.held or {}
     for _, c in ipairs(found) do CD.held[#CD.held + 1] = c end
     return
@@ -471,7 +475,7 @@ end
 -- green, then the soonest. /margin cd opens it (the home screen and the minimap button too).
 local win
 function CD.refreshWindow()
-  local UIx = MarginSellQueue and MarginSellQueue.ui
+  local UIx = ns.MarginSellQueue and ns.MarginSellQueue.ui
   if not (win and UIx) then return end
   local list, now, chars = CD.list(), time(), {}
   local rows = {}
@@ -492,17 +496,17 @@ function CD.refreshWindow()
   UIx.setT(win.left, n > 0 and (n .. (n == 1 and " character" or " characters")) or "none yet")
 end
 function CD.toggle()
-  local UIx = MarginSellQueue and MarginSellQueue.ui
+  local UIx = ns.MarginSellQueue and ns.MarginSellQueue.ui
   if not UIx then return end
   win = win or UIx.build({ name = "MarginToolsCooldowns", title = "COOLDOWNS", key = "cooldowns", movable = true,
     close = true, noButton = true, noProgress = true, noResize = true, strata = "MEDIUM",
     rowClick = function() end, rowEnter = function() end, tick = function() end, refresh = function() CD.refreshWindow() end })
-  if MarginUI and MarginUI.overHome then
-    MarginUI.overHome(win, "MEDIUM")
-    if MarginUI.surface(win) then return end
+  if ns.MarginUI and ns.MarginUI.overHome then
+    ns.MarginUI.overHome(win, "MEDIUM")
+    if ns.MarginUI.surface(win) then return end
   end
   if win:IsShown() then win:Hide() return end
-  if MarginUI and MarginUI.used then MarginUI.used("cd") end
+  if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("cd") end
   UIx.place(win)
   pcall(CD.scan)
   CD.refreshWindow()
@@ -564,13 +568,13 @@ local function soon()
     pending = false
     pcall(CD.scan)
     pcall(CD.check)
-    if MarginHome and MarginHome.refresh then pcall(MarginHome.refresh) end
-    if MarginHub and MarginHub.refresh then pcall(MarginHub.refresh) end
+    if ns.MarginHome and ns.MarginHome.refresh then pcall(ns.MarginHome.refresh) end
+    if ns.MarginHub and ns.MarginHub.refresh then pcall(ns.MarginHub.refresh) end
   end
   if C_Timer and C_Timer.After then C_Timer.After(1, run) else run() end
 end
 ev:SetScript("OnEvent", function(_, event)
-  if MarginUI.on and not MarginUI.on("cds") then return end   -- Settings > Features (1.9)
+  if ns.MarginUI.on and not ns.MarginUI.on("cds") then return end   -- Settings > Features (1.9)
   if event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_UPDATE" or event == "TRADE_SKILL_LIST_UPDATE" then pcall(CD.scanProfession) end
   if event == "PLAYER_LOGIN" then
     pcall(CD.ownId)   -- there for the next save, whatever else happens
