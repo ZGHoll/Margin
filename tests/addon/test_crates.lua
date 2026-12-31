@@ -15,7 +15,12 @@ local glory = LV.teaches(274018)
 check("Hyjal's plans are known by the item that teaches them", glory and glory.prof == "Blacksmithing" and glory.r.item == 273950 and #glory.r.mats == 4)
 local n = 0
 for prof, t in pairs(MarginRecipeItems) do for id, craft in t:gmatch("(%d+)%*(%d+)") do n = n + (LV.teaches(tonumber(id)) and LV.teaches(tonumber(id)).r.item == tonumber(craft) and 1 or -1e6) end end
-check("...and over a thousand others, each with a craft of its own", n > 1000, n)
+check("...and hundreds of others, each with a craft of its own", n > 900, n)
+-- Left over from Season of Discovery: Blizzard's web data still lists them, the game has no such item (12/31/2026).
+local gone = 0
+for _, t in pairs(MarginLevelRecipes) do for _, id in ipairs({ 217245, 217246, 217252, 217257, 227861, 215168 }) do if t:find("|" .. id .. ":", 1, true) or t:find("^" .. id .. ":") then gone = gone + 1 end end end
+check("no craft for an item the game doesn't have", gone == 0, gone)
+check("a bomb that comes out as 2 to 4 counts as 3", MarginLevelRecipes.Engineering:find("|4390:3:", 1, true) ~= nil)
 
 MarginCrateList = "Small Herbs:5:1*20+2*10|Big Cloth:40:3*2+4*20|Odd Parts:10:5*4|Far Ore:10:9*20"
 MarginLevelRecipes = { Tailoring = "3:1:1:50:90:0:1:4*2:|3:1:1:0:0:0:77:4*1:|20:1:200:0:0:0:800:4*10:|21:1:250:0:0:0:801:4*10:|22:2:1:50:90:0:802:9*1:|0:1:1:50:90:0:803:4*1:Enchant X|23:3:200:0:0:0:804:4*1:|24:1:200:0:0:0:0:4*1:|25:1:200:0:0:0:805:4*2+9*1+8*1:|26:1:200:0:0:0:806:4*1+9*1:" }
