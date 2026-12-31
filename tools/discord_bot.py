@@ -5,6 +5,7 @@
     python3 tools/discord_bot.py announce addon  post the newest addon version in #updates (once per version)
     python3 tools/discord_bot.py announce app    the same for the Windows app (site/app.json)
     python3 tools/discord_bot.py announce commands   the list of commands, with an example of each (once per list)
+    python3 tools/discord_bot.py correct         bring the newest addon version's post up to date with its notes; posts nothing new
     python3 tools/discord_bot.py samples         post the list pictures, drawn from today's data, in #general-testing
     python3 tools/discord_bot.py show            print what would be sent; needs no token
 
@@ -186,6 +187,18 @@ def announce(what):
     post_once(UPDATES, message, lambda m: any(e.get("title") == title for e in m.get("embeds", [])))
 
 
+def correct():
+    """The post about the newest addon version, when its notes were corrected after it went up. Never posts anything new."""
+    embed, where, me = addon_post()["embeds"][0], channel(UPDATES), discord("GET", "/users/@me")["id"]
+    old = next((m for m in discord("GET", f"/channels/{where}/messages?limit=100")
+                if m["author"]["id"] == me and any(e.get("title") == embed["title"] for e in m.get("embeds", []))), None)
+    if not old or old["embeds"][0].get("description", "").strip() == embed["description"].strip():
+        print(f"#{UPDATES}: nothing to correct")
+        return
+    discord("PATCH", f"/channels/{where}/messages/{old['id']}", {"embeds": [embed]})
+    print(f"#{UPDATES}: corrected")
+
+
 def fetch(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "margin-setup"}), timeout=60) as r:
         return r.read()
@@ -284,7 +297,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["show"]:
         print(json.dumps({"commands": commands(), "addon": addon_post(), "app": app_post(), "welcome": welcome_post(), "list": commands_post()}, indent=1))
-    elif args not in (["setup"], ["samples"], ["announce", "addon"], ["announce", "app"], ["announce", "commands"]):
+    elif args not in (["setup"], ["samples"], ["correct"], ["announce", "addon"], ["announce", "app"], ["announce", "commands"]):
         sys.exit(__doc__)
     elif not TOKEN:
         print("::warning::DISCORD_BOT_TOKEN isn't set yet, so the bot was left alone.")
@@ -292,5 +305,7 @@ if __name__ == "__main__":
         setup()
     elif args == ["samples"]:
         samples()
+    elif args == ["correct"]:
+        correct()
     else:
         announce(args[1])

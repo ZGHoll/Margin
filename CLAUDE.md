@@ -84,7 +84,7 @@ before it's defined shows up here).
 Code releases need Zach's OK first. Daily price-only releases go out on their own.
 
 1. Bump `## Version` in the .toc.
-2. Put the new section at the top of `addon/RELEASE_NOTES.md` (release.py sends only the top section).
+2. Put the new section at the top of `addon/RELEASE_NOTES.md` (release.py sends only the top section). Nothing that's only for testing (`/margin ah timer`, `/margin lag`, pretend alerts): Zach, 12/30/2026.
 3. Add a section to `site/whats-new.html`: `<h2>MM/DD/YYYY <span class="tag">Margin Tools X</span></h2>`.
 4. All tests, commit, push.
 5. `gh workflow run release-scanner.yml -R ZGHoll/Margin --ref main -f dry_run=false`

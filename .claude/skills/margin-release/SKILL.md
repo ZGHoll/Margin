@@ -17,7 +17,8 @@ round it.
 - The release builds from `main`. Confirm the code he tested is the code on `main` (compare the files).
 - The version in the `.toc`, the top section of `addon/RELEASE_NOTES.md` and `site/whats-new.html` all say the same
   number. Only the top section of the notes is sent.
-- Notes are for players: New / Changed / Fixed, what they'll see, no file names, no testers' names.
+- Notes are for players: New / Changed / Fixed, what they'll see, no file names, no testers' names, and nothing made
+  only for testing (`/margin ah timer`, `/margin lag`, pretend alerts).
 - `margin-check` passes with nothing skipped, or the "Tests" workflow is green on that exact commit.
 
 ## Upload
