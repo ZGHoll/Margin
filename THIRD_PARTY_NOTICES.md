@@ -51,6 +51,9 @@ Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `rout
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: only herbs and ore, turned into zone map positions, spots close
 together merged (`tools/eg_link_nodes.py`). The routes on the site and in Margin Tools use them.
 
+Since 31 Dec 2026 `data/recipe_fixes.json` has the skill trainers ask for a craft and which crafted items don't exist, from the same data.
+Changed: only where our own recipe data was wrong or unconfirmed (`tools/recipe_check.py`).
+
 ## Everloot (herb and ore spots picked by players)
 
 Since 22 Dec 2026 `routes/everloot_spots.json` contains data from [Everloot](https://everloot.app), licensed under
