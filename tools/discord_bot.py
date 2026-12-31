@@ -57,6 +57,10 @@ def commands():
     ]
 
 
+# Every post about a new version has both (Zach, 12/30/2026: "be sure to put the Discord and desktop client in it")
+CLIENT, INVITE = "https://margintools.app/client", "https://margintools.app/discord"
+
+
 def addon_post():
     notes = (ROOT / "addon" / "RELEASE_NOTES.md").read_text(encoding="utf-8")
     title, body = re.match(r"\s*## (.+?)\n(.*?)(?=\n## |\Z)", notes, re.S).groups()
@@ -64,6 +68,7 @@ def addon_post():
     if len(body) > 3500:
         body = body[:3500].rsplit("\n", 1)[0] + "\n[The rest is on the What's new page](https://margintools.app/whats-new.html)"
     links = ("[CurseForge](https://www.curseforge.com/wow/addons/margintools) · [Wago](https://addons.wago.io/addons/margin-tools)"
+             f" · [Windows app]({CLIENT}) · [Discord]({INVITE})"
              "\nIt can take a few minutes to show up in your addon app.")
     return {"embeds": [{"title": title.strip() + " is out", "color": GOLD, "description": body + "\n\n" + links}]}
 
@@ -72,7 +77,7 @@ def app_post():
     app = json.loads((ROOT / "site" / "app.json").read_text(encoding="utf-8"))
     note = (app.get("note") or "").strip()
     return {"embeds": [{"title": f"Margin for Windows {app['version']} is out", "color": GOLD,
-                        "description": (note + "\n\n" if note else "") + "[Download it](https://margintools.app/client)"}]}
+                        "description": (note + "\n\n" if note else "") + f"[Download it]({CLIENT}) · [Discord]({INVITE})"}]}
 
 
 def samples():

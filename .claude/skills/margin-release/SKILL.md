@@ -35,4 +35,4 @@ the release is out, and a second run would upload it twice. A Wago failure is a 
 - Move `addon-live` to the released commit (step 7 in CLAUDE.md). If this is forgotten, the daily price release ships
   the old code.
 - Bring HANDOFF.md up to date: released version, what's still waiting.
-- Give Zach the Discord post in a code block. A tweet only if he asks.
+- Give Zach the Discord post in a code block, with the Windows app and the Discord linked. A tweet only if he asks.

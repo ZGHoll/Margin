@@ -91,7 +91,7 @@ Code releases need Zach's OK first. Daily price-only releases go out on their ow
 6. Check the run's log for `Uploaded to CurseForge: file id`. Then `Uploaded to Wago` (or "not set up yet" until the Wago
    project and key exist). A Wago failure never fails the run: it's a warning on the run and a Discord alert.
 7. `git -c push.negotiate=true push -q origin <sha>:refs/heads/addon-live`
-8. Give Zach a Discord post (formatted plaintext in a code block). Tweets only when he asks: opening with 🎯, with
+8. Give Zach a Discord post (formatted plaintext in a code block), with the Windows app (margintools.app/client) and the Discord (margintools.app/discord) in it; the bot's own post in #updates has both by itself. Tweets only when he asks: opening with 🎯, with
    an image.
 
 Workflow and price-release problems (missed, doubled or failed runs) are fixed without asking, then reported.

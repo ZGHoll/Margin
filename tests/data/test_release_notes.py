@@ -28,6 +28,9 @@ import contextlib, io
 sys.path.insert(0, str(ROOT / "tools"))
 import discord_bot as bot
 now, sent, there = bot.addon_post()["embeds"][0], [], []
+for what in (bot.addon_post(), bot.app_post()):
+    words = what["embeds"][0]["description"]
+    check("a post about a new version links the Windows app and the Discord", bot.CLIENT in words and bot.INVITE in words and len(words) < 4096, words[-300:])
 def talk(method, path, body=None):
     if method != "GET":
         sent.append((method, path, body))
