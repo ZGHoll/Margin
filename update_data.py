@@ -324,25 +324,26 @@ def fix_recipes(profession_data, fixes=None):
 
 
 def fix_recipe_skills(profession_data, fixes=None):
-    """The skill a recipe item asks for in the game, where ours was read before it changed or was another number."""
+    """What trainers in Forever ask (else the recipe item), where ours was vanilla's number. Same number: no "?" any more."""
     skills, n = (fixes if fixes is not None else load_json(RECIPE_FIXES, {}) or {}).get("skills") or {}, 0
     for profession in profession_data:
         for recipe in profession["recipes"]:
             fix = skills.get(str(recipe.get("id")))
             if fix and fix[0] == recipe["name"] and recipe.get("skill") == fix[1]:
-                recipe["skill"], n = fix[2], n + 1
+                n += fix[1] != fix[2]
+                recipe["skill"] = fix[2]
                 recipe.pop("skill_note", None)
     if n:
-        print(f"Recipes: {n} skill levels put right from the recipe items (data/recipe_fixes.json).")
+        print(f"Recipes: {n} skill levels put right from trainers and recipe items (data/recipe_fixes.json).")
     return n
 
 
 def drop_missing_recipes(profession_data, for_sale, fixes=None):
-    """Recipes left over from Season of Discovery, for items this game doesn't have: out, unless one is for sale at any
+    """Recipes for items Blizzard's servers say don't exist (Season of Discovery's, or not out yet): out, unless one is for sale at any
     auction house after all (for_sale: the item ids listed anywhere this hour)."""
     gone, n = (fixes if fixes is not None else load_json(RECIPE_FIXES, {}) or {}).get("gone") or {}, 0
     for profession in profession_data:
-        keep = [r for r in profession["recipes"] if gone.get(str(r.get("id"))) != r["name"] or r.get("item_id") in for_sale]
+        keep = [r for r in profession["recipes"] if (gone.get(str(r.get("id"))) or [None])[0] != r["name"] or r.get("item_id") in for_sale]
         n += len(profession["recipes"]) - len(keep)
         profession["recipes"] = keep
     if n:

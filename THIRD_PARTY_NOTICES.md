@@ -44,7 +44,7 @@ Creature names and zones for "Drops from" entries come from the same sources abo
 
 NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
 
-## Efficient Games / EG Link (herb and ore spots seen by players)
+## Efficient Games / EG Link (herb and ore spots seen by players, what trainers ask, which items exist)
 
 Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `routes/node_entries.json` contain data from
 [Efficient Games](https://efficient.games) ([eg-link-output-wowf](https://github.com/JIVESCORP/eg-link-output-wowf)), licensed under
