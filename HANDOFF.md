@@ -62,6 +62,11 @@ something is done, take it out (git keeps it). The long version, with every fini
     are there while it's installed; Cultivate itself still uses `IsPlayerSpell`: look at that before its own next release. So the release post waits for 2.1.
   - r/wow: your own work at most once every 7 days. The rules of a WoW: Forever subreddit weren't found: read its sidebar first.
 
+- **Recipes** (12/31/2026): after a patch that changes recipes, set `BUILD` in `tools/recipe_check.py` and `tools/level_recipes.py` to the new game version, run the first, commit `data/recipe_fixes.json`, and once the
+  hourly update has run, the second one on `hub-ideas` (Level up's file). A newer source than any website: the game's own `Cache/ADB/enUS/DBCache.bin` holds every live hotfix (how to read it: `XFTH` records; checked 12/31, no recipe differed).
+  Still open: 38 skill levels with a "?" and 57 with none, and six new crafts Blizzard's web data doesn't have at all (Blessed Moonwell Water, Dark Iron Brazier, Wisplight Lantern, Moongazer's Lens, Drums of Glory,
+  Shroud of Stars; nobody sells one yet).
+
 ## Where things are
 - **Scanning the auction house (12/28, Zach: "I think we should have the ability to scan, and then yes, live scan and maybe micro updates"): built on the branch `scan`, not on `main`; merged into `certified`,
   which is what's in Zach's game folder.** `MarginScan.lua`, `MarginScanShare.lua`, `test_scan.lua`, `test_scan_share.lua`. Newest price wins, the hourly file included; never uploaded.

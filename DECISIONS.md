@@ -546,6 +546,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **The Windows app looks for new prices every 10 minutes** (12/23/2026, Zach: "Build it"; from 0.1.9, was 30): it reads a tiny file with the price file's
   fingerprint (`addon-prices.txt`) and downloads the 2 MB of prices only when the addon has other ones. The file's tag (ETag) alone won't do: GitHub's two
   servers tag the same file differently, so the app had it again every half hour.
+- **What the game itself says wins over Blizzard's web data for recipes** (12/31/2026, Zach: "Are some of our recipes wrong?", then "Double check one more time with whatever databases you can pull from."). Zach's 112 matched; of all 2,436, 30 Tailoring ones had an
+  essence they stopped needing on 12/14 (listed with an amount of 0, read as 1), nine Engineering bombs come out as 2 to 4 but counted as 1, 100 skill levels were off (vanilla's: Forever's trainers teach most of those 25 points
+  earlier), and 264 were for items Blizzard's servers say don't exist. `tools/recipe_check.py` writes `data/recipe_fixes.json`; a fix does nothing once our own data changes. In this order: **live trainers** (Efficient Games' open data, CC BY)
+  beat a recipe item (the Gilded Slippers' pattern says 140, trainers teach them at 150), and that beats vanilla's number with its "?". An item missing from the game's table is no proof (Demon Forged Breastplate is): only a "no such item"
+  from the servers is, and a recipe left out is back by itself if one is for sale.
 - **Prices never wait for recipes** (12/23/2026): recipes, vendor prices and item info are downloaded 8 at a time, one profession an hour, and the last ones are
   kept when Blizzard doesn't answer. One by one they held up about four hourly updates a day by 2 to 15 minutes.
 - **Prices sync about 3 minutes after Blizzard's hourly update** (12/02/2026).
