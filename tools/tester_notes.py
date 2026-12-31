@@ -160,16 +160,21 @@ def gather(what):
 
 
 def thanks(post):
-    """Only in a post in one of the forums, and never twice in the same one."""
+    """Only in a post in one of the forums, and never twice in the same one. It tags whoever started the post (Zach, 12/30/2026:
+    "Make sure" the one who sent the idea in gets an @), nobody else; an answer without the tag is replaced by one with it."""
     t, homes = get(f"/channels/{post}"), {c["id"] for c in get(f"/guilds/{bot.GUILD}/channels") if c["name"] in FORUMS and c["type"] == 15}
     if t.get("parent_id") not in homes:
         sys.exit("ERROR: that isn't a post in one of the forums")
-    me = get("/users/@me")["id"]
-    if any(m["author"]["id"] == me and m.get("content") == THANKS for m in history(post)):
+    me, them = get("/users/@me")["id"], t.get("owner_id") or sys.exit("ERROR: Discord doesn't say who started that post")
+    words, mine = f"<@{them}> {THANKS}", [m for m in history(post) if m["author"]["id"] == me]
+    if any(m.get("content") == words for m in mine):
         print("Already answered, nothing posted")
         return
     try:
-        bot.discord("POST", f"/channels/{post}/messages", {"content": THANKS, "allowed_mentions": {"parse": []}})
+        bot.discord("POST", f"/channels/{post}/messages", {"content": words, "allowed_mentions": {"users": [them]}})
+        for m in mine:
+            if m.get("content") == THANKS:
+                bot.discord("DELETE", f"/channels/{post}/messages/{m['id']}")
     except SystemExit as e:
         sys.exit("ERROR: Discord said no: " + ", ".join(re.findall(r"HTTP \d+", str(e.code)) + re.findall(r'"code": ?\d+', str(e.code))))
     print("Answered in the post")

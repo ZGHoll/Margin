@@ -85,19 +85,25 @@ check("the forums' log has counts only", not any(w in log.getvalue() for w in ("
 # the answer: in a forum's post, in Zach's words, once
 sent = []
 def talk(method, path, body=None):
-    if method == "POST":
-        sent.append((path, body))
+    if method != "GET":
+        sent.append((path, body) if method == "POST" else (method, path))
         return {}
     return discord(method, path, body)
 tn.bot.discord = talk
-answers["/channels/300"], answers["/channels/55"] = {"id": "300", "parent_id": "70"}, {"id": "55", "parent_id": "9"}
+answers["/channels/300"], answers["/channels/55"] = {"id": "300", "parent_id": "70", "owner_id": "p1"}, {"id": "55", "parent_id": "9", "owner_id": "p1"}
 with contextlib.redirect_stdout(io.StringIO()):
     tn.thanks("300")
-check("answers in the post, pinging nobody", sent == [("/channels/300/messages", {"content": "Idea taken down and logged. Thanks!", "allowed_mentions": {"parse": []}})], sent)
-answers["/channels/300/messages?limit=100"].insert(0, msg(303, "me", tn.THANKS))
+tagged = ("/channels/300/messages", {"content": "<@p1> Idea taken down and logged. Thanks!", "allowed_mentions": {"users": ["p1"]}})
+check("answers in the post, tagging who started it and nobody else", sent == [tagged], sent)
+answers["/channels/300/messages?limit=100"].insert(0, msg(303, "me", "<@p1> " + tn.THANKS))
 with contextlib.redirect_stdout(io.StringIO()):
     tn.thanks("300")
 check("never twice", len(sent) == 1, sent)
+answers["/channels/300/messages?limit=100"][0:1] = [msg(305, "me", "something else"), person(304, "p2", tn.THANKS), msg(303, "me", tn.THANKS)]
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.thanks("300")
+check("one without the tag: a new one first, then only that one goes", sent[1:] == [tagged, ("DELETE", "/channels/300/messages/303")], sent)
+del sent[1:]
 try:
     tn.thanks("55")
     check("nowhere but in the forums", False)
