@@ -18,7 +18,7 @@ for prof, t in pairs(MarginRecipeItems) do for id, craft in t:gmatch("(%d+)%*(%d
 check("...and hundreds of others, each with a craft of its own", n > 900, n)
 -- Left over from Season of Discovery: Blizzard's web data still lists them, the game has no such item (12/31/2026).
 local gone = 0
-for _, t in pairs(MarginLevelRecipes) do for _, id in ipairs({ 217245, 217246, 217252, 217257, 227861, 215168 }) do if t:find("|" .. id .. ":", 1, true) or t:find("^" .. id .. ":") then gone = gone + 1 end end end
+for _, t in pairs(MarginLevelRecipes) do for _, id in ipairs({ 217245, 217246, 217252, 217257, 227861, 10585 }) do if t:find("|" .. id .. ":", 1, true) or t:find("^" .. id .. ":") then gone = gone + 1 end end end
 check("no craft for an item the game doesn't have", gone == 0, gone)
 check("a bomb that comes out as 2 to 4 counts as 3", MarginLevelRecipes.Engineering:find("|4390:3:", 1, true) ~= nil)
 
