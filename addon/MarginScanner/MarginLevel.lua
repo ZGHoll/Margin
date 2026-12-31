@@ -305,17 +305,23 @@ function LV.uses(id)
 end
 -- What one craft of r makes at today's prices, after the auction house's cut, as Best crafts. nil: something has no price.
 function LV.profit(r)
-  local usual, sure = MarginAuction.normal(r.item)
-  if not usual or sure == "rough" then return nil end
-  local cost = 0
-  for _, m in ipairs(r.mats) do
+  local cost, get, missing = LV.sums(r)
+  return get and missing == 0 and math.floor(get - cost + 0.5) or nil
+end
+-- What one craft of r costs, what you get for it after the cut (nil: no price to go by), how many of its materials have no
+-- price, and each material: { id, how many, what they cost together (nil: no price) }.
+function LV.sums(r)
+  local cost, missing, mats = 0, 0, {}
+  for i, m in ipairs(r.mats) do
     local c = MarginItems.cost(m[1])
-    if not c then return nil end
-    cost = cost + c * m[2]
+    if c then cost = cost + c * m[2] else missing = missing + 1 end
+    mats[i] = { m[1], m[2], c and c * m[2] }
   end
+  local usual, sure = MarginAuction.normal(r.item)
+  if not usual or sure == "rough" then return cost, nil, missing, mats end
   local d = gdb()
   local cut = 1 - (MarginGold.cutFor and MarginGold.cutFor(d and d.house or "") or 0.05)
-  return math.floor(math.min(usual, MarginItems.today(r.item) or usual) * r.many * cut - cost + 0.5)
+  return cost, math.min(usual, MarginItems.today(r.item) or usual) * r.many * cut, missing, mats
 end
 -- The ones with a price for the result and everything in them, best profit first.
 function LV.usesPriced(id)
@@ -331,7 +337,8 @@ function LV.usesPriced(id)
 end
 
 -- ---------------------------------------------------------------- a recipe's tooltip (Zach's pick, 12/29/2026: "Is this recipe
--- worth it?"): after how many crafts it has paid for itself, what each makes, and who of yours knows it or could learn it.
+-- worth it?"): what one costs to make and what you get for it, after how many crafts it has paid for itself and what each makes.
+-- Shift: every material with its price, and who of yours knows it or could learn it ("Same length", 12/30/2026).
 local taught, taughtOf, left = nil, nil, nil
 local function teachNext()   -- one profession; false when all are in
   if taughtOf ~= MarginLevelRecipes then
@@ -340,7 +347,15 @@ local function teachNext()   -- one profession; false when all are in
   end
   local prof = table.remove(left)
   if not prof then return false end
-  for _, r in ipairs(LV.recipes(prof)) do if r.from > 1 and r.item > 0 then taught[r.from] = { prof = prof, r = r } end end
+  local by, more = {}, type(MarginRecipeItems) == "table" and MarginRecipeItems[prof]
+  for _, r in ipairs(LV.recipes(prof)) do
+    if r.from > 1 and r.item > 0 then taught[r.from] = { prof = prof, r = r } end
+    by[r.item] = r
+  end
+  for id, craft in (type(more) == "string" and more or ""):gmatch("(%d+)%*(%d+)") do   -- (Hyjal's plans, and others the recipes don't name)
+    local r = by[tonumber(craft)]
+    if r then taught[tonumber(id)] = taught[tonumber(id)] or { prof = prof, r = r } end
+  end
   return true
 end
 function LV.teaches(id)   -- { prof, r } for a recipe, pattern or formula, nil for anything else
@@ -402,31 +417,65 @@ function LV.crew(prof, r)
   say(could, "could learn it", "could learn it")
   return #out > 0 and table.concat(out, " \194\183 ") or "Nobody of yours knows it yet"
 end
-local tips = {}   -- (a tooltip is put together several times a second)
-function LV.tooltipLine(tt)
+-- "Costs on recipes" in the settings; until it's set by hand it goes with "Prices on items", so nobody who turned those off gets these.
+function LV.tipOn()
   local d = gdb()
-  if d and d.priceTip == false or not tt.GetItem or not (MarginUI.on == nil or MarginUI.on("ah")) then return end
+  if d and d.recipeTip ~= nil then return d.recipeTip end
+  return not (d and d.priceTip == false)
+end
+local tips = {}   -- (a tooltip is put together several times a second)
+local function sum(x, id)
+  local t = tips[id]
+  if t and GetTime() - t.at <= 5 then return t end
+  t = { at = GetTime(), who = LV.crew(x.prof, x.r) }
+  tips[id] = t
+  local get
+  t.cost, get, t.missing, t.mats = LV.sums(x.r)
+  t.get = get and math.floor(get + 0.5)
+  t.made = get and t.missing == 0 and math.floor(get - t.cost + 0.5) or nil
+  t.price = MarginItems.cost(id)   -- the recipe's own
+  table.sort(t.mats, function(a, b) if (a[3] or 0) ~= (b[3] or 0) then return (a[3] or 0) > (b[3] or 0) end return a[1] < b[1] end)
+  return t
+end
+-- priced: Margin's price line for the recipe itself is already on the tooltip. Without it these start with Margin's name.
+function LV.tooltipLine(tt, priced)
+  if not tt.GetItem or not LV.tipOn() or not (MarginUI.on == nil or MarginUI.on("ah")) then return end
   local _, link = tt:GetItem()
   if type(link) ~= "string" or issecretvalue and issecretvalue(link) then return end
   local id = tonumber(link:match("item:(%d+)"))
   local x = id and LV.teaches(id)
   if not x then return end
-  local t = tips[id]
-  if not t or GetTime() - t.at > 5 then
-    t = { at = GetTime() }
-    tips[id] = t
-    local made, cost = LV.profit(x.r), MarginItems.cost(id)
-    local S, coins = MarginUI.S, MarginGold.coins
-    if made and made > 0 and cost then
-      t.a = S.goldHi .. "Pays for itself after " .. math.max(1, math.ceil(cost / made)) .. "|r"
-      t.b = S.grey .. "makes |r" .. (S.green or "|cff72d68f") .. "+" .. coins(made) .. "|r" .. S.grey .. " each|r"
-    elseif made then
-      t.a = S.grey .. (made > 0 and "No price for it now|r" or "Doesn't pay at today's prices|r")
-      t.b = S.grey .. (made > 0 and "makes |r+" .. coins(made) or "loses |r" .. coins(-made)) .. S.grey .. " each|r"
+  local t, S = sum(x, id), MarginUI.S
+  -- (silver above 100 gold too, unlike elsewhere: costs, what you get and what's left should add up)
+  local function coins(c) if c >= 10000 then return MarginGold.coins(math.floor(c / 100 + 0.5) * 100) end return MarginGold.coins(c, true) end
+  local function g(s) return S.grey .. s .. "|r" end
+  local more, any = MarginUI.more and MarginUI.more(), false
+  local function row(a, b) tt:AddDoubleLine(a, b) any = true end
+  local each = t.made and (t.made > 0 and g("makes ") .. "|cff72d68f+" .. coins(t.made) .. "|r" or g("loses ") .. coins(-t.made)) .. g(" each") or ""
+  local gets = t.get and coins(t.get) .. (x.r.many > 1 and g(" for " .. x.r.many) or "")
+  if t.cost > 0 then
+    local over = t.missing > 0 and "over " or ""
+    local why = t.missing > 0 and g(t.missing .. (t.missing == 1 and " material has no price" or " materials have no price"))
+      or not t.get and g("no price for what it makes") or nil
+    if priced then
+      row(g("Costs " .. over) .. coins(t.cost) .. g(" to make"), why or g("you get ") .. gets)
+    else
+      row((S.gold or "") .. "Margin|r", g("costs " .. over) .. coins(t.cost) .. g(" to make"))
+      if why then tt:AddLine(why) else row(g("You get ") .. gets, each) end
     end
-    t.c = S.grey .. LV.crew(x.prof, x.r) .. "|r"
   end
-  if t.a then tt:AddDoubleLine(t.a, t.b) end
-  tt:AddLine(t.c)
-  return true
+  if t.made and t.made > 0 and t.price then
+    local after = S.goldHi .. "Pays for itself after " .. math.max(1, math.ceil(t.price / t.made)) .. "|r"
+    if priced then row(after, each) else tt:AddLine(after) end
+  elseif t.made and priced then
+    row(g(t.made > 0 and "No price for it now" or "Doesn't pay at today's prices"), each)
+  end
+  if more then
+    tt:AddLine(" ")
+    for _, m in ipairs(t.mats) do tt:AddDoubleLine("|cffffffff" .. m[2] .. "x " .. (MarginItems.name(m[1])) .. "|r", m[3] and coins(m[3]) or g("no price")) end
+    tt:AddLine(" ")
+    tt:AddLine(g(t.who))
+    any = true
+  end
+  return any or nil
 end

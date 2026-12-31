@@ -77,19 +77,46 @@ def build(recipes, ability, effect, names, vendor):
     return out, counts
 
 
+def teachers(recipes, out, effect, item_effect, item_x):
+    """Which item teaches a craft, for the recipe items the recipes themselves don't name (Hyjal's plans): the item's "learn"
+    effect is a spell, and that spell makes the craft. Left out where a craft can be made in two ways: which one isn't known."""
+    makes = {e["SpellID"]: int(e["EffectItemType"] or 0) for e in effect}
+    learns = {e["ID"]: e["SpellID"] for e in item_effect if e["TriggerType"] == "6"}
+    known, ways = set(), {}
+    for prof in recipes:
+        if prof["name"] not in out:
+            continue
+        for x in prof["recipes"]:
+            known.add(int(x.get("pattern") or 0))
+            if x.get("item_id") and x.get("reagents"):
+                mats = tuple(sorted((g["id"], g["qty"]) for g in x["reagents"]))
+                ways.setdefault(x["item_id"], {})[(int(x.get("qty") or 1), mats)] = prof["name"]
+    found = {}
+    for x in item_x:
+        item, craft = int(x["ItemID"]), makes.get(learns.get(x["ItemEffectID"]), 0)
+        if craft and item not in known and len(ways.get(craft, ())) == 1:
+            found.setdefault(next(iter(ways[craft].values())), set()).add((item, craft))
+    return {prof: "+".join("%d*%d" % pair for pair in sorted(pairs)) for prof, pairs in found.items()}
+
+
 def crates():
     """The Waylaid Crates (data/crates.json), a line each: name:favor:what fills it (one of them)."""
     src = json.loads((ROOT / "data/crates.json").read_text(encoding="utf8"))["crates"]
     return "|".join("%s:%d:%s" % (c["name"], c["favor"], "+".join("%d*%d" % (b[0], b[1]) for b in c["bundles"])) for c in src)
 
 
-def write(out):
+def write(out, taught):
     text = ["-- Written by tools/level_recipes.py: don't edit by hand. Each recipe: item (0: an enchant), how many it makes, the skill",
             "-- to learn it, to turn yellow, to turn gray (0: no way to level, a cooldown or its skill isn't known), what a vendor pays for one, 1 when a trainer teaches it (else the item that",
             "-- does, or 0), materials, an enchant's name.",
             "MarginLevelRecipes = {"]
     for prof in sorted(out):
         text.append('  ["%s"] = "%s",' % (prof, out[prof].replace('"', "'")))
+    text.append("}")
+    text.append("-- More recipe items and the craft each teaches (item*craft), from the game's own tables.")
+    text.append("MarginRecipeItems = {")
+    for prof in sorted(taught):
+        text.append('  ["%s"] = "%s",' % (prof, taught[prof]))
     text.append("}")
     text.append("-- Waylaid Crates, from data/crates.json: name, its Favor, and what fills it (one of them).")
     text.append('MarginCrateList = "%s"' % crates())
@@ -99,11 +126,14 @@ def write(out):
 def main():
     data = json.loads(get("https://margintools.app/recipes.json"))
     items = {int(i["ID"]): int(i["SellPrice"] or 0) for i in table("ItemSparse")}
-    out, counts = build(data["professions"], table("SkillLineAbility"), table("SpellEffect", "&filter[Effect]=24"),
+    effect = table("SpellEffect", "&filter[Effect]=24")
+    out, counts = build(data["professions"], table("SkillLineAbility"), effect,
                         {s["ID"]: s["Name_lang"] for s in table("SpellName")}, items)
-    write(out)
+    more = teachers(data["professions"], out, effect, table("ItemEffect"), table("ItemXItemEffect"))
+    write(out, more)
     for prof, (n, taught, sold) in sorted(counts.items()):
         print("%-15s %4d recipes, %3d from trainers, %3d from a recipe item" % (prof, n, taught, sold))
+    print("%d more recipe items" % sum(t.count("*") for t in more.values()))
     print("%d bytes" % OUT.stat().st_size)
 
 
