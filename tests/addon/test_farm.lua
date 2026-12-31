@@ -412,4 +412,45 @@ do
   check("/margin tracker check", #said == 1 and strip(said[1]):find("Zul'Farrak (209)", 1, true) and not said[1]:find("Suln", 1, true), said[1])
   leave() g.run, g.farm = nil, nil MR.hide()
 end
+
+-- ---------------------------------------------------------------- opened by hand: it stays (12/30/2026, a tester in Zul'Farrak: it didn't
+-- open going in, was gone partway, and nothing showed outside)
+for _, how in ipairs({ "the tracker's switch off", "Quiet mode" }) do
+  local key = how == "Quiet mode" and "quiet" or "runTracker"
+  local OFF = key == "quiet"
+  local function set() g[key] = OFF end
+  local function unset() g[key] = nil end
+  g.run, g.farm, g.runs, g.fresh, GROUP = nil, nil, {}, nil, 0 MR.hide() set()
+  local function is() return W.shown and (MF.view(g.run) or "tracker") or "gone" end
+  enter() check(how .. ": nothing opens by itself", is() == "gone", is())
+  MR.command("") check(how .. ": /margin tracker opens the farm view", is() == "in" and V().shown and V().kind == "in", is())
+  said = {} MR.command("check") check(how .. ": the check says it's there", said[1]:find("farm view: yes", 1, true), said[1])
+  pass(100) GHOST = true leave() pass(30) GHOST = false enter()
+  check(how .. ": still there after dying", is() == "in", is())
+  fireAll("PLAYER_LOGOUT") W.shown = false pass(5) enter()
+  check(how .. ": and after a /reload", is() == "in", is())
+  pass(120) gold(50000) leave() check(how .. ": outside, how it went", is() == "out", is())
+  reset() check(how .. ": the reset stays in it", is() == "out" and #g.runs == 1 and g.runs[1].hand == nil, is())
+  pass(30) enter() check(how .. ": the next run too", is() == "in" and V().note.text == "run 2", is())
+  W.close.scripts.OnClick(W.close) pass(60) leave() check(how .. ": the x ends that, outside", is() == "gone", is())
+  pass(20) enter() check(how .. ": and on the way back in", is() == "gone", is())
+  MR.command("") MR.command("") check(how .. ": /margin tracker again closes it", is() == "gone" and not MF.state().hand and not g.run.hand, is())
+  pass(60) leave() reset() enter() check(how .. ": and then it stays away", is() == "gone", is())
+  MR.command("") pass(70) leave() check(how .. ": back by hand", is() == "out", is())
+  pass(5000) g.run = nil enter() check(how .. ": hours later that's over", is() == "gone", is())
+  leave() g.run, g.farm = nil, nil MR.hide() said = {} MR.command("check")
+  check(how .. ": the check says so outside too", said[1]:find(key == "quiet" and "Quiet mode is on" or "tracker is off", 1, true), said[1])
+  -- turned off while it's up
+  enter() MR.command("") MR.command("off") check(how .. ": /margin tracker off closes it", is() == "gone" and not MF.state().hand, is())
+  pass(60) leave() enter() check(how .. ": for good", is() == "gone", is())
+  leave() g.run, g.farm = nil, nil MR.hide() g.runTracker = nil unset()
+end
+-- in a group: the tracker you opened is still there after a corpse run, gone outside
+g.run, g.farm, g.runTracker, GROUP = nil, nil, false, 5
+enter() check("a group, switched off: nothing opens", not W.shown)
+MR.command("") check("a group: by hand", W.shown and MF.view(g.run) == nil)
+GHOST = true leave() check("a group: not outside", not W.shown) GHOST = false enter() check("a group: back after dying", W.shown)
+leave() g.run, g.farm = nil, nil enter() check("a group: the next run goes by the switch", not W.shown)
+leave() g.run, g.farm, g.runTracker, GROUP = nil, nil, nil, 0 MR.hide()
+MarginUI.setFeature("dungeons", true)
 done()

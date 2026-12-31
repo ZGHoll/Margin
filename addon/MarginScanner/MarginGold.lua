@@ -1404,7 +1404,7 @@ finishRun = function(reason)
   if MarginParty then pcall(MarginParty.finish, r) end   -- (before the notes below go)
   r.zu, r.zuNew, r.zuN, r.zuLast, r.wg, r.wn, r.wasOut, r.bat = nil, nil, nil, nil, nil, nil, nil, nil   -- (working notes)
   r.batMoney, r.batItems, r.who, r.past, r.fought, r.pinned, r.after, r.hit, r.rs, r.rk = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-  r.ra, r.fc = nil, nil
+  r.ra, r.fc, r.hand = nil, nil, nil
   table.insert(db.runs, r)
   if MarginUI and MarginUI.used then MarginUI.used("dungeon") end
   while #db.runs > RUNS_KEPT do table.remove(db.runs, 1) end
@@ -1528,7 +1528,7 @@ function MT.noteBoss(name)
     local new = MarginRun.bossWing({ i = r.i, id = r.id, b = { name } })
     if new and r.past and r.past[new] then return end   -- a boss left behind in a wing that's done
     if cur and new and new ~= cur then
-      local from, zu, pin, cleared, past, fought = r.bat, r.zu, r.pin, r.clear, r.past, r.fought
+      local from, zu, pin, cleared, past, fought, hand = r.bat, r.zu, r.pin, r.clear, r.past, r.fought, r.hand
       local moneyOn, itemsOn = 0, {}
       if from and r.batMoney then
         moneyOn = math.max(0, (r.money or 0) - r.batMoney)
@@ -1547,7 +1547,7 @@ function MT.noteBoss(name)
       -- the new wing's clock runs from the last wing's last boss, not from its own first kill (12/20/2026)
       if from and r.inAt then r.inAt = math.min(r.inAt, math.max(from, r.inAt - 7200)) r.start = r.inAt end
       -- the party's clock: from the last wing's last boss once that wing was cleared, else from the first zone-in
-      r.zu, r.pin, r.past, r.fought, r.pm = zu, pin or r.pin, past, fought, lastSaid
+      r.zu, r.pin, r.past, r.fought, r.pm, r.hand = zu, pin or r.pin, past, fought, lastSaid, hand
       if cleared and db.part and from then goOn(r, db.part, from) end
       r.money = (r.money or 0) + moneyOn
       for id, q in pairs(itemsOn) do r.items[id] = (r.items[id] or 0) + q end
