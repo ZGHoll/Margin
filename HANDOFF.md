@@ -25,7 +25,7 @@ something is done, take it out (git keeps it). The long version, with every fini
   "Margin - Tester feedback" (Drive, Margin Tools > 8 Mockups and tests); its Checks tab has the last message id gone through. Zach's scheduled task "Weekly tester feedback" does it, Mondays 9:39 AM Pacific.
   **Zach doesn't check the sheet by hand** (12/30/2026: "pull updates and suggestions from it without me needing to manually check it"): before planning or releasing addon work, or when he asks what testers said, read it, collect what's
   new since, and bring him what matters. After a release, bring "Fixed in" and "Where it stands" up to date. Needs Message Content Intent on for the bot.
-- **#mockups** (12/30/2026; private like #general-testing, made by duplicating it): mockups go there as they're made, each with a short note: `python3 tools/post_mockups.py <folder>` with the pictures and a posts.json. Only Margin's own.
+- **#mockups** (12/30/2026; private like #general-testing, made by duplicating it; both are in Zach's private "development" category, so a channel made there is private too): mockups go there as they're made, each with a short note: `python3 tools/post_mockups.py <folder>` with the pictures and a posts.json. Only Margin's own.
   One made from a suggestion has `"from": "<link to the suggestion>"` and gets a button to it (the feedback sheet's Message column has the links). A post with a zip still goes to #general-testing. The Monday reading doesn't read #mockups.
 - The bot's replies (Zach's picks, 12/23/2026): /best is a 2x2 picture drawn each hour (`tools/best_pictures.py`, site/best/); /price is a card
   with a table the bot draws itself (`tools/price_table.py` makes cloudflare/price-table.bin; run it after changing the look).
