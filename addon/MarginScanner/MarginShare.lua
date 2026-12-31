@@ -135,6 +135,7 @@ local function known(k)
   elseif k == "doingOff" then
     put(UI.FEATURES, "feat:") put(tileList, "tile:")
     for _, g in pairs(MarginSettings and MarginSettings.DOING or {}) do put(g.rows) end
+    put({ "Dungeon tracker" })   -- (one of them until 12/30/2026: MarginSettings.keepOn turns it back on)
   end
   return ok
 end

@@ -116,9 +116,16 @@ end
 local function fromBrowse()
   local AH = C_AuctionHouse
   if not (AH and AH.GetBrowseResults) then return end
+  -- One item can come in several rows, one for each version of it ("of the Eagle", "of the Bear"): the cheapest of them is
+  -- its lowest. (The last row used to win: the dearest version, as they come cheapest first.)
+  local low = {}
   for _, r in ipairs(AH.GetBrowseResults() or {}) do
-    if r.itemKey and r.minPrice and not r.containsOwnerItem then setLow(r.itemKey.itemID, r.minPrice) end   -- (browse rows with yours in them: wait for that item's own search)
+    local id = r.itemKey and r.itemKey.itemID
+    if id and r.minPrice and not r.containsOwnerItem and (r.minPrice > 0 or not low[id]) then   -- (0: a version with none listed)
+      low[id] = (low[id] or 0) > 0 and math.min(low[id], r.minPrice) or r.minPrice
+    end   -- (browse rows with yours in them: wait for that item's own search)
   end
+  for id, each in pairs(low) do setLow(id, each) end
 end
 
 -- One click "check": search the auction house for a busy item, so its listings can be matched.

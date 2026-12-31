@@ -268,7 +268,9 @@ end
 -- ---------------------------------------------------------------- what you do (the welcome picker, 8 Dec)
 -- Which Settings rows and home tiles belong to each choice. Prices on tooltips and cooldown alerts are always on.
 MS.DOING = {
-  gather = { rows = { "Floating route arrow", "Gold sparkle on nodes", "Dungeon tracker" }, tiles = { "gold", "routes", "runs" },
+  -- (the Dungeon tracker isn't one of these since 12/30/2026: it went off for anyone who picked Craft or Trade without Gather, a
+  -- card that says "Herb and ore routes")
+  gather = { rows = { "Floating route arrow", "Gold sparkle on nodes" }, tiles = { "gold", "routes", "runs" },
     features = { "gather" } },   -- (1.9: the picks in Start here set Features too)
   craft = { rows = { "Profit panel in the profession window", "Ready to craft", "Time to finish" }, tiles = { "cds" },
     features = { "craft" } },   -- (cooldown alerts stay on for everyone: only the tile goes)
@@ -329,6 +331,7 @@ function MS.keepOn()
   local off = d and type(d.doingOff) == "table" and d.doingOff
   if not off then return end
   if off["feat:cds"] then MarginUI.setFeature("cds", true) off["feat:cds"] = nil end   -- (1.9 test builds turned it off)
+  if off["Dungeon tracker"] then d.runTracker = nil off["Dungeon tracker"] = nil end   -- (a pick without Gather did, until 12/30/2026)
   for _, g in pairs(MS.DOING) do
     if g.keep then
       for _, label in ipairs(g.rows) do

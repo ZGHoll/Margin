@@ -106,6 +106,21 @@ function IT.name(id)
   if e then return e.name, e.q end
   return "Item " .. tostring(id), 1
 end
+-- An item by its name, from its mail or an old note: Forever has GetItemInfoInstant only in C_Item, which knows the items you've
+-- seen; the rest from the price file. nil: nobody knows it (gear "of the Bear" by its full name).
+local idBy
+function IT.idOf(name)
+  if type(name) ~= "string" or name == "" then return nil end
+  local get = C_Item and C_Item.GetItemInfoInstant
+  local ok, id = pcall(get or function() end, name)
+  id = ok and tonumber(id) or nil
+  if id then return id end
+  if not idBy then
+    idBy = {}
+    for _, e in ipairs(IT.names()) do idBy[e.name] = idBy[e.name] or e.id end
+  end
+  return idBy[name]
+end
 function IT.colored(id)
   local n, q = IT.name(id)
   return (QUALITY[q or 1] or WHITE) .. n .. "|r"
@@ -729,7 +744,7 @@ function IT.cardPrices(rows, id)
   return rows
 end
 
-function IT.reset() moveCache, histCache, names, nameOf, artCache, tileCache, blockCache = {}, {}, nil, nil, {}, {}, {} end   -- tests
+function IT.reset() idBy = nil moveCache, histCache, names, nameOf, artCache, tileCache, blockCache = {}, {}, nil, nil, {}, {}, {} end   -- tests
 local function ejArt(base)
   if not (EJ_GetNumTiers and EJ_SelectTier and EJ_GetInstanceByIndex) then return nil end
   local want = (EJ_NAMES[base] or base):lower()

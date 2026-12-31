@@ -414,6 +414,17 @@ do
   GetItemInfo = oldInfo2
   C_Map.GetBestMapForUnit, C_Map.GetMapInfo = old, oldInfo
 end
+do   -- (12/29/2026) an item in several versions ("of the Bear"): its lowest price is the cheapest version's, not the last row's
+  local was, rows = AH.GetBrowseResults, nil
+  AH.GetBrowseResults = function() return rows end
+  local function low(...) rows = {} for i, p in ipairs({ ... }) do rows[i] = { itemKey = { itemID = 15210, itemSuffix = i }, minPrice = math.abs(p), totalQuantity = 1, containsOwnerItem = p < 0 } end
+    fireAll("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") return MarginHouse.lowest[15210] end
+  check("several versions: the cheapest that isn't yours is the lowest", low(9000, -4000, 88000) == 9000, MarginHouse.lowest[15210])
+  check("...in any order, and one with none listed doesn't count", low(88000, 0, 9000) == 9000 and low(0, 7000) == 7000, MarginHouse.lowest[15210])
+  check("...none of them listed: no price", low(0, 0) == nil, MarginHouse.lowest[15210])
+  check("one version, as before", low(5000) == 5000)
+  AH.GetBrowseResults = was
+end
 -- 12/23/2026, timed in game: items whose cheapest listing is your own need a look of their own; looked up as each came up,
 -- it cost about a second and a lost click each. Now they're looked up before you start, never while you're about to click.
 do

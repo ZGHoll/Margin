@@ -11,6 +11,9 @@ Changed
 - Sell asks the same price as the lowest listing instead of a silver less. The auction house sells the newest of equal prices first, so going lower only cost you gold.
 
 Fixed
+- The dungeon tracker no longer turns itself off when you pick Craft or Trade without Gather. If that happened to you, it's back on.
+- Sold lately shows your sales again, older ones too.
+- Searching for gear like "of the Bear" takes the cheapest one's price as the lowest, not the most expensive one's.
 - No more hitch on the first item you point at after logging in.
 - An error on the game's own Sell tab right after posting something.
 - A craft request where the buyer brings everything now shows its crafts on the Shopping list.
