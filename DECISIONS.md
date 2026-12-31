@@ -27,7 +27,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   has the reset and the walk back in (five minutes of it at most) and never more than five runs an hour, the game's own limit on fresh copies (if someone gets more, the limit isn't mentioned again). Outside it stays: how the run
   went, Reset the dungeon (one click, never by itself), the wait for the next copy, and the session's card 15 minutes after the last run, never in a fight. In Your runs a session is one line. The Solo farms page has only what players
   really made, from 3 runs by 2 players on, each player once, a lucky drop held back, by class too; before that it says there are no runs yet, never an estimate. Group clears and farm runs never mix. **A group that's somewhere else is alone too** (12/30/2026): after a minute with nobody from it inside, the farm view opens; it goes when
-  someone comes in. Where the game doesn't say where they are, it stays a group's run.
+  someone comes in. Where the game doesn't say where they are, it stays a group's run. **One you open yourself stays** (12/30/2026, a tester in Quiet mode): `/margin tracker` or Small window keeps it up for the whole session, also in Quiet
+  mode or with the tracker off: after dying, a /reload and outside, until the x. It still never opens by itself there.
 - **Thirteen ideas from other addons and sites, made ours** (12/29/2026, Zach: "turn this into the absolute best choice", then "Build them in the order you think is best, down the line."; mockups with every button explained first; after 2.0.9).
   What each must keep doing: **Your bags** gives everything you carry one answer (Sell, Disenchant, Vendor, Keep). A vendor click sells whole stacks, so nothing goes there that's soulbound, blue or better, used up or worn as a tool, stocked
   by vendors, priced only roughly, or in a stack your list needs part of; 12 stacks a click, so it can all be bought back. **Back up again**: Cancel, "Take them" at the mailbox (only what came back), and it's first on Sell. **Next up** on Home:
@@ -178,7 +179,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Ask once, never nag** (12/08/2026). The welcome picker ("what do you do for gold") shows once to everyone; it only
   undoes what it turned off itself, and picking nothing changes nothing.
 - **The auction house is on for everyone** (12/19/2026): "What you do" never turns its windows off, whatever is picked
-  (Trade only picks its home tiles). Off only by hand in Settings.
+  (Trade only picks its home tiles). Off only by hand in Settings. The Dungeon tracker neither (12/30/2026): it went off without Gather, whose card says "Herb and ore routes". What a pick turned off comes back once, at login.
 - **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
 - **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
 - **The ledger never leaves your PC unless you turn that on** (12/04/2026; the switch 12/29/2026). Gold changes per character are kept 30 days. Only "Add my auction house gold to it" in the Windows app, off until you turn it on, sends a part of
