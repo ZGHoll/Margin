@@ -83,7 +83,10 @@ zfb = ["Antu'sul", "Theka the Martyr", "Witch Doctor Zum'rah", "Hydromancer Velr
 farm = [{"i": "Zul'Farrak", "id": 209, "start": 100 + k, "secs": 640, "clear": 600 + k, "size": 1, "items": {}, "b": zfb} for k in range(20)]
 grp = lambda who, st, clear: {"who": who, "key": who, "runs": [{"i": "Zul'Farrak", "id": 209, "start": st, "secs": clear, "clear": clear, "size": 5, "items": {}, "b": zfb}]}
 Z = u.build_verified([{"who": "solo", "key": "solo", "runs": farm}, grp("g1", 1, 2100), grp("g2", 2, 2760)], "now")["dungeons"]["Zul'Farrak"]
-check("a solo farmer's many runs count as one player", Z["mins"] == 35.0 and u.REAL_DUNGEON_MINUTES.get("Zul'Farrak") == 35, Z)
+check("two groups and a solo farmer aren't enough for a group's time", "Zul'Farrak" not in u.REAL_DUNGEON_MINUTES and "real" not in Z and "Zul'Farrak" not in u.GROUP_RUNS, Z)
+Z2 = u.build_verified([{"who": "solo", "key": "solo", "runs": farm}, grp("g1", 1, 2100), grp("g2", 2, 2760), grp("g3", 3, 2400)], "now")["dungeons"]["Zul'Farrak"]
+check("three groups are, and the solo runs don't count in it", Z2["mins"] == 40.0 and Z2.get("real") is True and u.REAL_DUNGEON_MINUTES.get("Zul'Farrak") == 40
+      and sorted(u.GROUP_RUNS["Zul'Farrak"]) == ["g1", "g2", "g3"], Z2)
 check("every clear is still counted", Z["clears"] == 22 and Z["players"] == 3, Z)
 # 12/26/2026: a rush to the last boss skips what the dungeon's gold comes from, and one run sent from three addresses is one
 u.REAL_DUNGEON_MINUTES.clear()

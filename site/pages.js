@@ -33,7 +33,7 @@
     const it = (dj.items || {})[String(x[0])] || [nameOf(x[0]), 1];
     return { id: x[0], n: it[0], rq: it[1], q: x[1] >= 10 ? Math.round(x[1]) : x[1] >= 1 ? x[1].toFixed(1) : (x[1] * 100 < 1 ? "under 1" : Math.round(x[1] * 100)) + "% chance", w: M(x[2]) };
   });
-  const timed = r => r.real ? `Timed from ${plural(r.real.clears || r.real.runs || 3, "full clear")} by players.` : "The time is an estimate until players record three full clears.";
+  const timed = r => r.real ? `The time and gold come from ${plural(r.real.group || 3, "full clear")} by players.` : "The time and gold are estimates until players record three full clears.";
 
   // ------------------------------------------------------------------ farm routes: the loop as a picture, and the map
   const loopIcon = (() => {   // a route's own shape, as its icon
