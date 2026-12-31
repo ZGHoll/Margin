@@ -97,13 +97,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   **Set price missed clicks** (Zach, 12/30/2026, in game): the line under Post is a button too and lay in the same layer, so either one could take the click; and a click while a post was on its way did nothing. Now it lies over the line, is a few pixels
   easier to hit, a click during a post opens the boxes for the next item, and an error message leaves the line after 8 seconds (it kept Set price away until the next item). Zach has it in game (12/30/2026, 12:15 PM): "Set price works now." A post at an own price isn't confirmed yet (none was kept in that save). An overlap check over 25+
   pages and windows found no other place like it.
-- **2.0.9 is prepared on `release-2.0.9`** (12/29, folder `C:\Users\zachd\Margin-209`): `main` plus the three fixes that were only on `scan` (price lists in small pieces, tooltips laid out once, the two pictures), version, notes and what's new.
-  A second reader went through everything since 2.0.8 (12/29) and found five things, all fixed there with tests: a changed or taken back request stayed on the shopping list (now `l.asks`, `MS.dropAsk`, `forget` in
-  MarginRequests.lua), a request opened low in the list vanished, "See it all" from a closed window didn't open it (`HB.owed`), bags read before login could tick a craft off, Shift dropped the Disenchant list's own lines (`redrawTip`).
-  Merged into `certified` and in Zach's game too. Not tried: a request between two real players.
-  Zach did `/margin crafts test`: "Craft alerts worked." Merge it into `main` and upload only on Zach's "release it". Out by Sat 1/2 if possible: Sunday's video says to match the lowest price, and 2.0.8 still goes 1 silver under.
-- **Next: addon 2.0.9, on `release-2.0.9`, not released.** In it: the new craft requests, auction house times to copy, item tooltips in one line, today's price first, the rest with Shift (12/28), Everloot's newest spots and the weekly audit's addon fixes (12/27).
-  Test version 3 is with the testers (#general-testing) and the same files are in Zach's game folder. Needs their results, then Zach's "release it".
+- **Addon 2.0.9 is out** (12/30/2026, late evening, Zach: "Release it"; CurseForge file 10760254 and Wago, `addon-live` = 585290c): craft requests with every item and "Some of each", one-line tooltips, Sell matches the lowest price, and the
+  last three fixes (Dungeon tracker without Gather, Sold lately, gear in several versions). Still never tried: a craft request between two real players, and one of them on 2.0.8.
+- **Everything built after it is 2.1** (Zach's idea, 12/30/2026: "do a small bugfix release and then drop everything into 2.1"): the scan, Set price, raid bag, time picks, Today's AH Ledger, rares, solo farms, the thirteen ideas, the three new pages, skinning (the
+  website's too), how many to craft, recipe costs. It's all on `next-three`; Zach's game has it without the three new pages and skinning. Needs: his in-game tests, release notes and what's new (not written), a game restart for players (new files), app 0.2.5 with it.
 - **Addon 2.0.8** is out (12/26, 4:30 PM, Europe; CurseForge file 10638168 and Wago, `addon-live` = c936cc6). 2.0.7 at noon, 2.0.6 the same morning. 12/25: 2.0.4 (everything that was waiting on `main`) and 2.0.5.
 - Store page text can't be changed by either store's API: it's pasted by hand or in Chrome, signed in (texts: `7 Store pages`).
   hello@margintools.app forwards to the project's own Gmail, which can also send as it. Creator list and messages: `Creator outreach.md` beside the scripts doc. Six sent 12/22; two more are written and wait for 12/23 (addresses from their YouTube pages, Zach does the CAPTCHA).
@@ -343,7 +340,7 @@ in the thread). The new notice is up in all three places since 12/30 (`notice`),
 12/30 and is on the list: a recipe's tooltip should say what its materials cost, with a switch of its own. Mocked up the same day, three ways (8 Mockups and tests/Recipe costs 12-30). **Built** (Zach: "Same length") on hub-ideas, certified and next-three, in the game folder, not tried in game:
 costs and what you get in one line, every material and who knows it under Shift, "Costs on recipes" in Settings (goes with "Prices on items" until it's set by hand). Hyjal's plans and 1,189 more recipe items now come from the game's own tables (`MarginRecipeItems`, tools/level_recipes.py).
 **A tester's farm view didn't show in Zul'Farrak** (12/30/2026, test4 and test5): it was Quiet mode (Zach confirmed). One you open yourself now stays for the session, also there (`f.hand`, `r.hand`, `MF.byHand`). Found on the way: picking
-Craft or Trade without Gather turned the Dungeon tracker off, since 12/08 (fixed, and put back once at login by `MS.keepOn`; **2.0.8 and `release-2.0.9` still have it**). Also fixed: a group that's outside (`MF.here`, `gold.run.alone`).
+Craft or Trade without Gather turned the Dungeon tracker off, since 12/08 (fixed in 2.0.9, and put back once at login by `MS.keepOn`). Also fixed: a group that's outside (`MF.here`, `gold.run.alone`).
 In the game folder and test6 (sent by the bot 12/31 04:31 UTC). `/margin tracker check`, inside, says in one line why the farm view is or isn't there (no names): ask for that line first.
 **Not tried in game:** what the game says about where group members are (`UnitPosition`, `C_Map.GetBestMapForUnit`). The cooldown alert also got five pixels more under its last line (Zach, 12/30/2026).
 Two fresh reviewers went over it: twelve bugs (the worst: the window could stay open in a battleground and come back at login), all fixed, each with a test. Copies are counted by how you went in (`db.fresh`), because the game hides which
@@ -357,7 +354,7 @@ material is for the crafts, the rest (raid page, pasted, yours) stays. In his ga
 **Three more are built** (Zach, 12/29/2026: "Build all three"), on their own branch `next-three` (worktree `Margin-next`), **not** in the game folder on purpose: Zach is testing the thirteen first. After that: merge `next-three` into
 `hub-ideas`, that into `certified`, copy, full game restart (new file MarginTrades.lua). What they must keep doing: DECISIONS.md, "Your auctions' own times". Records: `gold.posts`, `gold.sellLog`, `gold.madeLog`, `gold.mailSeen`, 30 days. A mail has no
 auction number, so a sale finds its auction by item, price and time (the mail's age says when it sold). **Not tried in game:** all of it; the tests can't tell whether the mail's days left are exact and whether a craft's cast has the
-recipe's number. Found on the way and fixed there: the game has no `GetItemInfoInstant` of its own any more, so **every sale was saved by its name** (Zach's 273 too): "Sold lately" was always empty (2.0.x, 2.0.9 as well) and Your ledger on
+recipe's number. Found on the way and fixed there: the game has no `GetItemInfoInstant` of its own any more, so **every sale was saved by its name** (Zach's 273 too): "Sold lately" was always empty (fixed in 2.0.9) and Your ledger on
 the site never got what sold. The server looks names up, so prices weren't affected.
 A fresh reviewer found ten bugs, all fixed, each with a test (`tests/addon/test_trades.lua`; the worst: with two stacks up, canceling one forgot the other). Pictures of the finished pages: 8 Mockups and tests/Addon ideas 12-29/Next three.
 **Skinning in Gathering is built** (Zach, 12/29/2026: "Build it", with skins sent in uploads), on `next-three` with the three above; not in the game folder yet, for the same reason. Rules: DECISIONS.md, "Skinning is a third pick". New addon
@@ -407,12 +404,12 @@ Fixed on the way (hub-ideas a33e5e0): with several versions of an item listed, i
   phone (`1 Ready to post`, "- story").
   Europe was replaced on all three 12/26: "The addon still has US prices for now" is cut out and its last scene says the addon has Europe too (YouTube XW7L-1hMUXE; the first upload,
   Ns73LdiwWQo, is private, not deleted). Meta's "Move to Drafts" left the old reel in the list as "Failed to publish", so it was deleted.
-- **Craft requests, a tester's list (12/27): BUILT on main, not released** (Zach: "Build with option 1"; the next addon version, 2.0.9). In: every item in the alert and in an opened
+- **Craft requests, a tester's list (12/27): out in 2.0.9** (Zach: "Build with option 1"). In: every item in the alert and in an opened
   request; "Some of each" with a tick per material; materials under each craft on the Shopping list, only what the buyer doesn't bring to buy; "for 2 crafts" under each row in Buy. The two
   bugs (buyer brings everything = no crafts on the page; To craft cut at 4 rows without saying so) are fixed too. In Zach's test folder: `/reload`.
   Raid items' recipes come with the hourly price file (`raid.recipes`, `raid_recipes` in update_data.py): until a price file with them is in the game, there's no "Some of each".
   To see it alone: `/margin crafts test` puts up a pretend request (alert, page, Add to my crafts, Shopping list, Buy); nothing of it is sent. Still open: between two real players, and
-  with one of them on 2.0.8 (should read "pays for yours"). Needs "release it".
+  with one of them on 2.0.8 (should read "pays for yours").
   Test zip and what to try: "8 Mockups and tests/Craft requests test" (PC and Drive), MarginTools-2.0.9-test3.zip, made 12/27 from main with that hour's prices.
 - **Auction house times from testers** (12/27, on main, not released): `/margin ah timer`, buy, post or cancel, then `/margin ah timer` again: a window opens with the times, selected to copy
   (`/margin ah timer copy` shows it any time). They paste it in #general-testing. Never ask a tester for their saved file: names, mail and gold are in it.
