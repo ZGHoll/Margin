@@ -55,6 +55,10 @@ something is done, take it out (git keeps it). The long version, with every fini
   5. One Reddit post at launch, as the maker, with a picture, asking "How would you cheat this?"; also Blizzard's WoW: Forever forum.
   - Video and Reddit wait until about 10 people have earned the badge, and until requests can reach strangers.
   - Never in the addon: Blizzard's addon policy bans ads and advertising goods or services, so no trade chat messages from Margin and no pushing the badge.
+  - r/wowaddons (rules sent by Zach, 12/31/2026): a post needs an "AI Disclaimer:" that says what AI was used for, the right flair, real screenshots, and a description in Zach's own words (AI for grammar
+    only, never a finished text from here). Downloads from CurseForge, Wago, WoWInterface or GitHub; no link shorteners; no donation link without asking the moderators. One release post and two
+    big updates a week. They check the code for needless globals and outdated functions: 2.0.9 sets 49 globals (about 40 are one table per file) and still asks `IsPlayerSpell` / `IsSpellKnown` first
+    (new: `C_SpellBook.IsSpellKnown`) in `MarginCooldowns.lua` and `MarginDEQueue.lua`.
   - r/wow: your own work at most once every 7 days. The rules of a WoW: Forever subreddit weren't found: read its sidebar first.
 
 ## Where things are
