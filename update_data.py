@@ -237,7 +237,7 @@ def read_recipe(recipe_id, fallback_name, tier, token, region, namespace):
     reagents = []
     for r in (data.get("reagents") or [])[:MAX_REAGENTS]:
         item = r.get("reagent") or {}
-        if item.get("id"):
+        if item.get("id") and r.get("quantity") != 0:   # (0: a material it doesn't need any more, still in the list)
             reagents.append({"id": item["id"], "name": text_of(item.get("name")), "qty": r.get("quantity") or 1})
     if not reagents:
         return None

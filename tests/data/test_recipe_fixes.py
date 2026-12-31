@@ -49,6 +49,11 @@ check("a recipe for an item the game doesn't have is left out", quiet(u.drop_mis
 one = copy.deepcopy(left)
 check("unless somebody is selling one", quiet(u.drop_missing_recipes, one, {217000}, F) == 0 and len(one[0]["recipes"]) == 2)
 
+# where it came from: a material listed with an amount of 0 was read as 1
+u.api_get = lambda *a: {"name": "Gown", "crafted_item": {"id": 20, "name": "Gown"}, "reagents": [
+    {"reagent": {"id": 10, "name": "Cloth"}, "quantity": 2}, {"reagent": {"id": 11, "name": "Essence"}, "quantity": 0}, {"reagent": {"id": 12, "name": "Thread"}}]}
+check("an amount of 0 isn't a material", [(g["id"], g["qty"]) for g in u.read_recipe(1, "", "", "t", "us", "n")["reagents"]] == [(10, 2), (12, 1)])
+
 # the check itself, on a tiny copy of the game's tables
 sla = lambda i, spell, line="197": {"ID": str(i), "Spell": str(spell), "SkillLine": line}
 def need(spell, *mats):
