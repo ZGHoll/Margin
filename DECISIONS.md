@@ -81,8 +81,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
   fight: all windows are signed off as one starts, or they'd keep the D-pad. It does nothing with a mouse and keyboard. Read from the game's code, not tried.
 - **What testers post is collected on Monday mornings** (12/30/2026, Zach: "read and create a list of issues", "Do it once a week. Every Monday morning."; changes "it never reads messages" below for this one thing):
-  only the Testers role, only #general-testing, only by `tools/tester_notes.py`; the commands still never see a message. The list is a private sheet in Zach's Drive, never in this public repository, and nothing goes through GitHub unlocked:
-  no names or words in a log. Claude sorts it; Zach's own Status and notes in it are left alone. The testers were told in the channel (`NOTICE` there): what happens has to stay what that says.
+  what the Testers role posts in #general-testing, and from 01/04/2027 every post in #ideas and #bug-reports ("I think it's reasonable to have the bot able to read the ideas and bug reports threads"), only by `tools/tester_notes.py`; the commands still never see a message. The list is a private sheet in Zach's Drive, never in this public repository, and nothing goes through GitHub unlocked:
+  no names or words in a log. Claude sorts it; Zach's own Status and notes in it are left alone. People were told in all three places (`NOTICE` there): what happens has to stay what that says. When the bot answers a post, it tags who
+  started it and nobody else.
 - **The bot also has /movers and /dungeon, and posts the week's records** (12/23/2026, Zach: "Have the bot populate the biggest movers as well", "Dungeon as
   well. Weekly leaderboard post on Monday nights would be great too", then "Turn them on"): pictures drawn each hour (`tools/bot_lists.py`), in /best's look. The
   records go in #dungeon-runs on Mondays at 8 PM Pacific, the night before the boards start over; only names people chose to show. No post in a week without runs.

@@ -109,6 +109,28 @@ try:
     check("nowhere but in the forums", False)
 except SystemExit:
     check("nowhere but in the forums", len(sent) == 1)
+# the notice: all three places, once per wording, the old one gone only after the new one is there
+sent.clear()
+old = msg(50, "me", "", components=[{"type": 17, "components": [{"type": 10, "content": "## How your feedback gets collected\nOld words. No other channels."}]}])
+answers["/channels/55/messages?limit=100"] = page + [msg(51, "t1", "## How your feedback gets collected, says a tester"), old]
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.notice()
+check("posted in the channel, then the old one goes, then both forums", [x[0] if x[0] == "DELETE" else x[0] for x in sent] ==
+      ["/channels/55/messages", "DELETE", "/channels/70/threads", "/channels/80/threads"] and sent[1] == ("DELETE", "/channels/55/messages/50"), [x[0] for x in sent])
+check("a forum's post has the title and the words, and pings nobody", sent[2][1]["name"] == tn.TITLE and sent[2][1]["message"]["components"][0]["components"][0]["content"] == tn.NOTICE
+      and sent[2][1]["message"]["allowed_mentions"] == {"parse": []})
+box = lambda t: [{"type": 17, "components": [{"type": 10, "content": t}]}]
+answers["/channels/55/messages?limit=100"] = [msg(400, "me", "", components=box(tn.NOTICE))] + page
+answers[f"{G}/threads/active"]["threads"] += [{"id": "401", "parent_id": "70", "name": tn.TITLE, "owner_id": "me"}, {"id": "402", "parent_id": "80", "name": tn.TITLE, "owner_id": "me", "flags": 2}]
+answers["/channels/401/messages?limit=100"] = [msg(401, "me", "", components=box(tn.NOTICE))]
+answers["/channels/402/messages?limit=100"] = [msg(402, "me", "", components=box("## How your feedback gets collected\nolder"))]
+sent.clear()
+with contextlib.redirect_stdout(io.StringIO()):
+    tn.notice()
+    idea, _ = tn.gather("idea")
+check("again: only the forum's older wording is changed", [(x[0], x[1]) for x in sent] == [("PATCH", "/channels/402/messages/402")], sent)
+check("the notice isn't an idea", idea[0]["post"] == "300", idea[:1])
+check("it says what's collected, and where", all(w in tn.NOTICE for w in ("#general-testing", "#ideas", "#bug-reports", "no DMs", "before Monday")))
 tn.bot.discord = discord
 answers["/applications/@me"]["flags"] = 0
 try:
