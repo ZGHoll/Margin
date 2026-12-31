@@ -1,0 +1,55 @@
+name: Testers' notes
+
+# Collects what the Testers wrote in Discord's #general-testing and #mockups. Started by tools/tester_notes.py, which sends the lock
+# (a public key made for that one run): this repository's logs and files are public, so the notes only leave this job locked.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "A made-up name for this run"
+        default: "by hand"
+      lock:
+        description: "The one-time public key, base64"
+        default: ""
+      what:
+        description: "testing, idea (the newest post in the ideas forum) or everywhere"
+        default: "testing"
+      thanks:
+        description: "Only answer in this post of the ideas or bug reports forum (its id, once per post)"
+        default: ""
+      notice:
+        description: "Only post in the channel how this works (once per wording)"
+        type: boolean
+        default: false
+
+run-name: Testers' notes ${{ inputs.run }}
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell the testers how it works
+        if: inputs.notice
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+        run: python3 tools/tester_notes.py notice
+      - name: Collect and lock them
+        if: ${{ !inputs.notice }}
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          LOCK: ${{ inputs.lock }}
+          WHAT: ${{ inputs.what }}
+          THANKS_IN: ${{ inputs.thanks }}
+        run: python3 tools/tester_notes.py github
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.notice && inputs.thanks == '' }}
+        with:
+          name: notes
+          path: locked/
+          if-no-files-found: error
+          retention-days: 1

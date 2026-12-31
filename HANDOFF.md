@@ -21,7 +21,12 @@ something is done, take it out (git keeps it). The long version, with every fini
   Each call must stay under about 10 ms of work (Cloudflare's free plan), so bot.js searches names.json as text.
   Banner: `tools/bot_banner.py`. The Margin role may post in #welcome and #updates and sits above Users.
 - #general-testing (#bot-testing until 12/27/2026; private: Zach, Testers, the bot): for trying the commands and new looks. Trial designs from 12/23/2026 are still posted there.
-- Mockups go there as they're made, each with a short note (Zach, 12/27/2026): `python3 tools/post_mockups.py <folder>` with the pictures and a posts.json. Only Margin's own.
+- **Testers' notes, every Monday morning** (12/30/2026): `python3 tools/tester_notes.py <folder> <last message id>` collects what Testers wrote there ("Testers' notes" workflow, locked with a key made for each run). They go in the Google Sheet
+  "Margin - Tester feedback" (Drive, Margin Tools > 8 Mockups and tests); its Checks tab has the last message id gone through. Zach's scheduled task "Weekly tester feedback" does it, Mondays 9:39 AM Pacific.
+  **Zach doesn't check the sheet by hand** (12/30/2026: "pull updates and suggestions from it without me needing to manually check it"): before planning or releasing addon work, or when he asks what testers said, read it, collect what's
+  new since, and bring him what matters. After a release, bring "Fixed in" and "Where it stands" up to date. Needs Message Content Intent on for the bot.
+- **#mockups** (12/30/2026; private like #general-testing, made by duplicating it; both are in Zach's private "development" category, so a channel made there is private too): mockups go there as they're made, each with a short note: `python3 tools/post_mockups.py <folder>` with the pictures and a posts.json. Only Margin's own.
+  One made from a suggestion has `"from": "<link to the suggestion>"` and gets a button to it (the feedback sheet's Message column has the links). A post with a zip still goes to #general-testing. The Monday reading reads #mockups too (12/30/2026, Zach: "Yes, include it"), Testers only.
 - The bot's replies (Zach's picks, 12/23/2026): /best is a 2x2 picture drawn each hour (`tools/best_pictures.py`, site/best/); /price is a card
   with a table the bot draws itself (`tools/price_table.py` makes cloudflare/price-table.bin; run it after changing the look).
   Icons in `design/bot-emoji`: coins, sections, Horde and Alliance (Blizzard's crests from the game files), Blackwater (drawn by us).
@@ -32,7 +37,8 @@ something is done, take it out (git keeps it). The long version, with every fini
 - A file that hangs: bot.js asks again after 0.5 and 1.2 s; past 2 s it says "thinking" and fills in the answer (tried live with `{"WAIT_MS": 1}`).
 - "Brag" section, open to everyone: #big-flips, #mail-hauls, #big-drops, #dungeon-runs (Zach, 12/23/2026).
 - The Discord link (12/23/2026): on the site; in the app and the addon (`MarginReport.lua`, Settings > Report a bug, `/margin bug`) out with 2.0.3 and app 0.1.8.
-- Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it.
+- Animated server icon: `5 Logos and banners/margin-discord-icon-animated.gif`. Needs Boost Level 1 (2 boosts) before Discord takes it. Still on navy: since 12/29/2026 the icon is the transparent logo
+  (`margin-logo-transparent-round.png`; the old one is `margin-discord-icon.png`), so it needs redoing first.
 - Artwork: `5 Logos and banners`.
 
 ## Margin Certified (12/27/2026)
@@ -75,8 +81,22 @@ something is done, take it out (git keeps it). The long version, with every fini
   while WoW is open (`gentle.py` in the video tools); run test suites through it too while Zach plays.
   Also on `scan` (12/28): Stratholme and Scarlet Monastery show their pictures; the game files call them "Strathome" (Blizzard's spelling) and "Monastery".
   **Waiting on Zach:** `/reload`, open the auction house, let it scan, then `/margin lag` while hovering the green gear, `/reload`. Then: two players in one guild for sharing, a mockup of a small "Prices 2h ago, Reload" link, merge `scan` into `main`.
+- **Flickering prices during a scan: fixed 12/29** (Zach: "we're still seeing some price flashing during scans") on `hub-ideas` (f302fdc), in `certified` and Zach's game (needs a `/reload`); for after 2.0.9, with the scan. The auction
+  house stays busy about half a second after each page is in, and Sell and Buy showed that every time. Replayed with its real timing (`tests/addon/test_scanflash.lua`): Post changed its words 27 times during one scan, now none.
+  `MH.looksFree` greys a button only after your own click (`MH.clicked`); everything Margin asks by itself says so first with `MH.quiet()`: any new lookup must too.
+  **Second pass the same day (e193c71, in Zach's game after a `/reload`):** with Sell open, its whole window was drawn ten times a second and two or three times more for every page. Now on a change or once a second (`SQ.check`; `MH.rev` goes up when a
+  lowest price changed): measured with Zach's own prices and 3,230 items, Margin's work during a scan is less than a quarter of what it was, the worst frame 5.7 instead of 8.0 (counted steps, about ms). A list with unpriced items goes before the
+  next page (`needsPrice` on Buy and Sell): a five-item shopping list has its prices after 4.4 s, it was 15.5. `scanLog` now says how many frames were over 50 ms and how the ten seconds after the scan compare. **Not tried in game yet.**
+  Noticed, left alone: for gear that comes in several versions under one item number, `MarginHouse`'s browse reader keeps the last (dearest) version's price as the lowest.
+- **The new pages gone over once more** (12/29, Zach: "double check the new raid window additions, the backgrounds, etc."): f1ae919 on `hub-ideas`, 616c5a2 on `certified`, in Zach's game (needs a `/reload`); for after 2.0.9. The Route card on Plan
+  used only the zone map's blank paper, two tiles from its middle; now it shows the part the route runs through, with what you've explored (`zoneArt` with a route and a zoom, also on Next up). Dungeon pictures keep their own shape
+  (`IT.artCrop`: the card on Plan squeezed them by a fifth) and never reach the logo or the frame. Forever's own dungeons (Blackmaw Hold, The Shaper's Terrace and five more) have theirs, by file number from the game's tables. Raid with nothing
+  ticked said "Ready, you have everything". Checked and fine: the bag for all 28 specs and for lists of up to 48 items, both themes; all 19 old loading screens, all 80 routes. **Not seen in game yet.** On Plan it's "SM: Cathedral" now (Zach): the full name didn't fit the card or Dungeon runs; everywhere else it stays in full.
 - **Set your own price on Sell: built 12/29** ("In the line") on `hub-ideas` (bf13af9), merged into `certified` and in Zach's game (needs a `/reload`); for after 2.0.9. `MarginAuction.ownPrice`/`setOwnPrice` (gold.ownPrice[market][item]),
   the boxes in MarginSellQueue.lua (`ownLine`, `drawOwn`), tests in `test_ownprice.lua`. **Not tried in game:** typing in the boxes, Tab, Esc, and a post at an own price. Things Margin has no price for aren't on the Sell list, so they can't be priced there yet. The Sell window is 270 wide, not 330 as in the mockup.
+  **Set price missed clicks** (Zach, 12/30/2026, in game): the line under Post is a button too and lay in the same layer, so either one could take the click; and a click while a post was on its way did nothing. Now it lies over the line, is a few pixels
+  easier to hit, a click during a post opens the boxes for the next item, and an error message leaves the line after 8 seconds (it kept Set price away until the next item). Zach has it in game (12/30/2026, 12:15 PM): "Set price works now." A post at an own price isn't confirmed yet (none was kept in that save). An overlap check over 25+
+  pages and windows found no other place like it.
 - **2.0.9 is prepared on `release-2.0.9`** (12/29, folder `C:\Users\zachd\Margin-209`): `main` plus the three fixes that were only on `scan` (price lists in small pieces, tooltips laid out once, the two pictures), version, notes and what's new.
   A second reader went through everything since 2.0.8 (12/29) and found five things, all fixed there with tests: a changed or taken back request stayed on the shopping list (now `l.asks`, `MS.dropAsk`, `forget` in
   MarginRequests.lua), a request opened low in the list vanished, "See it all" from a closed window didn't open it (`HB.owed`), bags read before login could tick a craft off, Shift dropped the Disenchant list's own lines (`redrawTip`).
@@ -170,7 +190,15 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - The first demo and the tour video: `8 Mockups and tests/Website without the AI look` (PC and Drive). No Discord posts for this one (Zach).
 
 ## Waiting on Zach
-
+- **Remake the ZF farm video** once the farm tracker works in game (Zach, 12/29/2026), showing the real farm view. The current one is scheduled for 1/14; the tracker has to be released before the new one posts, else the video moves.
+- **A rare in a dungeon** (Stonespine didn't say "here" on 12/29/2026; fixed the same evening): does it now, and is it checked off when it dies?
+- **A dungeon farmed alone, twice** (in the game folder; **restart the game first**): go in alone, kill a few bosses, walk out, click Reset the dungeon, go back in. Does the small window stay up outside, does Reset work, does run 2 say
+  "usually ..." and count the walk back in? Then `/reload` and tell Claude.
+- **The thirteen ideas, one trip** (in the game folder since 12/29/2026, 4:20 PM; **restart the game first**, a /reload leaves the new files out): at the auction house cancel one auction, take it back at the mailbox with "Take them", post it from
+  the top of Sell; Your bags, then a vendor's Sell line (check nothing on it is something you want); Level up; Watching: type a name, set a price, shift+click an item from the bags; point at a recipe; the market map; a goal; after a dungeon
+  the cleared card and Your runs. Then `/reload`, and read `errors` in the save.
+- **Rare bosses in the dungeon tracker**: built on `hub-ideas` (12/29/2026) and in Zach's game, not seen in game yet: the dragon icon, "here" from a nameplate, and the check after a kill or loot. The list is `RARES` in `MarginRun.lua`, from an open creature database (`tests/addon/test_rares.lua`). Not answered yet: whether
+  Loregrain, Stilgiss and Lord Roccor in Blackrock Depths are always there in Forever too. Forever's own dungeons: rares unknown.
 - **Cooldowns on other WoW accounts: waits for a tester with two accounts.** It's for players with a second sub; Zach has one account (12/26: "My account isn't a second one. It's
   other users."), so it can't be tried on Zach's PC. The screenshot of 12/25 with two clients was a tester's, on 2.0.5, and showed nothing from the other account.
   - Next: that tester on 2.0.7 and app 0.2.2 (the steps were given to Zach 12/26). If it's still empty: the line `/margin cd check` gives. "Only one WoW account" there would mean
@@ -286,7 +314,77 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - WoWInterface, once it's clear it lists WoW: Forever.
 - Site: data.json prices split by market; phone tap targets and the cut-off gold per hour column of Dungeons and Farm routes (mockups
   first); one-folder pick; QR from addon to phone.
-- Not checked: a Features part switched back on without a reload (cooldowns, craft timer); Opera's auto sync in a real Opera.
+- Not checked: Opera's auto sync in a real Opera. (A Features part switched back on: it asks for a reload, checked 12/29/2026.)
+
+### Addon review, 12/29/2026 (Zach: "See what can be refined, adjusted, improved, or added"): all built, in the game folder
+**1 to 3 are built** (Zach, 12/29/2026: "Two lists and Yours on top. Those look best."), on `hub-ideas` and in the game folder, not on main: they go out after 2.0.9 with the scan. The price file on
+main already has each gear version's price (`versions`, `addon_versions` in update_data.py; older addons skip it). The addon's part is `MarginVersions` at the top of MarginHouse.lua, on purpose not a file of
+its own (a new file needs a full game restart), flips `SC.deals` / `SC.still`, crafts `yourCrafts` in MarginHubPages.lua. **Not tried in game:** a green "of the Bear" piece in the bags on Sell with its own
+name, price and lowest listing (`GetItemKeyFromItem` and the links of listings), its tooltip price, Flips after a scan, Best crafts.
+Live in the US and European price files since 23:21 UTC (10,732 versions at Horde PvP, all read back). A fresh reviewer found eight bugs in the addon part, all fixed with tests (the worst: the 45-second small
+update took a version's number for an item and marked it "none listed", so it would have posted at the usual price). **Does this gear sell? Yes, when it's the cheapest of its kind** (two houses, three hourly snapshots,
+12/29/2026, 2:15 to 4:15 PM; 20,053 versions with a price): at its usual price about 4 in 10 are bought before they run out (a few of those may be cancels), a little under it nearly 6 in 10, well over it 2 in 10. With a cheaper one of the
+same kind up, about 1 in 10. So Disenchant keeps its rule: a piece stays out of the queue only when selling brings well over what it disenchants into (`MV.SURE` 0.6). The measuring branch is gone.
+**Thirteen more ideas are built** (Zach: "Build them in the order you think is best, down the line."), on `hub-ideas` (merged into `certified`, the build in the game folder since 12/29/2026, 4:20 PM), not on main: they go
+out after 2.0.9 with the scan. What each does and must keep doing: DECISIONS.md, "Thirteen ideas". Pictures: 8 Mockups and tests/Addon ideas 12-29. New files (**a full game restart, a /reload leaves them out**): MarginHubBags, MarginHubNext,
+MarginLevel(s), MarginHubLevel, MarginWatch, MarginHubCrates, MarginHubGoal. `MarginLevels.lua` (recipes with where each turns yellow and gray, and the crates) is made by `tools/level_recipes.py`: run it after a patch that changes recipes.
+Two fresh reviewers went over it: one found ten bugs (the worst: the vendor click sold a whole stack your list needed part of), the other what didn't read well; all fixed, each bug with a test. **Not tried in game:** all of it. The things
+the tests can't tell: "Take them" at a real mailbox, the vendor bar's Sell line, shift+click into Watching, the pictures behind Your runs and the cleared card, whether the new lists stay smooth.
+**Solo farm runs are built** (Zach, 12/29/2026: "Build them"), on `hub-ideas` and in the game folder, not on main: they go out after 2.0.9 with the scan. What they must keep doing: DECISIONS.md, "Farming a dungeon alone". New files
+(**a full game restart**): MarginFarm.lua (the tracker's farm view, drawn inside MarginRun's window; its state is `gold.farm`, never uploaded), MarginHubFarms.lua (Solo farms, one farm's page, sessions as one line in Your runs). The price
+file's part is on main since 8bc69a0: `solo_farms`, `solo_numbers`, `solo_kills`, `addon_solo` in update_data.py write `solo` and `soloKills`; older addons skip them. The mockup's gold per kill was left out: nothing records which boss a
+drop came from. **Not tried in game:** the Reset button (`ResetInstances()` isn't protected in the game's code), the five copies an hour (fan guides, the 11/20/2026 hotfix), the tracker staying up outside, the rows under "Meanwhile".
+Test zip and the tester's steps: "8 Mockups and tests/Solo farm runs" (PC and Drive), MarginTools-2.0.9-test6.zip, made 12/30/2026 from `certified` (7025516), so it has everything in the game folder, with that hour's prices.
+**Dungeon gold was two to five times too high at 55 and up** (Zach, 12/30/2026): why and what it does now: DECISIONS.md, "A dungeon's gold and time come from the same clears"; `group_numbers` and `dungeon_values` in update_data.py, tests in
+`tests/data/test_dungeon_gold.py`; the hourly log has a line "Dungeon gold, each" with the real numbers beside the table's. It feeds the site, the addon's price file, best of the day and the bot. **Videos that say the old numbers:** "Dungeons by level"
+(1/1) and "You've got one hour" (1/13), both scheduled; the gold videos of 12/21 and 12/29 are out. A dungeon's "Worth the most" rows open their item pages now (hub-ideas, in the game folder).
+**The bot can read #ideas and #bug-reports** (Zach, 12/30/2026: "I think it's reasonable"): `tester_notes.py <folder> [<id>]` reads the testers' channel and both forums (the Monday cloud task runs it, so it needed no change), `idea <folder>` only the newest idea, `thanks <post id>` (tags who sent it, answers once
+in the thread). The new notice is up in all three places since 12/30 (`notice`), and says the reading is on Mondays: the first one of both forums is 01/04/2027, from their beginning. One idea came in on
+12/30 and is on the list: a recipe's tooltip should say what its materials cost, with a switch of its own. Mocked up the same day, three ways (8 Mockups and tests/Recipe costs 12-30). **Built** (Zach: "Same length") on hub-ideas, certified and next-three, in the game folder, not tried in game:
+costs and what you get in one line, every material and who knows it under Shift, "Costs on recipes" in Settings (goes with "Prices on items" until it's set by hand). Hyjal's plans and 1,189 more recipe items now come from the game's own tables (`MarginRecipeItems`, tools/level_recipes.py).
+**A tester's farm view didn't show in Zul'Farrak** (12/30/2026, test4 and test5): it was Quiet mode (Zach confirmed). One you open yourself now stays for the session, also there (`f.hand`, `r.hand`, `MF.byHand`). Found on the way: picking
+Craft or Trade without Gather turned the Dungeon tracker off, since 12/08 (fixed, and put back once at login by `MS.keepOn`; **2.0.8 and `release-2.0.9` still have it**). Also fixed: a group that's outside (`MF.here`, `gold.run.alone`).
+In the game folder and test6 (sent by the bot 12/31 04:31 UTC). `/margin tracker check`, inside, says in one line why the farm view is or isn't there (no names): ask for that line first.
+**Not tried in game:** what the game says about where group members are (`UnitPosition`, `C_Map.GetBestMapForUnit`). The cooldown alert also got five pixels more under its last line (Zach, 12/30/2026).
+Two fresh reviewers went over it: twelve bugs (the worst: the window could stay open in a battleground and come back at login), all fixed, each with a test. Copies are counted by how you went in (`db.fresh`), because the game hides which
+copy you're in. **To look at:** the party clock was meant to keep a copy's first zone-in after a long wait outside (`MarginParty.copy`), which never worked for the same reason: after 10+ minutes outside a new run starts with a new clock.
+What's known of the popular farms (fan guides, nothing checked in game): ZF 5 bosses; Maraudon from the Scepter; Dire Maul East jump and lashers, North tribute; Strat Undead's streets; Scholomance's first rooms; BRD, LBRS and Gnomeregan
+pockets; SM. Some end at the final boss, some kill none.
+**How many to craft is built** (Zach, 12/29/2026), on `hub-ideas` (and so in Zach's game folder: `/reload`) and merged into `next-three`, where the craft's page has another layout. `HB.stepper` in MarginHub.lua is the control, `MarginShop.setCraft` the arithmetic,
+`tests/addon/test_howmany.lua` the guard. Fixed with it: adding a craft again after its materials were bought said "you have it" for what the first ones still need. Zach has it in game (12/29/2026: the control shows, no errors in the save); GitHub passed both branches. What you make now takes its own materials off the list (Zach, 12/29/2026: "Fix it"): `l.due` in the list says how much of each
+material is for the crafts, the rest (raid page, pasted, yours) stays. In his game folder, needs a `/reload`; not tried in game yet. GitHub's last runs on both branches: look first.
+
+**Three more are built** (Zach, 12/29/2026: "Build all three"), on their own branch `next-three` (worktree `Margin-next`), **not** in the game folder on purpose: Zach is testing the thirteen first. After that: merge `next-three` into
+`hub-ideas`, that into `certified`, copy, full game restart (new file MarginTrades.lua). What they must keep doing: DECISIONS.md, "Your auctions' own times". Records: `gold.posts`, `gold.sellLog`, `gold.madeLog`, `gold.mailSeen`, 30 days. A mail has no
+auction number, so a sale finds its auction by item, price and time (the mail's age says when it sold). **Not tried in game:** all of it; the tests can't tell whether the mail's days left are exact and whether a craft's cast has the
+recipe's number. Found on the way and fixed there: the game has no `GetItemInfoInstant` of its own any more, so **every sale was saved by its name** (Zach's 273 too): "Sold lately" was always empty (2.0.x, 2.0.9 as well) and Your ledger on
+the site never got what sold. The server looks names up, so prices weren't affected.
+A fresh reviewer found ten bugs, all fixed, each with a test (`tests/addon/test_trades.lua`; the worst: with two stacks up, canceling one forgot the other). Pictures of the finished pages: 8 Mockups and tests/Addon ideas 12-29/Next three.
+**Skinning in Gathering is built** (Zach, 12/29/2026: "Build it", with skins sent in uploads), on `next-three` with the three above; not in the game folder yet, for the same reason. Rules: DECISIONS.md, "Skinning is a third pick". New addon
+files: `Skins.lua` (made by `routes/build_skins.py`, at each release too, with the live site's `found-skins.json`) and `MarginSkins.lua`; beasts are numbered from 1001 among the route nodes, so nothing for herbs or ore ever sees them. Data:
+`routes/skins.json`, made by `tools/skin_data.py` from CMaNGOS classic-db (GPL-3.0) and EG Link's records of the live game (CC BY 4.0: 9,696 skinnings of 527 beasts); the two agree within a few percent. 112 grounds in 38 zones.
+Uploads: `gold.skins` ("map,x,y,creature,level,time,item*n+..."), all 2,000 in an upload code as `sk=` (only a player's newest upload counts, so none may be missing), `build_found_skins` in the hourly update. The Windows app sends them too: on its main branch, goes out with 0.2.5 or later.
+A fresh reviewer found eleven bugs, all fixed, each with a test (`tests/addon/test_skinning.lua`, `tests/data/test_found_skins.py`; the worst: the next corpse looted right after a skin was saved as one).
+**The website's Skins pick** is built (12/29/2026, Zach: "Build it"), in `next-three`: it goes live when that is merged to `main` for the addon release, not before. `site/skins.json` (140 KB, loaded only when someone picks Skins, has Skinning
+in Plan, or searches) is made by `routes/build_skins.py site`, each hour and at every publish, with players' finds. What sells less in a day than an hour gives: the site by its sales file, the addon by `skinSold` in the price file
+(`addon_skin_sold`); checked place by place at all 12 US houses, the two agree (at most about 1g an hour apart, at one small Blackwater house). A place's code says where it is (`1428-s6034`), not its rank: the site makes its list each hour, the
+addon with each release, and `MarginRoute.byId` takes the nearest one when it moved a little. A fresh reviewer's eight findings are fixed. Tests: `tests/site/test_skins.js`, `tests/browser/test_skins.py`, `tests/data/test_skins.py`.
+**Not tried in game:** all of it. To watch for: is a skin saved when auto loot is on, does the closer map draw sharp, is the pace anywhere near 90 an hour. **Missing:** Mount Hyjal (2 recorded skins). Skill for a beast: up to level 10: 1, to
+20: ten a level, then level x 5. Scripts of the mockup: 8 Mockups and tests/Addon ideas 12-29/Skinning.
+**Dungeons' time picks got their own line** (Zach's screenshot, 12/29/2026: "Buttons aren't flowing properly"): Solo farms had taken their room beside the tabs. In the game folder (`/reload`). A test keeps picks and tabs from running into each other.
+**Zach's save of 12/29/2026, 7:50 PM** (the thirteen loaded since 6:04 PM): no errors, two scans without stutter (frames of 19 ms, one over 50). No solo farm run and nothing on Watching yet.
+What other addons and sites do well, with links: scratch notes, the ranking above has what matters. Avoid what people complain about there: background searches that block a click, confident wrong prices,
+tooltip stutter, panels with no off switch, features behind a paywall.
+Every page of the newest build drawn and read, against usage (24 players, week of 12/21) and Horde PvP's numbers. Each visual one needs a mockup first.
+1. **Gear with random names ("of the Bear") has no Margin price**: nothing on its tooltip, not on Sell, and the disenchant queue can't say it's worth more sold. 2,816 of 4,088 green
+   weapons and armor have no usual price (part of them are just never listed). The hourly data already keeps one per version (`market_key`, "12031~b12740"); the game gives a bag item's version
+   (`GetItemKeyFromItem`).
+2. **Flips from your own scan**: the page has 10 from the price file, up to a day old; the 12:31 scan had 73 well-known items 25%+ under usual for 1g+ profit each, 17 of them among the 500 busiest.
+3. **Best crafts: yours first.** Recipes are saved per character (`gold.recipes`); of the page's 25, Zach's tailor can make 1.
+4. Two things are called Scan (the footer's reads items and professions, the auction house's reads prices). 5. Market sorts by units, so 8 of its first 13 are ammo: by gold changing hands instead.
+6. The craft page adds one at a time and doesn't say what you have. 7. "Tell me under this price", checked by each scan. 8. A floor price on Sell. 9. Settings in odd places (Share with Margin under
+   Gathering; Dungeon tracker and leaderboards under Gold). 10. Count which 2.0 pages get opened (all of them count as "home" now).
+Fixed on the way (hub-ideas a33e5e0): with several versions of an item listed, its lowest price came from the dearest.
 
 ## Files: the same folders on Zach's PC and the Drive (12/24/2026)
 - PC: `C:\Users\zachd\OneDrive\Documents\Margin Tools`. Drive: `G:\My Drive\Margin Tools`. In both: 1 Ready to post, 2 Posted, 3 Recordings, 4 Photo posts, 5 Logos and
@@ -349,8 +447,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - `next/prices.py` reads `MarginApp` on the live site since 12/28 (the new look hid the tables it used to read) and takes 5 seconds; `next/shots.py` still needs the old site's selectors replaced.
 - **Next, Zach 12/28: "branch out into tips and tricks for the game as well".** First ideas were given that day (camping, Legacy, the built-in tools); Zach picks. Facts from Blizzard's posts on
   Camping (news/24301516) and Legacy (news/24307383); anything only one fan site says gets tried in game first.
-- **Done, not scheduled**: Self-Found, two edits: Zach's voice (`v_sf.py`) and a guest's
-  (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR. Zach, 12/23: "Don't schedule the self found videos yet". Both are in Drive, with their stories and covers.
+- **Done, not scheduled**: Self-Found, two edits: Zach's voice and a guest's (`v_sfs.py`); Zach picks one, first week of February, after a dungeon run or two on the PTR (the 2 and 7 gold shares come from drop rates). Zach, 12/23: "Don't schedule
+  the self found videos yet". Both are in Drive, with their stories and covers. **Zach's was rebuilt on 12/29/2026** ("The editing didn't feel right", then "move away slightly from the 'cartoony-AI' editing" and "We'll use this video to test the styles
+  and adjust"): `v_sfn.py` + `real/sfn.js`, a real 3D table with metal coins, firelight, the goblin vendor and exact coin counts. How it works: "The realistic look" in `next/BUILDING.md`. The old `v_sf.py` stays as it was. What Zach says about it decides how the next ones look.
 - Their builder is Video tools\n\next: `nx.py <name> sheet | check | cover | render | story | sound` (`sound` changes only the sound, in seconds), one `v_<name>.py` each.
   Sounds per moment: `SND` in each `v_<name>.py`, made in `sfx.py`; the mixer sets how loud each is heard (`lev.py <name> next/take/<name>.wav` lists them).
   Navy music is `Music/margin-lofi-soft.mp3`: the same lo-fi with only its crackle 4 dB lower (`mus/soft.py`).

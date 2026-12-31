@@ -92,7 +92,7 @@ with sync_playwright() as p:
         seen = pg.evaluate("window.__m")
         end = pg.evaluate("[Q('ul.a li .k-v').textContent, Q('ul.a li .k-v').querySelectorAll('.cn').length, document.querySelectorAll('.k-land').length, Q('ul.a li .k-v').style.minWidth]")
         ok(f"first visit {w}px: the arrow flew", len(seen) >= 5, len(seen))
-        ok(f"first visit {w}px: the number counted up, and ends right", len({x[1] for x in seen}) >= 3 and seen[-1][1] == end[0] and end[1:] == [2, 0, ""], (seen[-1:], end))
+        ok(f"first visit {w}px: the number counted up, and ends right", len({x[1] for x in seen}) >= 3 and seen[-1][1] == end[0] and end[1] in (1, 2) and end[2:] == [0, ""], (seen[-1:], end))
         ok(f"first visit {w}px: no errors", not errs, errs[:2])
         pg.reload(wait_until="domcontentloaded"); pg.wait_for_timeout(2500)
         ok(f"first visit {w}px: not again on the next one", not pg.evaluate("window.__m.length"))

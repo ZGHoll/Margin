@@ -5,6 +5,45 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **How many to craft** (12/29/2026, Zach: "Need to be able to increase craft qty here AND on the shopping list window.", then "Build it" to the mockup; after 2.0.9). A minus, a number to type over and a plus on a craft's page (materials, cost and what you
+  make are for all of them; the big number stays for one) and on each craft on the Shopping list, where what's left to buy follows by exactly what that craft takes: the raid page's and other crafts' share stays, and a material you took off, or that a
+  pasted list left out, isn't put back. At one, the minus is an x that takes it off (clicking down fast stops at one). A craft somebody asked for keeps its number. A recipe Margin doesn't know has no number to change, rather than a wrong list. **What you've made takes its own materials off the list** ("Fix it"); a craft counts as made
+  when it shows up in your bags, so one that comes back unsold counts too, as "To craft" already did.
+- **Skinning is a third pick in Gathering** (12/29/2026, Zach: "We need to add skinning.", then "Build it" to the mockup, skins sent in uploads included; goes out with the entry below). Herbs, Ore, Skins, All. Where to skin, best gold per hour
+  first, with the beasts, their levels and the skill; the zone's map comes closer, and one beast's skin and own drops are shown apart. The pace (about 90 beasts an hour) is an estimate and says so; **after 20 skins in a ground it goes by your own**.
+  Estimates are whole gold. Hunting grounds never show up for someone without Skinning unless they pick Skins. **Skins go in uploads like herb spots**: where, which beast, its level and what it gave, nothing about who; "Share with Margin" and
+  `/margin nodes off` stop both. They count only right after your Skinning cast, never in a dungeon. One player
+  alone changes nothing: a beast's gives, or a new place, count once two players skinned it (a new beast from 20 skins: Mount Hyjal has no ground until then), at most 60 skins a beast from each.
+  **On the website too** (Zach: "On the website as well?", "Yep.", then "Build it"): Skins beside Herbs and Ore, live with the addon version that has skinning, because "Copy the route" needs it. In Plan only for someone who ticked
+  Skinning, only beasts up to two levels above theirs. **A drop counts at the auction house's price only as far as a day's sales go**, the rest at what a vendor pays, on the site and in the addon alike: one grey tooth listed at 2g made Mulgore read 9g
+  an hour. An item Margin counts no sales of is vendor price only.
+- **Your auctions' own times, what crafts really brought, price moves by kind** (12/29/2026, Zach: "Build all three" to the mockups; goes out after the thirteen ideas below). All three use what you do yourself, never a guess, and stay on
+  your PC (no upload, code or share). **Auctions**: how long each has been up beside how long yours usually take; gold words only when it's worth a look (past twice your usual time, or most of the last six came back), undercut first. Canceling
+  isn't "came back". Under it "How they do for you, last 30 days" takes the place of "Sold lately", which stays until something has sold. **A craft's page**: today's prices beside what you really paid (your newest purchases, from the gold
+  ledger), and the headline goes by what you paid; a material you never bought counts at today's price and says so; a loss is said in red. "Made and sold" counts only what you made, with what its materials cost when you made it. **Price moves**
+  opens on All, with herbs, ore, cloth, leather and enchanting materials beside it, one white number each (never red or green), the same on Gathering's picks. Only raw materials count: bars aren't ore, Mooncloth isn't cloth.
+- **Farming a dungeon alone** (12/29/2026, Zach: "adjust our dungeon tracker to also track gold farm style clears", "it's not just ZF that can be solo farmed", then "Build them" to the mockups; after 2.0.9). Alone, the tracker
+  switches by itself; with anyone else it's the tracker as it was, and "Full clear" switches back, remembered per dungeon. Nobody is told a route: "usual" is what you did on your own last runs there, so any farm fits. Gold per hour always
+  has the reset and the walk back in (five minutes of it at most) and never more than five runs an hour, the game's own limit on fresh copies (if someone gets more, the limit isn't mentioned again). Outside it stays: how the run
+  went, Reset the dungeon (one click, never by itself), the wait for the next copy, and the session's card 15 minutes after the last run, never in a fight. In Your runs a session is one line. The Solo farms page has only what players
+  really made, from 3 runs by 2 players on, each player once, a lucky drop held back, by class too; before that it says there are no runs yet, never an estimate. Group clears and farm runs never mix. **A group that's somewhere else is alone too** (12/30/2026): after a minute with nobody from it inside, the farm view opens; it goes when
+  someone comes in. Where the game doesn't say where they are, it stays a group's run. **One you open yourself stays** (12/30/2026, a tester in Quiet mode): `/margin tracker` or Small window keeps it up for the whole session, also in Quiet
+  mode or with the tracker off: after dying, a /reload and outside, until the x. It still never opens by itself there.
+- **Thirteen ideas from other addons and sites, made ours** (12/29/2026, Zach: "turn this into the absolute best choice", then "Build them in the order you think is best, down the line."; mockups with every button explained first; after 2.0.9).
+  What each must keep doing: **Your bags** gives everything you carry one answer (Sell, Disenchant, Vendor, Keep). A vendor click sells whole stacks, so nothing goes there that's soulbound, blue or better, used up or worn as a tool, stocked
+  by vendors, priced only roughly, or in a stack your list needs part of; 12 stacks a click, so it can all be bought back. **Back up again**: Cancel, "Take them" at the mailbox (only what came back), and it's first on Sell. **Next up** on Home:
+  most gold first, never a pop-up. **Level up**: the cheapest way to 300, five points at a time, only with what's really for sale in those numbers; a step you've bought for stays, whatever prices do; the two buttons put things on the
+  shopping list and buy nothing. **Watching**: a price of your own per item, said on the Scan bar and once at login, never a pop-up. **Item page**: what you bought and sold of it, on the chart; it stays on your PC. **A recipe's tooltip** says what it costs to
+  make, what you get and after how many crafts it has paid for itself (12/30/2026, an idea from Discord, Zach: "Same length" over a line each or only with Shift); every material and which of your characters could learn it under Shift, with a switch of its own. **Waylaid Crates**: the cheapest way to fill each, "make" only when one of your characters can. **Prices' age, and Reload** only with the Windows app, over 2
+  hours old, never in a fight, not twice for the same prices. **Your runs** and the tracker's card have the dungeon's picture. **Market** opens on the list (Zach, 12/29/2026: "default to List prices instead of map"); the map (size: gold traded a day; gold: up, blue: down; never red and green) is a click away and stays once picked. Both go by gold traded a day ("Sort by gold": by how many sell it opened on six kinds of ammo), without what sells under 5 a day.
+  **A goal** in Gold is a name and an amount; every character's gold counts once you've played it, and Hide takes the tab away.
+- **Gear prices by version, flips from your own scan, your crafts first** (12/29/2026, Zach: "Two lists and Yours on top. Those look best."; after 2.0.9). "Potent Belt of the Tiger" and "of the Bear" are two things
+  with two prices: tooltip, Sell, your auctions and the disenchant queue each go by the piece's own version, never by the belt. A version needs the same proof as any item (a day of prices, two listed) or it has no
+  price. Flips come from your last scan, "Sells every day" on top and "Sells less often" under it; the price file's own stay while they're still there, and stand alone (with their age) without a scan. Best crafts opens
+  with what your own characters can make, by profit and how many sell (sales count up to 10 a day, so a 1-silver bolt that sells by the thousand doesn't lead), then the best of every profession.
+- **Rare bosses in the dungeon tracker** (12/29/2026, Zach: "We need to differentiate on our dungeon tracker which bosses are rares", then "yes, build the rare bosses tracker"; after 2.0.9): under the bosses with the game's own silver dragon, grey until you've seen one, then
+  "here", checked off when killed. They never count toward "4 of 6" or a clear. A rare is a boss that isn't there on every run, not every silver dragon: VanCleef, Timmy, Zigris, Lord Roccor, Loregrain and Stilgiss always stand there and are ordinary bosses. Scarlet Monastery's three (one spot, Graveyard only) show once
+  seen. Most have no entry in the game's boss list. Told by the rare mark, level and mana (see "Who a creature is" below); where several fit, the row shows the name the game gives, and one that could be an ordinary boss (Bannok, Ghok) stays grey. Nothing new is saved or sent.
 - **Your ledger on the website is "The climb"** (12/29/2026, Zach: "Take that back, the climb is better", over four rows with a bar a day): one line of how far ahead the auction house has put you, today, 7 days, 30 days or since you started;
   point at any day. In Prices, and only for someone whose Windows app sends it: no tab, no search result, nothing for search engines otherwise. No account ("ideally I'd like to avoid that"): it goes with the app's own connection, at most once an hour while you play. Gold is what came in, blue what went out;
   red and green bars are the addon's. Every stretch ends on the last day played, so numbers, line and items speak of the same days.
@@ -41,11 +80,17 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   for a tester. `MarginController.lua` signs the main window, Sell, Buy, Auctions, Disenchant and Cooldowns up with Forever's own Gamepad mode and ConsolePort:
   D-pad moves, A presses, B closes (at the auction house: the house), X skips a row, lists scroll at their ends, left and right move sliders. Never in a
   fight: all windows are signed off as one starts, or they'd keep the D-pad. It does nothing with a mouse and keyboard. Read from the game's code, not tried.
+- **What testers post is collected on Monday mornings** (12/30/2026, Zach: "read and create a list of issues", "Do it once a week. Every Monday morning."; changes "it never reads messages" below for this one thing):
+  what the Testers role posts in #general-testing and #mockups, and from 01/04/2027 every post in #ideas and #bug-reports ("I think it's reasonable to have the bot able to read the ideas and bug reports threads"), only by `tools/tester_notes.py`; the commands still never see a message. The list is a private sheet in Zach's Drive, never in this public repository, and nothing goes through GitHub unlocked:
+  no names or words in a log. Claude sorts it; Zach's own Status and notes in it are left alone. People were told in all three places (`NOTICE` there): what happens has to stay what that says. When the bot answers a post, it tags who
+  started it and nobody else.
 - **The bot also has /movers and /dungeon, and posts the week's records** (12/23/2026, Zach: "Have the bot populate the biggest movers as well", "Dungeon as
   well. Weekly leaderboard post on Monday nights would be great too", then "Turn them on"): pictures drawn each hour (`tools/bot_lists.py`), in /best's look. The
   records go in #dungeon-runs on Mondays at 8 PM Pacific, the night before the boards start over; only names people chose to show. No post in a week without runs.
+- **The bot's picture is the logo alone, see-through and as big as Discord's circle allows** (12/29/2026, Zach: "Seems very small", then "Go transparent" over a larger one on navy): `design/bot-logo.png`. On light Discord
+  the gold is pale; that was known. The server's icon is the same one ("Make the server icon match."). The app's own icon and the site's icons stay on navy.
 - **The Margin bot on Discord** (12/23/2026, Zach: "create our own Margin bot for the server", "Let's build out the bot"): called Margin.
-  Prices, today's best, release posts and the Users role; it never reads messages. Separate from the uploads Worker so neither breaks the other.
+  Prices, today's best, release posts and the Users role; it never reads messages (but for the testers' notes, above). Separate from the uploads Worker so neither breaks the other.
 - **The bot's /price is a table, without percentages** (12/23/2026, Zach: "Go with the 4, the table, but clean up the image itself"): one flat panel, coins
   lined up, the cheapest framed in gold; above it the name, the cheapest price and where, and one small line only when that's 10% or more off its usual price.
 - **The bot's /best is one drawn 2x2 picture** (12/23/2026, Zach: "Best option 5 for sure"): in the look of the addon's home cards, drawn each hour
@@ -135,7 +180,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **Ask once, never nag** (12/08/2026). The welcome picker ("what do you do for gold") shows once to everyone; it only
   undoes what it turned off itself, and picking nothing changes nothing.
 - **The auction house is on for everyone** (12/19/2026): "What you do" never turns its windows off, whatever is picked
-  (Trade only picks its home tiles). Off only by hand in Settings.
+  (Trade only picks its home tiles). Off only by hand in Settings. The Dungeon tracker neither (12/30/2026): it went off without Gather, whose card says "Herb and ore routes". What a pick turned off comes back once, at login.
 - **Ask before tracking** (12/02/2026). Gold per hour starts with Start / Not now / Never, not on its own.
 - **Free, no paywall** (from the start). Margin is a passion project for the community. The addon is GPL-3.0.
 - **The ledger never leaves your PC unless you turn that on** (12/04/2026; the switch 12/29/2026). Gold changes per character are kept 30 days. Only "Add my auction house gold to it" in the Windows app, off until you turn it on, sends a part of
@@ -155,6 +200,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **Entering the competition** (12/20/2026): a full party of five, at least two on Margin Tools with names on, and their
   two uploads agree. That's the proof; no video is asked for.
+- **The realistic look, a starting point** (12/29/2026, Zach: "move away slightly from the 'cartoony-AI' editing", then on the Self-Found video "New style looks pretty good" and "We'll probably keep adjusting depending on the style of video, but that was a good place to start"): a real 3D table with metal coins, firelight, the
+  game's art as framed paintings. Coins and bars make a sound at three or four moments, not each time one lands ("seeming to happen a LOT"). How: "The realistic look" in the video tools' `BUILDING.md`.
 - **News videos are faceless** (12/22/2026, Zach: "The front facing news videos didn't do well"): voiceover, with art, icons and numbers
   filling the middle of the screen. Same charcoal and gold look, Suln header and end card.
 - **News videos are Suln's, features are Margin's** (12/20/2026): news (the Hardcore
@@ -343,6 +390,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 - **One click per purchase or post; nothing buys or posts without a click** (12/08/2026). An earlier "ask ahead"
   idea was removed because, with one-click confirm, it could buy with no click at all.
+- **Nothing flickers while a scan runs** (12/29/2026, Zach: "keep buying and selling seamless even while a scan is moving"; goes out with the scan, after 2.0.9): what Margin asks the house by itself never
+  changes a price or greys Buy, Post or Cancel; only your own click does, until the house has dealt with it. A price stays until a newer one is in. A click that lands on one of those moments can't be kept (see below),
+  so the line says "The auction house was busy for a moment. Click again." and the scan waits for you. Items on Sell or Buy without a price yet are looked up before the scan's next page. It also waits 2 seconds after the mouse last moved over the window.
 - **Quick clicking on Buy** (12/21/2026, Zach: "Prices still update too slow to spam click"; reworked 12/23/2026 from his `/margin ah timer` run): the whole list
   is priced when the house opens. A click while the house is busy does nothing: the button is grey, and the first click that finds it free buys. Keeping an
   early click and sending it on the house's "ready" never worked in game (0 of 3 answered, from a click 4 of 4) and cost 2 to 3 seconds each time. For
@@ -437,6 +487,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Ragefire Chasm: all four), as the wings already did. The game's own boss list counts every optional boss and rare,
   so after weeks of runs not one had cleared. A dungeon not on the list (Forever's own, so far) still needs every boss.
   Runs played before can't be re-timed: a run keeps which bosses died, not when.
+- **A dungeon's gold and time come from the same clears** (12/30/2026, Zach: "Something about Strat live pulling 92 an hour seems off."): the time was players' own, the gold the whole drop table: all 303 mobs dead, at vanilla's chances, in the 32
+  minutes it takes people who skip a third of them. With 3 full clears by 2 players in groups, both are what they brought home (each player once, a lucky drop held back, as on Solo farms; clears done alone don't count). The rest stay estimates: the table's
+  gold in the time all its mobs take, brought down by how far it's off in the five real dungeons nearest their level. Strat Live went from 92g to about 32g an hour each, Lower Spire from 91g to about 18g.
 - **Real dungeon times come from full clears only** (12/20/2026, audit): the "real" time that replaces a dungeon's
   estimate is the median clear of 3+ full clears by 2+ players. Zone-ins and partial runs (two 1-minute visits)
   no longer count, which would have made Ragefire Chasm read 5 minutes and top every gold per hour list. Each player
@@ -525,6 +578,8 @@ call that a future change could quietly reverse. (Dates are when it was decided:
   Shift+right-click (never, remove) and dragging on the map still need a mouse.
 - **Addons can't copy to the clipboard or open links.** CopyToClipboard exists but is Blizzard-only (tested 12/17/2026:
   "ForceTaint_Strong has been blocked"). Players press Ctrl+C; the site reads the saved file instead (auto sync).
+- **Who a creature is, inside a dungeon** (12/29/2026, in game): its id (GUID), name, type and class are secret there, so nothing can go by creature number: which rare it is, which copy of a dungeon you're in, a wing by who you see. Not hidden:
+  the rare mark, level, kind of power, whether it's dead. A secret name can be shown, never read, compared or saved. Bosses killed still come by name.
 - **A price ask from a timer can go unanswered.** Ask from a click (or right after the house's "ready" event), with a
   2.5-second fallback to "Get price".
 - **No server names for addons.** Houses are recognised by listing fingerprints instead.
