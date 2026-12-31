@@ -11,8 +11,15 @@ local function plain(t) return (tostring(t or ""):gsub("|T[^|]*|t", ""):gsub("|c
 -- the shipped file: every crate reads whole
 check("30 crates, each with something to fill it", #MC.list() == 30 and #MC.list()[30].fill > 0 and MC.list()[1].name == "Apprentice Curiosities" and MC.list()[1].favor == 5)
 
+local glory = LV.teaches(274018)
+check("Hyjal's plans are known by the item that teaches them", glory and glory.prof == "Blacksmithing" and glory.r.item == 273950 and #glory.r.mats == 4)
+local n = 0
+for prof, t in pairs(MarginRecipeItems) do for id, craft in t:gmatch("(%d+)%*(%d+)") do n = n + (LV.teaches(tonumber(id)) and LV.teaches(tonumber(id)).r.item == tonumber(craft) and 1 or -1e6) end end
+check("...and over a thousand others, each with a craft of its own", n > 1000, n)
+
 MarginCrateList = "Small Herbs:5:1*20+2*10|Big Cloth:40:3*2+4*20|Odd Parts:10:5*4|Far Ore:10:9*20"
-MarginLevelRecipes = { Tailoring = "3:1:1:50:90:0:1:4*2:|3:1:1:0:0:0:77:4*1:|20:1:200:0:0:0:800:4*10:|21:1:250:0:0:0:801:4*10:|22:2:1:50:90:0:802:9*1:|0:1:1:50:90:0:803:4*1:Enchant X" }
+MarginLevelRecipes = { Tailoring = "3:1:1:50:90:0:1:4*2:|3:1:1:0:0:0:77:4*1:|20:1:200:0:0:0:800:4*10:|21:1:250:0:0:0:801:4*10:|22:2:1:50:90:0:802:9*1:|0:1:1:50:90:0:803:4*1:Enchant X|23:3:200:0:0:0:804:4*1:|24:1:200:0:0:0:0:4*1:|25:1:200:0:0:0:805:4*2+9*1+8*1:|26:1:200:0:0:0:806:4*1+9*1:" }
+MarginRecipeItems = { Tailoring = "900*24+901*999" }
 local COST, SURE, HERE = { [1] = 10, [2] = 30, [3] = 9000, [4] = 1000, [5] = 500, [800] = 50000, [801] = 90000, [803] = 1 }, { [5] = "rough" }, { [1] = 500, [2] = 500, [3] = 50, [4] = 5000, [5] = 900 }
 IT.cost = function(id) return COST[id], SURE[id] or "solid" end
 IT.hist = function(id) return HERE[id] and { here = HERE[id], line = {} } or nil end
@@ -63,14 +70,30 @@ check("all again", #p.L.data == 3)
 MarginAuction.normal = function(id) return ({ [20] = 40000, [21] = 5000, [22] = 100 })[id], "solid" end
 local lines, link
 local tt = { GetItem = function() return "x", link end, AddDoubleLine = function(_, a, c) lines[#lines + 1] = plain(a) .. " / " .. plain(c) end, AddLine = function(_, a) lines[#lines + 1] = plain(a) end }
-local function tip(id) lines, link = {}, "|Hitem:" .. id .. ":0|h[x]|h" LV.tooltipLine(tt) return table.concat(lines, "; ") end
+local shift = false
+IsShiftKeyDown = function() return shift end
+local clock = 1000
+GetTime = function() return clock end
+local function tip(id, bare) clock, lines, link = clock + 10, {}, "|Hitem:" .. id .. ":0|h[x]|h" LV.tooltipLine(tt, not bare) return table.concat(lines, "; ") end
 local me = MarginBags.who()
 g.recipes, g.skills = { ["Lina-X"] = { Tailoring = "20=1:4*10" } }, { ["Bram-X"] = "Alchemy:300,Tailoring:210", ["Kid-X"] = "Tailoring:20" }
--- sells 4g less the 5% cut = 3g 80s, costs 1g: makes 2g 80s; the recipe is 5g
-check("pays for itself after two, and who", tip(800):find("^Pays for itself after 2 / makes %+") ~= nil and tip(800):find("Lina knows it \194\183 Bram could learn it") ~= nil, tip(800))
-check("one that loses says so", tip(801):find("^Doesn't pay at today's prices / loses ") ~= nil and tip(801):find("Nobody of yours knows it yet") ~= nil, tip(801))
-check("no price for what goes in: only who", tip(802):find("^Nobody of yours") ~= nil or tip(802):find("could learn it") ~= nil, tip(802))
-check("not a recipe, or an enchant's formula: nothing", tip(1) == "" and tip(803) == "")
+-- costs 10 x 10s = 1g, sells for 4g less the 5% cut = 3g 80s: makes 2g 80s; the recipe is 5g
+check("what it costs and what you get, then when it has paid for itself", tip(800) == "Costs 1 to make / you get 3 80; Pays for itself after 2 / makes +2 80 each", tip(800))
+check("without a price line of its own it starts with Margin's name", tip(800, true) == "Margin / costs 1 to make; You get 3 80 / makes +2 80 each; Pays for itself after 2", tip(800, true))
+check("one that loses says so", tip(801) == "Costs 1 to make / you get 47 50; Doesn't pay at today's prices / loses 52 50 each" , tip(801))
+check("plans with no price of their own (Hyjal's), and none for what they make", tip(900, true) == "Margin / costs 10 to make; no price for what it makes", tip(900, true))
+MarginAuction.normal = function(id) return ({ [20] = 40000, [21] = 5000, [22] = 100, [23] = 1000, [24] = 20000, [25] = 90000 })[id], "solid" end
+check("...cost, what you get, what it makes", tip(900, true) == "Margin / costs 10 to make; You get 1 90 / makes +1 80 each", tip(900, true))
+check("three at a time says so", tip(804):find("^Costs 10 to make / you get 28 50 for 3; ") ~= nil, tip(804))
+check("materials without a price: at least so much, and how many", tip(805) == "Costs over 20 to make / 2 materials have no price" and tip(806) == "Costs over 10 to make / 1 material has no price", tip(805) .. " | " .. tip(806))
+check("...the same without a price line", tip(805, true) == "Margin / costs over 20 to make; 2 materials have no price", tip(805, true))
+check("nothing in it has a price: nothing", tip(802) == "", tip(802))
+check("not a recipe, an enchant's formula, or a craft Margin hasn't got: nothing", tip(1) == "" and tip(803) == "" and tip(901) == "")
+check("an item without a link, or a hidden one: nothing", (function() link = nil return LV.tooltipLine({ GetItem = function() end }) == nil end)())
+shift = true
+check("Shift: every material, dearest first, and who", tip(805) == "Costs over 20 to make / 2 materials have no price;  ; 2x Cloth / 20; 1x Item 8 / no price; 1x Item 9 / no price;  ; Bram could learn it", tip(805))
+check("Shift: who knows it", tip(800):find("10x Cloth / 1;  ; Lina knows it \194\183 Bram could learn it$") ~= nil, tip(800))
+check("Shift says who even when nothing has a price", tip(802):find("could learn it$") ~= nil, tip(802))
 MarginHome.professions = function() return "Tailoring:300" end
 LV.noteSkills()
 check("your own professions are kept", g.skills[me] == "Tailoring:300")
@@ -78,8 +101,14 @@ local crew = LV.crew("Tailoring", LV.teaches(801).r)
 check("you first", crew == "You could learn it", crew)
 g.recipes[me] = { Tailoring = "21=1:4*10" }
 check("you know it", LV.crew("Tailoring", LV.teaches(801).r) == "You know it")
-g.priceTip = false
-check("prices on items off: nothing", tip(800) == "")
+shift = false
+g.recipeTip = false
+check("Costs on recipes off: nothing", tip(800) == "")
+g.recipeTip, g.priceTip = nil, false
+check("prices off, never touched the new switch: nothing", tip(800, true) == "" and LV.tipOn() == false)
+g.recipeTip = true
+check("prices off, costs turned on: costs", tip(800, true):find("^Margin / costs 1 to make") ~= nil)
+g.recipeTip, g.priceTip = nil, nil
 -- a recipe that makes three at a time: so many crafts, not so many items (12/29/2026)
 MarginCrateList = "Parts:9:3*45"
 MarginLevelRecipes = { Tailoring = "3:3:1:50:90:0:1:4*2:" }

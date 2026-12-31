@@ -1,5 +1,6 @@
 -- Settings window: every switch reads and writes the same saved setting the slash commands use.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
+dofile(ROOT .. "/addon/MarginScanner/MarginLevel.lua")
 fireAll("PLAYER_LOGIN")
 local d = MarginGold.db()
 d.house = "1:113"
@@ -19,7 +20,11 @@ local tip = { GetItem = function() return "x", "|Hitem:10620::|h" end, AddDouble
   AddLine = function(_, l) lines[#lines + 1] = l end, Show = function() end }
 MarginAuction.tooltipLine(tip)
 check("no price line when off", #lines == 0, #lines)
+check("costs on recipes went off with it", spec("Costs on recipes").get(d) == false and d.recipeTip == nil)
+check("...and can be turned on alone", flip("Costs on recipes") == true and d.recipeTip == true and d.priceTip == false)
 flip("Prices on items")
+check("costs on recipes off, prices stay", flip("Costs on recipes") == false and spec("Prices on items").get(d) == true)
+d.recipeTip = nil
 MarginAuction.tooltipLine(tip)
 check("price line back when on", #lines > 0, #lines)
 
