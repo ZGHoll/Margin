@@ -106,6 +106,7 @@
         src: recipe.src || null,
         pattern: recipe.pattern || null,
         qty: recipe.qty || 1,
+        made: recipe.made ? recipe.made[0] + " to " + recipe.made[1] : String(recipe.qty || 1),   // (a bomb comes out as 2 to 4: qty is the average)
         sell: sellFound ? sellFound.price : null,
         sellSource: sellFound ? sellFound.source : null,
         listings: listings,
@@ -1613,7 +1614,7 @@
           chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source, "src-" + g.source));
           wrap.appendChild(chip);
         });
-        if (r.qty > 1) wrap.appendChild(el("span", "Makes " + r.qty + " per craft"));
+        if (r.qty > 1) wrap.appendChild(el("span", "Makes " + (r.made || r.qty) + " per craft"));
         dcell.appendChild(wrap);
         var wsegs = sourceSegments(r.src);
         if (wsegs.length) {
@@ -5113,7 +5114,7 @@
     var num = el("div", "+" + formatGold(r.profit), "bc-profit pos");
     num.setAttribute("data-gold", String(r.profit));
     main.appendChild(num);
-    main.appendChild(el("p", (r.qty > 1 ? "per craft (it makes " + r.qty + ")" : "per craft") + ", after the " + Math.round(s.cut * 100) +
+    main.appendChild(el("p", (r.qty > 1 ? "per craft (it makes " + (r.made || r.qty) + ")" : "per craft") + ", after the " + Math.round(s.cut * 100) +
       "% auction cut, at today's prices.", "bc-cap"));
     var led = el("div", null, "bc-ledger");
     function cell(label, value) { var d = el("div"); d.appendChild(el("small", label)); d.appendChild(el("b", value)); led.appendChild(d); }

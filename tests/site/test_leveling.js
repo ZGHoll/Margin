@@ -24,5 +24,14 @@ check("two listed isn't a price", !by["Two Listed"].sellable && by["Two Listed"]
 check("no price", !by["No Price"].sellable && by["No Price"].why === "no auction price", by["No Price"]);
 check("the real profits lead", rows[0].name === "Good Seller", rows.map((r) => r.name));
 check("no sales data yet: a price with enough listed counts", levelingRows(data, s, () => null).find((r) => r.name === "Rare Seller").sellable && levelingRows(data, s).find((r) => r.name === "Rare Seller").sellable);
+// a bomb comes out as 2 to 4: the money counts 3, the words say 2 to 4 (12/31/2026)
+{
+  const { computeRows } = require("../../site/app.js");
+  const d = { professions: [{ name: "Engineering", recipes: [{ id: 1, name: "Iron Grenade", item_id: 1, qty: 3, made: [2, 4], reagents: [{ id: 2, name: "Iron Bar", qty: 1 }] },
+    { id: 2, name: "Rough Dynamite", item_id: 1, qty: 2, reagents: [{ id: 2, name: "Iron Bar", qty: 1 }] }] }], names: {}, vendor: {}, prices: { 5: { 1: [1, 1, 1, 9], 2: [1, 1, 1, 9] } } };
+  const r = computeRows(d, { house: 5, profession: "Engineering", buyBasis: "p25", sellBasis: "p25", cut: 0, rankBy: "profit", search: "", tier: "", maxSkill: 0, minListings: 0 });
+  const g = r.find((x) => x.name === "Iron Grenade"), y = r.find((x) => x.name === "Rough Dynamite");
+  check("what a craft makes 2 to 4 of counts as 3 and says 2 to 4", g && g.profit === 2 && g.made === "2 to 4" && y.made === "2" && y.profit === 1, [g, y]);
+}
 console.log("leveling: " + (fails ? fails + " failed" : "all passed"));
 process.exit(fails ? 1 : 0);

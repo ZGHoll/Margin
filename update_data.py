@@ -291,6 +291,65 @@ def get_recipes(token, region, config, profession):
     return recipes
 
 
+RECIPE_FIXES = ROOT / "data" / "recipe_fixes.json"
+
+
+def fix_recipes(profession_data, fixes=None):
+    """Amounts and materials Blizzard's web data gets wrong (data/recipe_fixes.json, from tools/recipe_check.py). A
+    material is changed only while the web data still shows the old amount. What a craft makes 2 to 4 of counts as 3, with
+    recipe["made"] = [2, 4]. Changes the recipes in place; returns how many."""
+    fixes = fixes if fixes is not None else load_json(RECIPE_FIXES, {}) or {}
+    made, materials, n = fixes.get("made") or {}, fixes.get("materials") or {}, 0
+    for profession in profession_data:
+        for recipe in profession["recipes"]:
+            rid, changed = str(recipe.get("id")), False
+            recipe.pop("made", None)
+            if rid in made and made[rid][0] == recipe["name"]:
+                low, high = made[rid][2]
+                recipe["made"], recipe["qty"], changed = [low, high], (low + high) / 2, True
+            if rid in materials and materials[rid][0] == recipe["name"]:
+                for item, (name, was, now) in materials[rid][1].items():
+                    here = [r for r in recipe["reagents"] if r["id"] == int(item)]
+                    if sum(r["qty"] for r in here) != was:
+                        continue
+                    changed = True
+                    if here:
+                        recipe["reagents"] = [r for r in recipe["reagents"] if r not in here]
+                    if now:
+                        recipe["reagents"].append({"id": int(item), "name": name, "qty": now})
+            n += changed
+    if n:
+        print(f"Recipes: {n} put right from the game's own tables (data/recipe_fixes.json).")
+    return n
+
+
+def fix_recipe_skills(profession_data, fixes=None):
+    """The skill a recipe item asks for in the game, where ours was read before it changed or was another number."""
+    skills, n = (fixes if fixes is not None else load_json(RECIPE_FIXES, {}) or {}).get("skills") or {}, 0
+    for profession in profession_data:
+        for recipe in profession["recipes"]:
+            fix = skills.get(str(recipe.get("id")))
+            if fix and fix[0] == recipe["name"] and recipe.get("skill") == fix[1]:
+                recipe["skill"], n = fix[2], n + 1
+                recipe.pop("skill_note", None)
+    if n:
+        print(f"Recipes: {n} skill levels put right from the recipe items (data/recipe_fixes.json).")
+    return n
+
+
+def drop_missing_recipes(profession_data, for_sale, fixes=None):
+    """Recipes left over from Season of Discovery, for items this game doesn't have: out, unless one is for sale at any
+    auction house after all (for_sale: the item ids listed anywhere this hour)."""
+    gone, n = (fixes if fixes is not None else load_json(RECIPE_FIXES, {}) or {}).get("gone") or {}, 0
+    for profession in profession_data:
+        keep = [r for r in profession["recipes"] if gone.get(str(r.get("id"))) != r["name"] or r.get("item_id") in for_sale]
+        n += len(profession["recipes"]) - len(keep)
+        profession["recipes"] = keep
+    if n:
+        print(f"Recipes: {n} left out, for items the game doesn't have (data/recipe_fixes.json).")
+    return n
+
+
 RECIPES_REFRESHED = []  # professions downloaded this run
 
 
@@ -5016,6 +5075,10 @@ def main():
             errors.append(str(err))
     if not profession_data:
         raise UpdateError("No profession could be loaded. " + " | ".join(errors))
+    try:
+        fix_recipes(profession_data)
+    except Exception as err:  # never let this stop the update
+        print(f"WARNING: recipe fixes skipped: {err}", file=sys.stderr)
 
     all_recipes = [r for p in profession_data for r in p["recipes"]]
     reagent_ids = {r["id"] for recipe in all_recipes for r in recipe["reagents"]}
@@ -5052,6 +5115,10 @@ def main():
             for recipe in profession["recipes"]:
                 recipe.pop("_hand", None)
     try:
+        fix_recipe_skills(profession_data)
+    except Exception as err:
+        print(f"WARNING: recipe skill fixes skipped: {err}", file=sys.stderr)
+    try:
         pattern_ids = attach_patterns(profession_data)
     except Exception as err:  # Recipes to hunt is an extra
         print(f"WARNING: recipe patterns skipped: {err}", file=sys.stderr)
@@ -5069,6 +5136,11 @@ def main():
             print(f"WARNING: {rname} (ruleset {rid}) skipped: {err}", file=sys.stderr)
     if not results:
         raise UpdateError("No auction house data could be loaded for any ruleset. Check 'region' and 'rulesets' in config.json.")
+    try:
+        drop_missing_recipes(profession_data, {int(i) for houses_, _ in results.values() for items in houses_.values() for i in items})
+        all_recipes = [r for p in profession_data for r in p["recipes"]]
+    except Exception as err:
+        print(f"WARNING: leftover recipes kept: {err}", file=sys.stderr)
     try:   # inflated listings (gold sellers' laundering) out before prices, flips, sales or anything else use them
         cached = load_json(ITEM_CACHE, {}) or {}
         limits = find_inflated(listings, cached.get("items") if isinstance(cached.get("items"), dict) else {})
