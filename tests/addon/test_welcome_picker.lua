@@ -19,6 +19,17 @@ check("trade: arrow off", on("Floating route arrow") == false)
 check("trade: profit panel off", on("Profit panel in the profession window") == false)
 check("trade: tiles shop + auctions only", d.homeTiles.shop and d.homeTiles.auctions and not d.homeTiles.routes and not d.homeTiles.cds)
 check("trade: remembered", d.doing and d.doing.trade and not d.doing.gather)
+-- the Dungeon tracker has nothing to do with herbs and ore (12/30/2026: it went off with Gather, and a tester never saw it open)
+for _, p in ipairs({ { craft = true }, { trade = true }, { craft = true, trade = true }, { gather = true } }) do
+  S.applyDoing(p) check("Dungeon tracker stays on, whatever you pick", on("Dungeon tracker") == true and not (d.doingOff or {})["Dungeon tracker"])
+end
+S.applyDoing({ trade = true })
+d.runTracker = false d.doingOff["Dungeon tracker"] = true   -- as an earlier version left it
+fireAll("PLAYER_LOGIN")
+check("one an earlier pick turned off is back at login", on("Dungeon tracker") == true and d.doingOff["Dungeon tracker"] == nil)
+spec("Dungeon tracker").set(d, false) fireAll("PLAYER_LOGIN")
+check("one you turned off yourself stays off", on("Dungeon tracker") == false)
+spec("Dungeon tracker").set(d, true)
 -- nothing picked: everything the picker turned off comes back
 S.applyDoing({})
 check("none picked: all on", on("Floating route arrow") == true and on("Margin panel at the auction house") == true

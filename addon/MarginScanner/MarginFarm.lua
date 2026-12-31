@@ -359,6 +359,7 @@ function MF.entered(r)
     d.farm = f
   end
   f.with = group() > 1 and group() or nil
+  if f.hand or r.hand then f.hand, r.hand = true, true end   -- (you opened it yourself: for the whole session)
   if f.closed then r.hideTracker = true end   -- (the x is for the whole session)
   f.out, f.reset, f.why, f.opens = nil, nil, nil, nil
 end
@@ -432,9 +433,10 @@ end
 -- What the window shows: "in" (farming now), "out" (just back outside), "done" (the session's card), nil: the tracker as it is.
 function MF.view(r)
   local f = farm()
-  if not f or not MR.on() or f.closed or not (MarginHub and MarginHub.pick) then return nil end
+  if not f or f.closed or not (MarginHub and MarginHub.pick) or MarginUI.on and not MarginUI.on("dungeons") then return nil end
+  if not f.hand and not MR.on() then return nil end
   if r and r.inAt then return MF.solo(r) and not MF.full(r) and not r.hideTracker and "in" or nil end
-  if MF.full(f) or MarginUI.quiet and MarginUI.quiet() then return nil end
+  if MF.full(f) or not f.hand and MarginUI.quiet and MarginUI.quiet() then return nil end
   if f.done then return "done" end
   if not f.out then return nil end
   local last = lately(f)
@@ -448,6 +450,7 @@ function MF.why()
   local where = r and r.inAt and tostring(r.i) .. " (" .. tostring(r.id) .. ")" or inAny() and "inside, but no run started" or "outside"
   local why
   if MarginUI.on and not MarginUI.on("dungeons") then why = "Dungeons is off in Settings > Features"
+  elseif f and f.hand and not f.closed and MF.view(r) then why = nil   -- (opened by hand: the two below don't count)
   elseif d.runTracker == false then why = "the dungeon tracker is off (/margin tracker on)"
   elseif r and r.inAt then
     if MarginUI.quiet and MarginUI.quiet() and not MR.shown() then why = "Quiet mode is on"
@@ -458,6 +461,7 @@ function MF.why()
       local c = MF.here(r.id)
       why = n < 2 and "you had a group earlier in this run" or c > 1 and c - 1 .. " of your group may be in here with you" or "your group is elsewhere: it opens after a minute"
     end
+  elseif MarginUI.quiet and MarginUI.quiet() then why = "Quiet mode is on"
   elseif not (f and f.out) then why = "it opens when you go into a dungeon alone" end
   return ver .. " \194\183 " .. where .. " \194\183 group of " .. math.max(1, n) .. " \194\183 " .. (why and "farm view: no, " .. why or MF.view(r) and "farm view: yes" or "farm view: no, and it should be there")
 end
@@ -550,7 +554,7 @@ function MF.stop()
   local is, once = over(f)
   if not is or InCombatLockdown and InCombatLockdown() then return end
   -- (only for someone who had it up: not closed, not on Full clear, not in Quiet mode)
-  if once or f.closed or not (V and V.kind) or MF.full(f) or MarginUI.quiet and MarginUI.quiet() or not howItWent(f) then d.farm = nil MR.hide() return end
+  if once or f.closed or not (V and V.kind) or MF.full(f) or not f.hand and MarginUI.quiet and MarginUI.quiet() or not howItWent(f) then d.farm = nil MR.hide() return end
   f.done = true
   if MR.shown() then MR.refresh() end
 end
@@ -558,13 +562,20 @@ end
 function MF.close()
   local d, f = gdb(), farm()
   if not f then return end
-  if f.done then d.farm = nil else f.closed = true end
+  if f.done then d.farm = nil else f.closed, f.hand = true, nil end
 end
-function MF.reopen()   -- /margin tracker
+-- /margin tracker, and Small window on the Solo farms page. bySwitch: only turned back on, so the settings say when it opens.
+function MF.reopen(bySwitch)
   local f = farm()
   if not f then return false end
   f.closed = nil
+  if not bySwitch then f.hand = true end
   return true
+end
+-- Going (back) into what you're farming with a window you opened yourself.
+function MF.byHand(r)
+  local f = farm()
+  return f and r and f.hand == true and not f.closed and not f.done and f.id == r.id and not (f.out and over(f)) or false
 end
 
 -- What to do while the next copy isn't open: your bags, and a route in the zone you're standing in.

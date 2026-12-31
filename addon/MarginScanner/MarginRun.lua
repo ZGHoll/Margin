@@ -646,7 +646,7 @@ local function build()
   f.title:SetTextColor(MarginUI.rgb("gold"))
   f.close = MarginUI.close(f, function()
     local r = run()
-    if r then r.hideTracker = true end   -- closed for this run; the next dungeon opens it again
+    if r then r.hideTracker, r.hand = true, nil end   -- closed for this run; the next dungeon opens it again
     if MarginFarm and MarginFarm.close then MarginFarm.close() end   -- (farming alone: for the whole session)
     f:Hide()
   end)
@@ -1025,11 +1025,23 @@ function MR.next()
   MR.show(true)
 end
 
--- Shown when a run starts or you go back in (unless you closed it for this run or turned it off).
+-- Shown when a run starts or you go back in (unless you closed it for this run or turned it off). force: you opened it yourself.
+-- Then it stays with this run, and with the farm it's part of, also with the switch off or in Quiet mode: after dying, a /reload
+-- or stepping out it was gone again (12/30/2026, a tester).
 function MR.show(force)
   local r = run()
-  if not r or (not force and (not on() or r.hideTracker or (MarginUI.quiet and MarginUI.quiet()))) then return end
+  if not r then return end
+  if force then r.hand = true
+  elseif r.hideTracker then return
+  elseif not (r.hand or MarginFarm and MarginFarm.byHand and MarginFarm.byHand(r)) and (not on() or MarginUI.quiet and MarginUI.quiet()) then MR.hide() return end   -- (nor the last farm's card)
   MR.open(force)
+end
+-- Turned off (its switch, /margin tracker off): one you opened yourself goes too.
+function MR.off()
+  local r = run()
+  if r then r.hand = nil end
+  if MarginFarm and MarginFarm.state and MarginFarm.state() then MarginFarm.state().hand = nil end
+  MR.hide()
 end
 function MR.open(force)
   win = win or build()
@@ -1092,14 +1104,14 @@ function MR.command(rest)
   if a == "on" then
     d.runTracker = nil
     if r then r.hideTracker = nil MR.show() end
-    if MarginFarm and MarginFarm.reopen() and not (r and r.inAt) then MarginFarm.outside() end
+    if MarginFarm and MarginFarm.reopen(true) and not (r and r.inAt) then MarginFarm.outside() end
   elseif a == "off" then
     d.runTracker = false
-    MR.hide()
+    MR.off()
   elseif a == "new" or a == "next" then MR.next() return
   elseif a == "check" and MarginFarm and MarginFarm.why then say(MarginFarm.why()) return
   elseif r and r.inAt then
-    if MR.shown() then r.hideTracker = true MR.hide() return end
+    if MR.shown() then r.hideTracker = true MR.off() return end
     r.hideTracker = nil
     if MarginFarm then MarginFarm.reopen() end
     MR.show(true)
