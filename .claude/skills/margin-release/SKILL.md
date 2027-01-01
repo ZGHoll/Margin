@@ -17,7 +17,8 @@ round it.
 - The release builds from `main`. Confirm the code he tested is the code on `main` (compare the files).
 - The version in the `.toc`, the top section of `addon/RELEASE_NOTES.md` and `site/whats-new.html` all say the same
   number. Only the top section of the notes is sent.
-- Notes are for players: New / Changed / Fixed, what they'll see, no file names, no testers' names.
+- Notes are for players: New / Changed / Fixed, what they'll see, no file names, no testers' names, and nothing made
+  only for testing (`/margin ah timer`, `/margin lag`, pretend alerts).
 - `margin-check` passes with nothing skipped, or the "Tests" workflow is green on that exact commit.
 
 ## Upload
@@ -34,4 +35,4 @@ the release is out, and a second run would upload it twice. A Wago failure is a 
 - Move `addon-live` to the released commit (step 7 in CLAUDE.md). If this is forgotten, the daily price release ships
   the old code.
 - Bring HANDOFF.md up to date: released version, what's still waiting.
-- Give Zach the Discord post in a code block. A tweet only if he asks.
+- Give Zach the Discord post in a code block, with the Windows app and the Discord linked. A tweet only if he asks.

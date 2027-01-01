@@ -112,7 +112,7 @@ do
   GetNetStats, GetFramerate, d.ahTimes = nil, nil, { "12/27 17:21:00 Cancel Dreamfoil: no answer" }
   check("only one, unanswered", MR.times():find("Cancel 1: none answered", 1, true) ~= nil, MR.times())
 end
-MarginGold.db().ahTimes = { "01/01 10:00:00 Buy something" }
+MarginGold.db().ahTimes = { os.date("%m/%d", os.time() + 2 * 86400) .. " 10:00:00 Buy something" }   -- (never today: "01/01" failed on New Year)
 SlashCmdList.MARGINSCANNER("ah timer")
 check("on another day: starts over", MH.timing() and MarginGold.db().ahTimes == nil)
 done()

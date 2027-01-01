@@ -61,6 +61,8 @@ jobs:
       - name: Post the list pictures in #general-testing
         if: inputs.samples
         run: python3 -m pip install -q pillow && python3 tools/discord_bot.py samples
+      - name: Correct the newest addon version's post, if its notes changed since
+        run: python3 tools/discord_bot.py correct
       - name: Post a new Windows app version
         if: github.event_name == 'push'
         run: |

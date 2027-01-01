@@ -44,12 +44,15 @@ Creature names and zones for "Drops from" entries come from the same sources abo
 
 NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
 
-## Efficient Games / EG Link (herb and ore spots seen by players)
+## Efficient Games / EG Link (herb and ore spots seen by players, what trainers ask, which items exist)
 
 Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `routes/node_entries.json` contain data from
 [Efficient Games](https://efficient.games) ([eg-link-output-wowf](https://github.com/JIVESCORP/eg-link-output-wowf)), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: only herbs and ore, turned into zone map positions, spots close
 together merged (`tools/eg_link_nodes.py`). The routes on the site and in Margin Tools use them.
+
+Since 31 Dec 2026 `data/recipe_fixes.json` has the skill trainers ask for a craft and which crafted items don't exist, from the same data.
+Changed: only where our own recipe data was wrong or unconfirmed (`tools/recipe_check.py`).
 
 ## Everloot (herb and ore spots picked by players)
 
