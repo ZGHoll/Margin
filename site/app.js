@@ -456,11 +456,21 @@
   // Where to skin (skins.json from routes/build_skins.py): what a beast's skin gives and what it drops itself, each at
   // the house's price after its cut, never under what a vendor pays; best gold per hour first. sold(item) says how many
   // sell there in a day (null: not known yet): what an hour gives beyond that counts at what a vendor pays, as in the
-  // addon (addon_skin_sold), or one grey tooth listed at 1g makes a level 10 zone read 9g an hour.
+  // addon (addon_skin_sold), or one grey tooth listed at 1g makes a level 10 zone read 9g an hour. And a price at 8 times or
+  // more the middle one at the other houses (3 or more have it) is somebody's hope: it counts as that middle price, or a level 5
+  // zone reads 82g an hour (01/01/2027: every Scorpid Stinger on the house was put up for 2g, 40 copper the day before).
   function skinRows(sd, data, s, sold) {
     var cut = 1 - s.gCut, prices = {}, sells = {};
+    function elsewhere(item) {
+      var o = Object.keys(data.prices || {}).filter(function (h) { return h !== String(s.house); }).map(function (h) { return (data.prices[h][item] || [])[1]; })
+        .filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; });
+      return o.length >= 3 ? o[o.length >> 1] : 0;
+    }
     function price(item) {
-      if (prices[item] === undefined) { var found = priceFor(data, s.house, item, s.gBasis, false); prices[item] = found ? found.price * cut : 0; }
+      if (prices[item] === undefined) {
+        var found = priceFor(data, s.house, item, s.gBasis, false), p = found ? found.price : 0, mid = p ? elsewhere(item) : 0;
+        prices[item] = (mid && p >= 8 * mid ? mid : p) * cut;
+      }
       return prices[item];
     }
     function aDay(item) {

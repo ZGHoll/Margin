@@ -32,6 +32,12 @@ check("nothing sold: only what a vendor pays", near(all.a.perNode, 0.2 * 0.01 + 
 all = by(skinRows(sd, data, s, () => null));
 check("sales not known yet: as listed", near(all.a.perNode, 0.45 + 0.2 * 0.45 + 0.02));
 check("a house without prices: no crash", skinRows(sd, data, { house: "8", gBasis: "p25", gCut: 0 }, () => 1).length === 2);
+// every one on the house put up for a fortune: it counts as what it goes for at the other houses (01/01/2027, 82g an hour at level 5)
+const hope = (p3, others) => ({ ...data, prices: Object.assign({ 7: { ...data.prices[7], 3: row(p3) } }, ...others.map((v, i) => ({ [20 + i]: { 3: row(v) } }))) });
+const own = (d) => by(skinRows(sd, d, s, null)).b.own - 0.1 * 0.45 - 0.01;
+check("8 times the middle price elsewhere or more: that middle price", near(own(hope(2, [0.01, 0.02, 0.05])), 0.25 * 0.02 * 0.9), own(hope(2, [0.01, 0.02, 0.05])));
+check("under that: as listed here", near(own(hope(2, [0.2, 0.26, 0.4])), 0.25 * 1.8));
+check("only two other houses have it: as listed here", near(own(hope(2, [0.01, 0.02])), 0.25 * 1.8));
 // the real file
 const real = JSON.parse(fs.readFileSync(path.join(__dirname, "../../site/skins.json"), "utf8"));
 check("the file has the grounds, with loops, spots and known beasts", real.grounds.length >= 90 && real.grounds.every((g) => g.profession === "Skinning" && g.waypoints.length >= 3 && g.stands.length > 5 &&

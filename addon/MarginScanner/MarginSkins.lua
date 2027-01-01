@@ -86,11 +86,11 @@ local function price(id, vendor)
   local P, c = ns.MarginPrices and ns.MarginPrices.prices, nil
   if house then
     local p = P and P[house] and P[house][id]
-    if p and p > 0 then c = p
-    elseif ns.MarginAuction and ns.MarginAuction.normal then
-      local n, how = ns.MarginAuction.normal(id, house)
-      if n and n > 0 and how ~= "rough" then c = how == "fair" and n * 0.5 or n end   -- (few listed: half, as for dungeon drops)
-    end
+    local n, how
+    if ns.MarginAuction and ns.MarginAuction.normal then n, how = ns.MarginAuction.normal(id, house) end
+    -- (8 times its usual price or more today is somebody's hope: every Scorpid Stinger up for 2g, 40 copper the day before, 01/01/2027)
+    if p and p > 0 then c = n and n > 0 and p >= 8 * n and n or p
+    elseif n and n > 0 and how ~= "rough" then c = how == "fair" and n * 0.5 or n end   -- (few listed: half, as for dungeon drops)
     if c and G and G.cutFor then c = c * (1 - G.cutFor(house)) end
   elseif G and G.averageOf then
     c = (G.averageOf(id) or 0) * 0.95

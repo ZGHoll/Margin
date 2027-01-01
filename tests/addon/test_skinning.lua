@@ -80,6 +80,14 @@ do
   local _, skins = with(nil, { [id] = 1000 })
   local _, fewer = with(id .. ":1", { [id] = 1000 })
   check("a skin nobody buys counts less too, in the list of what one gives as well", fewer < skins and math.abs(SK.gives(kodo)[1][3] * kodo.fn - fewer) < 1, skins .. " " .. fewer)
+  -- today's price a fortune over its usual one: it counts as the usual one
+  local normal = MarginAuction.normal
+  MarginAuction.normal = function(id) if id == 4779 then return 200, "good" end end
+  local hoped = with(nil)
+  MarginAuction.normal = function(id) if id == 4779 then return 4000, "good" end end
+  local dear = with(nil)
+  MarginAuction.normal = normal
+  check("100 times its usual price today: the usual one counts; 5 times: today's", hoped < all / 20 and dear == all, hoped .. " " .. dear .. " " .. all)
   MarginPrices.prices, MarginPrices.skinSold, d.house = keep, had, was
   check("back as it was", select(1, SK.each(fs)) == skin)
 end
