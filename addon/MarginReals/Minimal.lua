@@ -73,6 +73,8 @@ local function row(f, i)
   b.n:SetPoint("RIGHT", -8, 0)
   b.coin = coin(b, 12)
   b.coin:SetPoint("RIGHT", -26, 0)
+  b.done = U.check(b, 15)
+  b.done:SetPoint("RIGHT", -8, 0)
   b.name:SetPoint("RIGHT", b.coin, "LEFT", -6, 0)
   b.key = false
   b.tip = function(tip)
@@ -101,7 +103,12 @@ function R.miniDraw(c, today, left)
   set(f.n, c.have >= cap - 10 and gold(c.have) or tostring(c.have))
   f.left:ClearAllPoints()
   f.left:SetPoint("TOPRIGHT", -12, -31)
-  set(f.left, white(total) .. " left today")
+  -- low: the first dungeon you're too low for. can: there's one you aren't
+  local list, low, can = ordered(c), nil, false
+  for _, x in ipairs(list) do
+    if not x.low then can = true elseif not low or x.d.low < low.low then low = x.d end
+  end
+  set(f.left, total == 0 and can and U.TICK .. " " .. white("All done today") or white(total) .. " left today")
   for _, k in ipairs({ f.reset, f.note, f.hint, f.line, f.more, f.all, f.only }) do k:Hide() end
   for _, t in ipairs({ f.rows, f.bosses }) do for _, b in ipairs(t) do b:Hide() end end
   if fold then f:SetHeight(54) return end
@@ -109,14 +116,11 @@ function R.miniDraw(c, today, left)
   f.reset:Show()
 
   local only = (here or place) and not all
-  local y, bi, shown, listed, low, can = 66, 0, 0, 0, nil, false   -- low: the first one you're too low for. can: there's one you aren't
-  for _, x in ipairs(ordered(c)) do
+  local y, bi, shown, listed = 66, 0, 0, 0
+  for _, x in ipairs(list) do
     local counts = not x.low   -- (one you left out of your road still gives Reals: there's no road here)
-    can = can or counts
-    if x.low and (not low or x.d.low < low.low) then low = x.d end
     local mine = here and x.d == here or not here and place and x.d.map == place.map
-    -- (a dungeon you've opened stays while it's open, also when you click its last boss: a wrong click can be taken back)
-    if only and mine or not only and counts and (x.left > 0 or open == x.d.key) then
+    if only and mine or not only and counts then   -- (a finished one stays, with its check: nothing moves, and a wrong click can be taken back)
       shown = shown + 1
       if counts then listed = listed + x.left end
       local b, alone = row(f, shown), only and here ~= nil
@@ -125,9 +129,11 @@ function R.miniDraw(c, today, left)
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", 4, -y)
       b:EnableMouse(not alone)
-      set(b.name, alone and x.d.key or x.d.short or x.d.key)
-      set(b.n, x.left == 0 and U.TICK or tostring(x.left))
-      b.coin:SetShown(x.left > 0)
+      local name, done = alone and x.d.key or x.d.short or x.d.key, x.left == 0
+      set(b.name, done and grey(name) or name)
+      set(b.n, done and "" or tostring(x.left))
+      b.coin:SetShown(not done)
+      b.done:SetShown(done)
       U.light(b, opened and not alone)
       b:Show()
       y = y + ROW
@@ -154,8 +160,7 @@ function R.miniDraw(c, today, left)
     end
   end
   if shown == 0 then
-    set(f.note, low and not can and "The first bosses with Reals are in " .. white(low.short or low.key) .. ", from level " .. low.low .. "."
-      or U.TICK .. " " .. white("Nothing left today."))
+    set(f.note, low and "The first bosses with Reals are in " .. white(low.short or low.key) .. ", from level " .. low.low .. "." or "")
     f.note:SetPoint("TOPLEFT", 12, -y - 3)
     f.note:Show()
     y = y + high(f.note) + 8
