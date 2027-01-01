@@ -18,7 +18,7 @@ window.T = {
   money(e) { let v = 0, n = ""; e.childNodes.forEach(x => { if (x.nodeType === 3) n += x.data; else { const k = x.className || ""; const f = /\\bg\\b/.test(k) ? 1e4 : /\\bs\\b/.test(k) ? 100 : 1; v += (parseInt(n.replace(/[^\\d]/g, ""), 10) || 0) * f; n = ""; } }); return v; },
   q(s) { return document.querySelector(".k-page:not([hidden]) " + s); },
   all(s) { return [...document.querySelectorAll(".k-page:not([hidden]) " + s)]; },
-  off() { const l = T.q(".k-lf"), a = l && l.querySelector(".k-ptr"), r = l && l.querySelector("li .on"); if (!a || !r || getComputedStyle(a).opacity === "0") return null; return Math.abs(a.getBoundingClientRect().top - r.closest("li").getBoundingClientRect().top); }
+  off() { const l = T.q(".k-lf"), a = l && l.querySelector(".k-ptr"), r = l && l.querySelector("li .on"); if (!a || !r || getComputedStyle(a).opacity === "0" || getComputedStyle(a).display === "none") return null; return Math.abs(a.getBoundingClientRect().top - r.closest("li").getBoundingClientRect().top); }
 };
 """
 
@@ -77,7 +77,7 @@ with sync_playwright() as p:
         pg.locator(".k-page:not([hidden]) ul.b li:nth-child(1) .k-row").hover()
         pg.wait_for_timeout(700)
         ok("Plan: pointing at a craft shows it", pg.evaluate("T.q('.k-ly.on h2').textContent === T.q('ul.b li b').textContent"))
-        ok("Plan: and the arrow follows", pg.evaluate("T.off()") < 1)
+        ok("Plan: and it's the one lit", pg.evaluate("T.all('.k-row.on').length === 1 && T.q('.k-row.on') === T.q('ul.b li .k-row')"))
     # yours: professions, level, on your own; remembered
     tap(pg, ".k-you")
     pg.wait_for_timeout(300)

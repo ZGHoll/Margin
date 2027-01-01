@@ -46,7 +46,7 @@ with sync_playwright() as p:
     c.route("**/look.css*", lambda r: r.fulfill(body=late, content_type="text/css"))
     c.route(re.compile(r"/fonts/barlow"), lambda r: (time.sleep(1.2), r.fallback()))
     c.add_init_script("try { localStorage.setItem('margin-landed2', '1'); localStorage.setItem('forever-region-yes', '1'); } catch (e) {}")
-    pg = c.new_page(); pg.goto("https://margintools.app/plan", wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(4200)
+    pg = c.new_page(); pg.goto("https://margintools.app/crafting", wait_until="domcontentloaded"); say_yes(pg); pg.wait_for_timeout(4200)
     ptr = settled(pg, ".k-page .k-ptr"); on = pg.evaluate(BOX, ".k-page ul .on")
     R.ok("late letters: the arrow is on its row", bool(on and ptr) and near((on["t"] + on["b"]) / 2, (ptr["t"] + ptr["b"]) / 2, 0.6), (on, ptr)); c.close()
     # a small window made big, and the page never hears of it from the window (12/29/2026, Zach's screenshot: the price line kept the
@@ -91,7 +91,8 @@ with sync_playwright() as p:
             if n == "plan" and z > 1:
                 st = pg.evaluate(BOX, ".k-page .k-st"); R.ok(f"{m}: the picture ends with the window", near(st["b"], h, 2) and near(st["r"], w, 20), st)
                 cap = pg.evaluate(BOX, ".k-page .k-cap"); R.ok(f"{m}: its details are in view", cap["b"] <= h and cap["t"] > st["t"], cap)
-                R.ok(f"{m}: over half the window is used", (cap["r"] - on["l"]) / w > (0.5 if w == 3440 else 0.6), (on["l"], cap["r"]))
+                ends = pg.evaluate("[...document.querySelectorAll('.k-plan .k-ul li')].map(l => l.getBoundingClientRect()).reduce((a, q) => [Math.min(a[0], q.left), Math.max(a[1], q.right)], [1e9, 0])")
+                R.ok(f"{m}: most of the window is used, as much left as right", (ends[1] - ends[0]) / w > (0.5 if w == 3440 else 0.7) and near(ends[0], w - ends[1], 24), ends)
         R.ok(f"{m}: no errors", not pg.errs, pg.errs[:2]); c.close()
 
     # what follows the mouse, at Zach's size
@@ -132,11 +133,11 @@ with sync_playwright() as p:
     R.ok("an item packed flies from its row to its slot", fly and near(fly[0], src["l"], 4) and near(fly[1], src["t"], 4) and near(fly[3], slot["l"], 4) and near(fly[4], slot["t"], 4), (src, slot, fly))
     R.ok("no errors", not pg.errs, pg.errs[:2]); c.close()
 
-    # the first visit's arrow lands on the tip of the row's own
+    # the first visit's arrow comes round and hits the big number
     c, pg = visit(b, "plan", 2560, 1284, first=True)
     end = pg.evaluate("""() => new Promise(r => { const t = Date.now(), go = () => { const s = document.querySelector('.k-land svg'); const a = s && s.getAnimations()[0]; if (!a) { Date.now() - t > 9000 ? r(null) : requestAnimationFrame(go); return; }
-      const f = a.effect.getKeyframes().pop().transform.match(/-?[\\d.]+/g).map(Number), z = document.documentElement.currentCSSZoom || 1, q = document.querySelector('.k-plan .k-ptr').getBoundingClientRect(); r([f[1] * z, f[2] * z, q.right, q.top + q.height / 2]); }; go(); })""")
-    R.ok("the first arrow lands on the tip", end and near(end[0], end[2], 6) and near(end[1], end[3], 6), end); c.close()
+      const f = a.effect.getKeyframes().pop().transform.match(/-?[\\d.]+/g).map(Number), z = document.documentElement.currentCSSZoom || 1, q = document.querySelector('.k-plan .k-ans b').getBoundingClientRect(); r([f[1] * z, f[2] * z, q.right + 14 * z, q.top + q.height / 2]); }; go(); })""")
+    R.ok("the first arrow lands by the number", end and near(end[0], end[2], 8) and near(end[1], end[3], 6), end); c.close()
 
     # a browser that scales in its own way: left at its normal size
     c, pg = visit(b, "plan", 2560, 1284, old=True)
