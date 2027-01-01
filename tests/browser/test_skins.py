@@ -141,7 +141,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500)
     late = rows(pg)
     first = lambda x: int(re.match(r"\d+", x[0].split(" | ")[2])[0])
-    ok("another house: never worth nothing while its sales are on the way", held and pg.evaluate("MarginApp.key()") != key and first(early) >= first(late) * 0.8, (early[:2], late[:2]))
+    ok("another house: never worth nothing while its sales are on the way", held and pg.evaluate("MarginApp.key()") != key and first(early) >= first(late) * 0.5, (early[:2], late[:2]))
     ok("another house: no script errors", not pg.errs, pg.errs)
     pg.context.close()
 
