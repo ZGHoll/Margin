@@ -1,4 +1,4 @@
--- Margin Tools: Undermine Reals. What gives Tarnished Undermine Reals, and what Pix Xizzix takes them for.
+-- Margin Tools: Real Quick. What gives Tarnished Undermine Reals, and what Pix Xizzix takes them for.
 -- How many each boss gives: kills recorded in EG Link's open data (github.com/JIVESCORP/eg-link-output-wowf, CC BY 4.0), 1.60.1.71037 to
 -- 1.60.1.71619. The numbers in front are the game's own for each boss fight (its DungeonEncounter table), so this works in every language.
 -- What it gets wrong it learns: a boss that gives another number, or one missing here (MarginReals.lua, R.learn).

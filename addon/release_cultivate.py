@@ -1,6 +1,6 @@
 """
 Packages Margin Tools: Cultivate (addon/MarginCultivate) and uploads it to CurseForge, with Margin Tools as a required
-dependency. Run by .github/workflows/release-cultivate.yml. release_reals.py does the same for Margin Tools: Undermine Reals. Same secret and game version lookup as release.py.
+dependency. Run by .github/workflows/release-cultivate.yml. release_reals.py does the same for Margin Tools: Real Quick. Same secret and game version lookup as release.py.
 DRY_RUN=1 builds the zip and checks the game version, but uploads nothing.
 """
 

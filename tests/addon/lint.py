@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ADDON = ROOT / "addon" / "MarginScanner"
-REALS = ROOT / "addon" / "MarginReals"   # Margin Tools: Undermine Reals, by the same rules
+REALS = ROOT / "addon" / "MarginReals"   # Margin Tools: Real Quick, by the same rules
 KNOWN = Path(__file__).with_name("known_names.txt")
 OLD = Path(__file__).with_name("outdated_names.txt")
 SKIP = {"Prices.lua", "PricesEU.lua", "Routes.lua", "Skins.lua", "Accounts.lua"}   # data files: plain globals, moved into Margin's own table by ns.takeIn
@@ -26,7 +26,7 @@ OURS = {"MarginScannerDB": "the saved file", "SLASH_MARGINSCANNER1": "/margin", 
         "MarginTools": "the way in for Bindings.xml and other addons", "MarginUI": "for PricesEU.lua while loading; the first file after it takes it away",
         "MarginTools_OnAddonCompartmentClick": "the .toc names it", "MarginTools_OnAddonCompartmentEnter": "the .toc names it",
         "MarginTools_OnAddonCompartmentLeave": "the .toc names it",
-        "MarginRealsDB": "Undermine Reals' saved file", "MarginReals_OnAddonCompartmentClick": "its .toc names it"}
+        "MarginRealsDB": "Real Quick's saved file", "MarginReals_OnAddonCompartmentClick": "its .toc names it"}
 MOST = 60   # upvalues a function may have in Lua 5.1
 crowded = []
 LUAC = shutil.which("luac5.3") or shutil.which("luac") or shutil.which("texluac")

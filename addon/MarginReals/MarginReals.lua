@@ -1,4 +1,4 @@
--- Margin Tools: Undermine Reals (Zach, 01/01/2027: "track the Undermine Reals earned by the player, show what bosses are left for the day").
+-- Margin Tools: Real Quick (Zach, 01/01/2027: "track the Undermine Reals earned by the player, show what bosses are left for the day").
 -- An addon of its own that needs Margin Tools (2.1 or newer). This file counts: what you have, what you earned each day, and which bosses
 -- you've had today. Plan.lua works out the shortest runs to your item, Window.lua draws them, Data.lua says who gives what.
 --  * The game has no list of what you've had already. So: a boss dies (the game says which, by number), and when Reals come in right
@@ -14,7 +14,7 @@ if type(M) ~= "table" or not M.MarginUI or not M.MarginHub then
   R.off = true   -- (the other files stop here too)
   local f = CreateFrame("Frame")
   f:RegisterEvent("PLAYER_LOGIN")
-  f:SetScript("OnEvent", function() say("Undermine Reals needs Margin Tools 2.1 or newer. Update Margin Tools and it's there.") end)
+  f:SetScript("OnEvent", function() say("Real Quick needs Margin Tools 2.1 or newer. Update Margin Tools and it's there.") end)
   return
 end
 R.M = M

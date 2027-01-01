@@ -14,7 +14,7 @@ do
   local raw = dofile
   dofile = function(p)
     if type(p) == "string" and p:find("addon/MarginScanner/", 1, true) then return assert(loadfile(p))("MarginScanner", PRIVATE or _G) end
-    if type(p) == "string" and p:find("addon/MarginReals/", 1, true) then REALS = REALS or {} return assert(loadfile(p))("MarginReals", REALS) end   -- (Margin Tools: Undermine Reals)
+    if type(p) == "string" and p:find("addon/MarginReals/", 1, true) then REALS = REALS or {} return assert(loadfile(p))("MarginReals", REALS) end   -- (Margin Tools: Real Quick)
     return raw(p)
   end
 end

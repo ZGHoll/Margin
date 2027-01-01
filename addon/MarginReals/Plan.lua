@@ -1,4 +1,4 @@
--- Margin Tools: Undermine Reals. The road to your item: which dungeons to run on which day so you have enough by the day you picked, in the
+-- Margin Tools: Real Quick. The road to your item: which dungeons to run on which day so you have enough by the day you picked, in the
 -- least time. Only dungeons with a time: your own (two full clears or more), other players' real ones, or Margin's estimate ("about").
 
 local R = select(2, ...)

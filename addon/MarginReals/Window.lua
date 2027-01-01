@@ -1,4 +1,4 @@
--- Margin Tools: Undermine Reals. The windows (Zach, 01/01/2027: "I like 5 with 4"): the road to your item, and a small one that stays up and
+-- Margin Tools: Real Quick. The windows (Zach, 01/01/2027: "I like 5 with 4"): the road to your item, and a small one that stays up and
 -- folds to a line. Made of Margin Tools' own pieces, so both themes and the window size follow. Drawn only while open.
 
 local R = select(2, ...)
@@ -635,7 +635,7 @@ local function frame(name, w, key, x, y)
   end
   UI.round(f, 6)
   local t = text(f, 10)
-  t:SetText("UNDERMINE REALS")
+  t:SetText("REAL QUICK")
   UI.titleBand(f, t, 10, 11)
   f:Hide()
   return f
@@ -892,11 +892,11 @@ M.MarginCommands.reals = { run = function(rest)
     return
   end
   R.toggle2()
-end, help = { "/margin reals", "Undermine Reals: the road to your item, which bosses still give one today (/margin reals small for the small window)" } }
+end, help = { "/margin reals", "Real Quick: the quickest runs to your Undermine Reals, and which bosses still give one today (/margin reals small for the small window)" } }
 function MarginReals_OnAddonCompartmentClick() R.toggle2() end
 local menu = M.MarginMinimap and M.MarginMinimap.MENU
 if menu then
-  for i, m in ipairs(menu) do if m == false then table.insert(menu, i, { "Undermine Reals", R.toggle2 }) break end end
+  for i, m in ipairs(menu) do if m == false then table.insert(menu, i, { "Real Quick", R.toggle2 }) break end end
 end
 for _, g in ipairs(M.MarginSettings and M.MarginSettings.GROUPS or {}) do
   for i, row in ipairs(g[2] or {}) do

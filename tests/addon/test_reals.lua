@@ -1,4 +1,4 @@
--- Margin Tools: Undermine Reals (its own addon, needs Margin Tools): counting Reals, whose they were, the road to your item, the windows.
+-- Margin Tools: Real Quick (its own addon, needs Margin Tools): counting Reals, whose they were, the road to your item, the windows.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
 MarginTools = MarginTools or _G
@@ -368,7 +368,7 @@ check("/margin reals", MarginCommands.reals ~= nil)
 MarginCommands.reals.run("")
 check("the command closes it too", not win:IsShown())
 local inMenu, inSet = false, false
-for _, x in ipairs(MarginMinimap.MENU) do if x and x[1] == "Undermine Reals" then inMenu = true end end
+for _, x in ipairs(MarginMinimap.MENU) do if x and x[1] == "Real Quick" then inMenu = true end end
 for _, g in ipairs(MarginSettings.GROUPS) do for _, x in ipairs(g[2]) do if x.label == "Reals beside the bosses" then inSet = x end end end
 check("in the minimap menu and in Settings", inMenu and inSet)
 inSet.set(nil, false) check("the switch", inSet.get() == false and MarginRun.noteFor({ id = 329 }, { name = "Ramstein the Gorger" }) == "") inSet.set(nil, true)
