@@ -111,6 +111,49 @@ end
 local function light(b, on) b.lit = on b.hot:SetShown(on) end
 local function say2(tip, t, r, g, b) tip:AddLine(t, r, g, b, true) end
 
+-- A row's coins from its right (or left) edge: taken ones grey.
+local function coins(b, list, size, x, step, right)
+  for _, t in ipairs(b.coins) do t:Hide() end
+  for i, gone in ipairs(list) do
+    local t = b.coins[i] or coin(b, size)
+    b.coins[i] = t
+    t:SetTexture(MEDIA .. (gone and "CoinGone" or "Coin"))
+    t:ClearAllPoints()
+    if right then t:SetPoint("RIGHT", -x - (#list - i) * step, 0) else t:SetPoint("LEFT", x + (i - 1) * step, 0) end
+    t:Show()
+  end
+end
+-- A boss: its coins and its name. A click says you've had it, or not after all.
+local function bossRow(p, w)
+  local b = clickable(p, w, 17)
+  b.coins = {}
+  b.name = text(b, 11, "white")
+  b.b = false
+  b:SetScript("OnClick", function() UI.click() R.toggle(b.b) if b:IsMouseOver() then b:GetScript("OnEnter")(b) end end)
+  b.tip = function(tip)
+    local c = R.me()
+    tip:SetText(b.b.said or b.b.name, 1, 1, 1)
+    say2(tip, c and R.has(c, b.b) and "You've had its Reals today. Click if you haven't." or "Click if you've had its Reals today already.", UI.rgb("grey"))
+  end
+  return b
+end
+local function bossDraw(b, one, c)
+  local has, n, g = R.has(c, one), R.worth(one), {}
+  b.b = one
+  for q = 1, n do g[q] = has end
+  coins(b, g, 12, 2, 5)
+  b.name:ClearAllPoints()
+  b.name:SetPoint("LEFT", 18 + (n - 1) * 5, 0)
+  b.name:SetPoint("RIGHT", 0, 0)
+  local say = (not one.said or one.said == one.name) and one.short or one.said or one.name
+  set(b.name, has and grey(say) or say)
+  light(b, false)
+  b:Show()
+end
+-- (Minimal.lua is made of the same pieces)
+R.ui = { W = W, PAD = PAD, MEDIA = MEDIA, TICK = TICK, grey = grey, gold = gold, white = white, plural = plural, coin = coin, picture = picture, bar = bar,
+  clickable = clickable, light = light, bossRow = bossRow, bossDraw = bossDraw }
+
 local win, small, page = nil, nil, "road"
 local opened = false       -- the dungeon whose bosses are shown (its key)
 local MOSTRUNS = 6         -- runs shown for one day before the rest go on one line
@@ -360,34 +403,7 @@ local function buildDungeons(f)
     rows[i] = b
     return b
   end
-  local function boss(i)
-    local b = bosses[i]
-    if b then return b end
-    b = clickable(p, 156, 17)
-    b.coins = {}
-    b.name = text(b, 11, "white")
-    b.b = false
-    b:SetScript("OnClick", function() UI.click() R.toggle(b.b) if b:IsMouseOver() then b:GetScript("OnEnter")(b) end end)
-    b.tip = function(tip)
-      local c = R.me()
-      tip:SetText(b.b.said or b.b.name, 1, 1, 1)
-      say2(tip, c and R.has(c, b.b) and "You've had its Reals today. Click if you haven't." or "Click if you've had its Reals today already.", UI.rgb("grey"))
-    end
-    bosses[i] = b
-    return b
-  end
-  -- its coins from the right (or left) edge: taken ones grey
-  local function coins(b, list, size, x, step, right)
-    for _, t in ipairs(b.coins) do t:Hide() end
-    for i, gone in ipairs(list) do
-      local t = b.coins[i] or coin(b, size)
-      b.coins[i] = t
-      t:SetTexture(MEDIA .. (gone and "CoinGone" or "Coin"))
-      t:ClearAllPoints()
-      if right then t:SetPoint("RIGHT", -x - (#list - i) * step, 0) else t:SetPoint("LEFT", x + (i - 1) * step, 0) end
-      t:Show()
-    end
-  end
+  local function boss(i) bosses[i] = bosses[i] or bossRow(p, 156) return bosses[i] end
   local function draw(c)
     local list = R.list(c)
     for _, t in ipairs({ rows, bosses }) do for _, b in ipairs(t) do b:Hide() end end
@@ -416,21 +432,10 @@ local function buildDungeons(f)
         local k = 0
         for _, one in ipairs(R.bosses(x.d)) do
           bi, k = bi + 1, k + 1
-          local z, n = boss(bi), R.worth(one)
-          local has = R.has(c, one)
-          z.b = one
+          local z = boss(bi)
           z:ClearAllPoints()
           z:SetPoint("TOPLEFT", 13 + ((k - 1) % 3) * 157, -y - math.floor((k - 1) / 3) * 17)
-          local g = {}
-          for q = 1, n do g[q] = has end
-          coins(z, g, 12, 2, 5)
-          z.name:ClearAllPoints()
-          z.name:SetPoint("LEFT", 18 + (n - 1) * 5, 0)
-          z.name:SetPoint("RIGHT", 0, 0)
-          local say = (not one.said or one.said == one.name) and one.short or one.said or one.name
-          set(z.name, has and grey(say) or say)
-          light(z, false)
-          z:Show()
+          bossDraw(z, one, c)
         end
         y = y + math.ceil(k / 3) * 17 + 7
         if (c.loose[x.d.key] or 0) > 0 then
@@ -629,6 +634,13 @@ local function frame(name, w, key, x, y)
   UI.overHome(f, "MEDIUM")
   f:SetScale(M.MarginGold.scale())
   UI.movable(f, key)
+  f:HookScript("OnDragStop", function(self)   -- held by its top wherever you drop it (the game may hold it by its middle or its foot, and it'd grow under your mouse)
+    local l, t = self:GetLeft(), self:GetTop()   -- (before its points go: without any it has no top)
+    if not (type(l) == "number" and type(t) == "number") then return end
+    self:ClearAllPoints()
+    self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+    UI.savePlace(self, key)
+  end)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(UI.rgb("navy", 1))
@@ -656,6 +668,24 @@ local function sign(f, x, t, tip, onClick)
   UI.pad(b, 4)
   return b
 end
+-- A gold word in the title band, left of the signs: the other way to look at it.
+local function word(f, t, tip, onClick)
+  local b = CreateFrame("Button", nil, f)
+  b.t = text(b, 10)
+  UI.buttonFont(b.t, 10)
+  b.t:SetPoint("RIGHT", 0, -1)
+  b.t:SetText(t)
+  b:SetSize(b.t:GetStringWidth() + 2, 16)
+  b:SetPoint("TOPRIGHT", -49, -3)
+  UI.onTheme(function() b.t:SetTextColor(UI.rgb("goldHi")) end)
+  b:SetScript("OnEnter", function() b.t:SetTextColor(1, 1, 1) GameTooltip:SetOwner(b, "ANCHOR_RIGHT") GameTooltip:SetText(tip, 1, 1, 1) GameTooltip:Show() end)
+  b:SetScript("OnLeave", function() b.t:SetTextColor(UI.rgb("goldHi")) GameTooltip:Hide() end)
+  b:SetScript("OnClick", function() UI.click() GameTooltip:Hide() onClick() end)
+  UI.pad(b, 3)
+  return b
+end
+R.ui.frame, R.ui.sign, R.ui.word, R.ui.clock = frame, sign, word, clock
+local MINIMAL = "Only how many you have, and which bosses are left"
 local ticking, drawn = false, nil
 local tick
 function tick()   -- the countdown, while something is open (all of it only when a new day has come)
@@ -663,10 +693,11 @@ function tick()   -- the countdown, while something is open (all of it only when
   ticking = true
   C_Timer.After(30, function()
     ticking = false
-    local a, b = win and win:IsShown(), small and small:IsShown()
-    if not (a or b) then return end
+    local a, b, m = win and win:IsShown(), small and small:IsShown(), R.miniOn()
+    if not (a or b or m) then return end
     local day, left = R.today()
-    if day ~= drawn then R.draw() return end
+    if day ~= drawn or m and R.miniMoved() then R.draw() return end
+    if m then R.miniClock(left) end
     if a then set(win.reset, "Resets in " .. white(clock(left))) end
     if b then set(small.reset, "resets in " .. white(clock(left))) end
     tick()
@@ -677,6 +708,7 @@ local function build()
   local f = frame("MarginToolsReals", W, "reals", 0, -60)
   UI.close(f, function() f:Hide() end)
   f.less = sign(f, -24, "\226\128\147", "Make it small", function() R.small(true) end)
+  f.min = word(f, "Minimal", MINIMAL, function() R.mode("min") end)
   UI.escapable(f)
   local p = HB.panel(f, PAD, 33, W - 2 * PAD, 86)
   f.card = p
@@ -719,6 +751,7 @@ local function buildSmall()
   local f = frame("MarginToolsRealsSmall", SW, "realsSmall", 420, -220)
   UI.close(f, function() R.small(false) end)
   f.fold = sign(f, -24, "\226\128\147", "Fold or open", function() R.db().fold = not R.db().fold or nil R.draw() end)
+  f.min = word(f, "Minimal", MINIMAL, function() R.mode("min") end)
   f.coin = coin(f, 26)
   f.n = text(f, 22, "white")
   f.item, f.go = text(f, 11, "white", "RIGHT"), text(f, 11, "grey", "RIGHT")
@@ -838,7 +871,8 @@ function R.draw()
     win:SetHeight(TOP + h + 12)
   end
   if small and small:IsShown() then smallDraw(small, c, today, left) end
-  if win and win:IsShown() or small and small:IsShown() then tick() end
+  if R.miniOn() then R.miniDraw(c, today, left) end
+  if win and win:IsShown() or small and small:IsShown() or R.miniOn() then tick() end
 end
 function R.page(which)
   page = which
@@ -848,21 +882,33 @@ function R.open(which)
   win = win or build()
   page = which or page
   if small then small:Hide() end
+  R.mini(false)
   local c = R.me()
   if c then c.small = nil end
   win:Show()
   UI.surface(win)
   R.draw()
 end
-function R.toggle2()   -- the command, the menu, the addon drawer
+function R.toggle2()   -- the command, the menu, the addon drawer: whichever of the two you picked (asked the first time)
+  local mode = R.db().mode
+  if not mode then R.ask() return end
+  if mode == "min" then
+    if R.miniOn() then if not UI.surface((R.minimal())) then R.small(false) end else R.small(true) end
+    return
+  end
   if win and win:IsShown() then if not UI.surface(win) then win:Hide() end return end
   R.open()
 end
-function R.small(on)   -- the small window, up until you close it (also after a /reload)
+function R.small(on)   -- the one that stays up until you close it, also after a /reload: Minimal, or the in-depth window made small
   local c = R.me()
   if not c then return end
   c.small = on and true or nil
   if win then win:Hide() end
+  if R.db().mode == "min" then
+    if small then small:Hide() end
+    R.mini(on)
+    return
+  end
   if on then
     small = small or buildSmall()
     small:Show()
@@ -877,14 +923,15 @@ function R.skip(d, on)   -- leave a dungeon out of the road, or bring it (or all
 end
 function R.start()   -- you're in the world
   local c = R.me()
-  if c and c.small and not (small and small:IsShown()) and not (win and win:IsShown()) then R.small(true) end
+  if not c then return end
+  if c.small and not (small and small:IsShown() or win and win:IsShown() or R.miniOn()) then R.small(true) else R.draw() end   -- (draw: you may be in a dungeon now)
 end
 R.windows = function() return win, small, P, page end   -- (tests)
 
 -- ---------------------------------------------------------------- where it's found
 M.MarginCommands.reals = { run = function(rest)
   local a = (rest or ""):lower():match("^(%S*)")
-  if a == "small" then R.small(not (small and small:IsShown())) return end
+  if a == "small" and R.db().mode then R.small(not (small and small:IsShown() or R.miniOn())) return end
   if a == "tracker" then
     R.db().tracker = R.db().tracker == false and nil or false
     if R.db().tracker ~= false then R.db().tracker = nil end

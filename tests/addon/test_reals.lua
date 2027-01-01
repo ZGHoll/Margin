@@ -25,7 +25,7 @@ MarginPrices.dungeons = { ["1:113"] = {
   { "Blackrock Spire: Lower", 0, 0, 60, "55-60", 5, 1, {} }, { "Stratholme: Undead", 0, 0, 35, "58-60", 5, 1, {} }, { "Blackrock Depths", 0, 0, 158, "52-60", 5, 0, {} } },
   ["1:114"] = { { "Blackrock Spire: Upper", 0, 0, 48, "55-60", 10, 1, {} } } }
 MarginScannerDB.gold.house = "1:113"
-for _, f in ipairs({ "Data", "MarginReals", "Plan", "Window" }) do dofile(DIR .. f .. ".lua") end
+for _, f in ipairs({ "Data", "MarginReals", "Plan", "Window", "Minimal" }) do dofile(DIR .. f .. ".lua") end
 local R = REALS
 local function ev(...) R.frame.scripts.OnEvent(R.frame, ...) end
 local function gain(n) HAVE = HAVE + n ev("CURRENCY_DISPLAY_UPDATE", 3469, HAVE, n) end
@@ -252,9 +252,9 @@ local m, whose = R.minutes(D.Scholomance)
 check("your own usual time", m == 35 and whose == "yours", m)
 check("one clear isn't a usual time", (R.minutes(D["Stratholme: Live"])) == 32)
 MarginScannerDB.gold.runs = {}
-UnitLevel = function() return 51 end
+UnitLevel = function() return 51 end R.count()
 check("too low for it: not in the road", (function() for _, x in ipairs(R.list(c)) do if x.d.key == "Scholomance" then return x.low end end end)())
-UnitLevel = function() return 60 end
+UnitLevel = function() return 60 end R.count()
 
 check("nothing new: the same road, not worked out again", R.road(c) == R.road(c))
 -- the plan against every possible choice, on small random lists
@@ -365,8 +365,143 @@ R.open()
 check("Everything: the big one again", select(1, R.windows()):IsShown() and not small:IsShown() and R.me().small == nil)
 -- the ways in
 check("/margin reals", MarginCommands.reals ~= nil)
+-- which of the two: asked once
+win:Hide()
+MarginCommands.reals.run("")
+local mini, ask = R.minimal()
+check("the first time it asks", ask and ask:IsShown() and not win:IsShown() and not mini and R.db().mode == nil)
+MarginCommands.reals.run("")
+check("the command closes the question, nothing picked", not ask:IsShown() and R.db().mode == nil)
+MarginCommands.reals.run("small")
+check("also for the small one", ask:IsShown())
+ask.deep.go.scripts.OnClick(ask.deep.go)
+check("In depth: the big window, kept", win:IsShown() and not ask:IsShown() and R.db().mode == "deep" and select(4, R.windows()) == "road")
 MarginCommands.reals.run("")
 check("the command closes it too", not win:IsShown())
+MarginCommands.reals.run("")
+check("and opens it without asking", win:IsShown() and not ask:IsShown())
+
+-- ---- Minimal
+c, today = R.me()
+c.got, c.loose, c.hand, c.first = {}, {}, nil, today - 3
+win.min.scripts.OnClick(win.min)
+mini = R.minimal()
+check("the word beside the x: Minimal, the big one goes", mini:IsShown() and not win:IsShown() and not small:IsShown() and R.db().mode == "min" and c.small == true)
+local function rows() local t = {} for _, b in ipairs(mini.rows) do if b:IsShown() then t[#t + 1] = b end end return t end
+local function bosses() local t = {} for _, b in ipairs(mini.bosses) do if b:IsShown() then t[#t + 1] = b end end return t end
+local function find(k) for _, b in ipairs(rows()) do if b.key == k then return b end end end
+local function click(b) b.scripts.OnClick(b) end
+local function sum() local n = 0 for _, b in ipairs(rows()) do n = n + (tonumber(b.n.text) or 0) end return n end
+check("all twelve, adding up to what it says", #rows() == 12 and sum() == R.leftAll(c, today) and mini.left.text:find(tostring(sum()), 1, true) and mini.n.text == "62", #rows() .. " " .. sum())
+check("the best for your time first, no bosses, no dungeon's line", rows()[1].key == "Scholomance" and #bosses() == 0 and not mini.line:IsShown() and not mini.all:IsShown() and not mini.hint:IsShown())
+local order = {}
+for i, b in ipairs(rows()) do order[i] = b.key end
+click(find("Stratholme: Undead"))
+check("a click shows its bosses under it", #bosses() == 6 and bosses()[6].name.text == "Baron Rivendare" and #rows() == 12)
+for i = 1, 5 do click(bosses()[i]) end
+local same = true
+for i, b in ipairs(rows()) do if order[i] ~= b.key then same = false end end
+check("checking bosses off moves no row", same and find("Stratholme: Undead").n.text == "2" and sum() == R.leftAll(c, today))
+click(bosses()[6])
+check("all six: it stays while it's open, with a tick", find("Stratholme: Undead") and find("Stratholme: Undead").n.text:find("ReadyCheck", 1, true) and not find("Stratholme: Undead").coin:IsShown() and #bosses() == 6)
+click(bosses()[6])
+check("so a wrong click can be taken back", find("Stratholme: Undead").n.text == "2")
+click(bosses()[6])
+click(find("Stratholme: Undead"))
+check("closed: a finished dungeon is off the list", not find("Stratholme: Undead") and #rows() == 11 and #bosses() == 0)
+-- in a dungeon
+enter(289)
+check("in Scholomance: only that, its bosses, the rest in a line", #rows() == 1 and rows()[1].name.text == "Scholomance" and #bosses() == 13 and mini.more:IsShown()
+  and mini.more.text:find(tostring(R.leftAll(c, today) - 13), 1, true) and mini.all:IsShown() and not mini.only:IsShown(), mini.more.text)
+kill(2804, "Jandice Barov") gain(1)
+check("looted: checked off by itself", rows()[1].n.text == "12" and bosses()[2].name.text:find("Jandice Barov", 1, true) and c.got[2804] == 1 and mini.n.text == "63")
+click(mini.all)
+check("Show all: the whole list, and back", #rows() == 11 and #bosses() == 0 and mini.only:IsShown() and not mini.more:IsShown())
+click(mini.only)
+check("only this one again", #rows() == 1 and #bosses() == 13)
+click(mini.all) enter(nil)
+check("outside: the whole list, no line under it", #rows() == 11 and not mini.line:IsShown() and not mini.only:IsShown())
+-- a place with several dungeons, before it's known which one this is
+c.last, c.lastAt = nil, nil
+enter(429)
+check("Dire Maul, which part isn't known yet: its three", #rows() == 3 and find("Dire Maul: East") and find("Dire Maul: North") and #bosses() == 0 and mini.all:IsShown())
+check("nothing found out yet", R.miniMoved() == false)
+c.last, c.lastAt = "Dire Maul: West", NOW
+check("found out: the clock sees it", R.miniMoved() == true)
+R.changed()
+check("that part by itself", #rows() == 1 and rows()[1].key == "Dire Maul: West" and #bosses() == 5 and not R.miniMoved())
+c.loose["Dire Maul: West"] = 2
+R.changed()
+check("Reals nobody was found for: it asks whose", mini.note:IsShown() and mini.note.text:find("2 Reals", 1, true) and rows()[1].n.text == "3")
+c.loose = {} c.skip["Dire Maul: West"] = true
+enter(nil)
+check("one you left out of your road still gives Reals: it's in the list and counted", find("Dire Maul: West") and sum() == R.leftAll(c, today, true) and sum() == R.leftAll(c, today) + 5
+  and mini.left.text:find(tostring(sum()), 1, true))
+c.skip = {}
+-- done with one part, on to the next
+c.got = {} for _, b in ipairs(D["Stratholme: Live"].bosses) do c.got[b.id] = R.worth(b) end
+c.last, c.lastAt = "Stratholme: Live", NOW
+MarginScannerDB.gold.run = nil
+enter(329)
+check("Live is finished: both parts, so Undead is there", #rows() == 2 and find("Stratholme: Undead") and find("Stratholme: Live").n.text:find("ReadyCheck", 1, true) and mini.all:IsShown(), #rows())
+MarginScannerDB.gold.run = { id = 329, w = "Stratholme: Undead" }
+R.changed()
+check("the dungeon tracker has you in Undead: that one", #rows() == 1 and rows()[1].key == "Stratholme: Undead" and #bosses() == 6)
+MarginScannerDB.gold.run = nil
+for _, b in ipairs(D["Stratholme: Undead"].bosses) do c.got[b.id] = R.worth(b) end
+R.changed()
+check("both finished: the last one, ticked", #rows() == 1 and rows()[1].key == "Stratholme: Live")
+enter(nil)
+-- folded, nearly full, full, nothing left, too low, the first day
+mini.fold.scripts.OnClick(mini.fold)
+check("Minimal folded to a line", #rows() == 0 and mini.left.text:find("left today", 1, true) ~= nil and not mini.reset:IsShown())
+mini.fold.scripts.OnClick(mini.fold)
+HAVE = 158 ev("CURRENCY_DISPLAY_UPDATE", 3469, 158, 95)
+check("nearly full: said instead of the clock", mini.reset.text:find("165 at most", 1, true) ~= nil)
+HAVE = 165 ev("CURRENCY_DISPLAY_UPDATE", 3469, 165, 7)
+check("full", mini.reset.text:find("full, spend some", 1, true) ~= nil)
+HAVE = 62 ev("CURRENCY_DISPLAY_UPDATE", 3469, 62, -103)
+c.first = today R.changed()
+check("the first day: how to say what you ran before", mini.hint:IsShown()) c.first = today - 3
+local was = c.got
+c.got = {} for _, d in ipairs(R.DUNGEONS) do for _, b in ipairs(R.bosses(d)) do c.got[b.id] = R.worth(b) end end
+R.changed()
+check("everything done", #rows() == 0 and mini.note:IsShown() and mini.note.text:find("Nothing left today", 1, true) and mini.left.text:find("0", 1, true))
+c.got = was
+local lvl = UnitLevel
+UnitLevel = function() return 30 end R.count() R.changed()
+check("too low: from where on", #rows() == 0 and mini.note.text:find("Sunken Temple", 1, true) and mini.note.text:find("level 48", 1, true), mini.note.text)
+-- in between: what you can do is done, others are still to come
+c.got = {} for _, d in ipairs(R.DUNGEONS) do for _, b in ipairs(R.bosses(d)) do c.got[b.id] = R.worth(b) end end
+UnitLevel = function() return 54 end R.count() R.changed()
+check("level 54, all done: nothing left, not a later dungeon", mini.note.text:find("Nothing left today", 1, true) ~= nil, mini.note.text)
+c.got = {} R.changed()
+local before = #rows()
+UnitLevel = lvl ev("PLAYER_LEVEL_UP", 60)
+check("a level up while it's open: the list and the number go together", #rows() > before and sum() == R.leftAll(c, today) and mini.left.text:find(tostring(sum()), 1, true))
+R.count() R.changed()
+-- dropped somewhere else: held by its top, so a dungeon that opens grows down
+mini.GetLeft, mini.GetTop = function() return 300.4 end, function() return 500.2 end
+mini.scripts.OnDragStop(mini) mini.hooks.OnDragStop(mini)
+local p = MarginScannerDB.gold.pos.realsMinimal
+check("held and kept by its top left", p and p[1] == "TOPLEFT" and p[2] == "BOTTOMLEFT" and p[3] == 300 and p[4] == 500)
+-- up after a /reload, closed by the command, switched back
+mini:Hide() enter(nil)
+check("still up after a /reload", mini:IsShown() and not win:IsShown() and not small:IsShown())
+MarginCommands.reals.run("")
+check("the command closes it, and it stays closed", not mini:IsShown() and c.small == nil)
+enter(nil)
+check("closed after a /reload too", not mini:IsShown())
+MarginCommands.reals.run("small")
+check("small is Minimal here", mini:IsShown() and not small:IsShown())
+mini.fold.scripts.OnClick(mini.fold)
+mini.deep.scripts.OnClick(mini.deep)
+check("In depth: the other way", win:IsShown() and not mini:IsShown() and R.db().mode == "deep" and c.small == nil)
+R.small(true)
+check("made small, the in-depth one stays the in-depth one, not folded", small:IsShown() and not mini:IsShown() and R.db().fold == nil)
+small.min.scripts.OnClick(small.min)
+check("never two at once", mini:IsShown() and not small:IsShown() and not win:IsShown())
+R.mode("deep") win:Hide()
 local inMenu, inSet = false, false
 for _, x in ipairs(MarginMinimap.MENU) do if x and x[1] == "Real Quick" then inMenu = true end end
 for _, g in ipairs(MarginSettings.GROUPS) do for _, x in ipairs(g[2]) do if x.label == "Reals beside the bosses" then inSet = x end end end
@@ -381,7 +516,7 @@ check("the countdown runs", broke == 0)
 local keep = MarginTools
 MarginTools = nil REALS = nil
 CHAT = {}
-for _, f in ipairs({ "Data", "MarginReals", "Plan", "Window" }) do dofile(DIR .. f .. ".lua") end
+for _, f in ipairs({ "Data", "MarginReals", "Plan", "Window", "Minimal" }) do dofile(DIR .. f .. ".lua") end
 fireAll("PLAYER_LOGIN")
 local told = false
 for _, t in ipairs(CHAT) do if t:find("needs Margin Tools 2.1", 1, true) then told = true end end

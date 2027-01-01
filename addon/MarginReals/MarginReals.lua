@@ -119,9 +119,9 @@ function R.left(c, d, today)
   for _, b in ipairs(R.bosses(d)) do if c.got[b.id] then n = n - R.worth(b) end end
   return math.max(0, n - (c.loose[d.key] or 0))
 end
-function R.leftAll(c, today)
+function R.leftAll(c, today, every)   -- every: also in the dungeons left out of the road
   local n = 0
-  for _, d in ipairs(R.DUNGEONS) do if not c.skip[d.key] and (c.level or 60) >= d.low then n = n + R.left(c, d, today) end end
+  for _, d in ipairs(R.DUNGEONS) do if (every or not c.skip[d.key]) and (c.level or 60) >= d.low then n = n + R.left(c, d, today) end end
   return n
 end
 -- Your click on a boss: had it today, or not after all.
@@ -421,7 +421,7 @@ end
 
 -- ---------------------------------------------------------------- events
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "CURRENCY_DISPLAY_UPDATE", "ENCOUNTER_END", "BOSS_KILL", "BAG_UPDATE_DELAYED", "LOOT_READY", "MERCHANT_SHOW",
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "CURRENCY_DISPLAY_UPDATE", "ENCOUNTER_END", "BOSS_KILL", "BAG_UPDATE_DELAYED", "LOOT_READY", "MERCHANT_SHOW", "PLAYER_LEVEL_UP",
   "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
 local names = false
 ev:SetScript("OnEvent", function(_, event, a, b, _, _, won)
@@ -429,6 +429,9 @@ ev:SetScript("OnEvent", function(_, event, a, b, _, _, won)
   elseif event == "ENCOUNTER_END" then if won == 1 or won == true then R.killed(a, b) end
   elseif event == "BOSS_KILL" then R.killed(a, b)
   elseif event == "BAG_UPDATE_DELAYED" then R.crates() R.boughtIt()
+  elseif event == "PLAYER_LEVEL_UP" then
+    local c = R.me()
+    if c and tonumber(a) then c.level = tonumber(a) R.changed() end
   elseif event == "LOOT_READY" then crateLoot()
   elseif event == "MERCHANT_SHOW" then
     local id = UnitGUID and UnitGUID("npc")
