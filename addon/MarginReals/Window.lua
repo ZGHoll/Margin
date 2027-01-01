@@ -24,6 +24,14 @@ local function coin(p, size)
   t:SetTexture(MEDIA .. "Coin")
   return t
 end
+-- Done: the green check (Zach, 01/01/2027: "some very deliberate and obvious way to show you've finished one").
+local function check(p, size)
+  local t = p:CreateTexture(nil, "OVERLAY")
+  t:SetSize(size, size)
+  t:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+  t:Hide()
+  return t
+end
 -- A picture of a dungeon, cut to w by h. set(d, dim)
 local function picture(p, w, h, layer)
   local t = p:CreateTexture(nil, layer or "ARTWORK")
@@ -123,10 +131,12 @@ local function coins(b, list, size, x, step, right)
     t:Show()
   end
 end
--- A boss: its coins and its name. A click says you've had it, or not after all.
+-- A boss: its coins, or a green check once you've had them, and its name. A click says you've had it, or not after all.
 local function bossRow(p, w)
   local b = clickable(p, w, 17)
   b.coins = {}
+  b.done = check(b, 13)
+  b.done:SetPoint("LEFT", 1, 0)
   b.name = text(b, 11, "white")
   b.b = false
   b:SetScript("OnClick", function() UI.click() R.toggle(b.b) if b:IsMouseOver() then b:GetScript("OnEnter")(b) end end)
@@ -140,8 +150,9 @@ end
 local function bossDraw(b, one, c)
   local has, n, g = R.has(c, one), R.worth(one), {}
   b.b = one
-  for q = 1, n do g[q] = has end
+  if not has then for q = 1, n do g[q] = false end end
   coins(b, g, 12, 2, 5)
+  b.done:SetShown(has)
   b.name:ClearAllPoints()
   b.name:SetPoint("LEFT", 18 + (n - 1) * 5, 0)
   b.name:SetPoint("RIGHT", 0, 0)
@@ -151,7 +162,7 @@ local function bossDraw(b, one, c)
   b:Show()
 end
 -- (Minimal.lua is made of the same pieces)
-R.ui = { W = W, PAD = PAD, MEDIA = MEDIA, TICK = TICK, grey = grey, gold = gold, white = white, plural = plural, coin = coin, picture = picture, bar = bar,
+R.ui = { W = W, PAD = PAD, MEDIA = MEDIA, TICK = TICK, grey = grey, gold = gold, white = white, plural = plural, coin = coin, check = check, picture = picture, bar = bar,
   clickable = clickable, light = light, bossRow = bossRow, bossDraw = bossDraw }
 
 local win, small, page = nil, nil, "road"
@@ -395,6 +406,8 @@ local function buildDungeons(f)
     b.name:SetPoint("TOPLEFT", 64, -3)
     b.sub:SetPoint("TOPLEFT", 64, -18)
     b.n:SetPoint("RIGHT", -10, 0)
+    b.done = check(b, 15)
+    b.done:SetPoint("RIGHT", -8, 0)
     b.coins = {}
     b.x = false
     b.skip = HB.link(b, "Bring back", function() if b.x then R.skip(b.x.d, false) end end)
@@ -419,7 +432,8 @@ local function buildDungeons(f)
       b.pic.set(x.d, off)
       set(b.name, off and grey(x.d.key) or x.d.key)
       set(b.sub, done and "done for today" or x.skip and "left out of your road" or x.low and "from level " .. x.d.low or x.mins and timeWord(x) .. DOT .. gold(math.floor(x.rate + 0.5) .. " Reals an hour") or "no times yet")
-      set(b.n, done and TICK or off and grey(x.left) or tostring(x.left))
+      set(b.n, done and "" or off and grey(x.left) or tostring(x.left))
+      b.done:SetShown(done)
       local gone, all = x.total - x.left, {}
       for k = 1, x.total do all[k] = k <= gone end
       coins(b, x.skip and {} or all, 13, 38, x.total > 14 and 11 or 14, true)

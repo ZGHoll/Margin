@@ -403,12 +403,17 @@ local same = true
 for i, b in ipairs(rows()) do if order[i] ~= b.key then same = false end end
 check("checking bosses off moves no row", same and find("Stratholme: Undead").n.text == "2" and sum() == R.leftAll(c, today))
 click(bosses()[6])
-check("all six: it stays while it's open, with a tick", find("Stratholme: Undead") and find("Stratholme: Undead").n.text:find("ReadyCheck", 1, true) and not find("Stratholme: Undead").coin:IsShown() and #bosses() == 6)
+local function ticked(k) local b = find(k) return b ~= nil and b.done:IsShown() and b.n.text == "" and not b.coin:IsShown() end
+local checks = 0
+for _, b in ipairs(bosses()) do if b.done:IsShown() and not (b.coins[1] and b.coins[1]:IsShown()) then checks = checks + 1 end end
+check("all six: a green check each, and one for the dungeon", ticked("Stratholme: Undead") and checks == 6 and not rows()[1].done:IsShown())
 click(bosses()[6])
-check("so a wrong click can be taken back", find("Stratholme: Undead").n.text == "2")
+check("so a wrong click can be taken back", find("Stratholme: Undead").n.text == "2" and not find("Stratholme: Undead").done:IsShown() and not bosses()[6].done:IsShown() and bosses()[6].coins[2]:IsShown())
 click(bosses()[6])
 click(find("Stratholme: Undead"))
-check("closed: a finished dungeon is off the list", not find("Stratholme: Undead") and #rows() == 11 and #bosses() == 0)
+same = #rows() == 12
+for i, b in ipairs(rows()) do if order[i] ~= b.key then same = false end end
+check("closed: it stays where it was, with its check", same and ticked("Stratholme: Undead") and #bosses() == 0)
 -- in a dungeon
 enter(289)
 check("in Scholomance: only that, its bosses, the rest in a line", #rows() == 1 and rows()[1].name.text == "Scholomance" and #bosses() == 13 and mini.more:IsShown()
@@ -416,11 +421,11 @@ check("in Scholomance: only that, its bosses, the rest in a line", #rows() == 1 
 kill(2804, "Jandice Barov") gain(1)
 check("looted: checked off by itself", rows()[1].n.text == "12" and bosses()[2].name.text:find("Jandice Barov", 1, true) and c.got[2804] == 1 and mini.n.text == "63")
 click(mini.all)
-check("Show all: the whole list, and back", #rows() == 11 and #bosses() == 0 and mini.only:IsShown() and not mini.more:IsShown())
+check("Show all: the whole list, and back", #rows() == 12 and #bosses() == 0 and mini.only:IsShown() and not mini.more:IsShown())
 click(mini.only)
 check("only this one again", #rows() == 1 and #bosses() == 13)
 click(mini.all) enter(nil)
-check("outside: the whole list, no line under it", #rows() == 11 and not mini.line:IsShown() and not mini.only:IsShown())
+check("outside: the whole list, no line under it", #rows() == 12 and not mini.line:IsShown() and not mini.only:IsShown())
 -- a place with several dungeons, before it's known which one this is
 c.last, c.lastAt = nil, nil
 enter(429)
@@ -443,14 +448,14 @@ c.got = {} for _, b in ipairs(D["Stratholme: Live"].bosses) do c.got[b.id] = R.w
 c.last, c.lastAt = "Stratholme: Live", NOW
 MarginScannerDB.gold.run = nil
 enter(329)
-check("Live is finished: both parts, so Undead is there", #rows() == 2 and find("Stratholme: Undead") and find("Stratholme: Live").n.text:find("ReadyCheck", 1, true) and mini.all:IsShown(), #rows())
+check("Live is finished: both parts, so Undead is there", #rows() == 2 and find("Stratholme: Undead") and ticked("Stratholme: Live") and mini.all:IsShown(), #rows())
 MarginScannerDB.gold.run = { id = 329, w = "Stratholme: Undead" }
 R.changed()
 check("the dungeon tracker has you in Undead: that one", #rows() == 1 and rows()[1].key == "Stratholme: Undead" and #bosses() == 6)
 MarginScannerDB.gold.run = nil
 for _, b in ipairs(D["Stratholme: Undead"].bosses) do c.got[b.id] = R.worth(b) end
 R.changed()
-check("both finished: the last one, ticked", #rows() == 1 and rows()[1].key == "Stratholme: Live")
+check("both finished: the last one, ticked", #rows() == 1 and ticked("Stratholme: Live"))
 enter(nil)
 -- folded, nearly full, full, nothing left, too low, the first day
 mini.fold.scripts.OnClick(mini.fold)
@@ -466,15 +471,17 @@ check("the first day: how to say what you ran before", mini.hint:IsShown()) c.fi
 local was = c.got
 c.got = {} for _, d in ipairs(R.DUNGEONS) do for _, b in ipairs(R.bosses(d)) do c.got[b.id] = R.worth(b) end end
 R.changed()
-check("everything done", #rows() == 0 and mini.note:IsShown() and mini.note.text:find("Nothing left today", 1, true) and mini.left.text:find("0", 1, true))
+local all12 = #rows() == 12
+for _, b in ipairs(rows()) do if not b.done:IsShown() then all12 = false end end
+check("everything done: twelve checks, and it says so", all12 and not mini.note:IsShown() and mini.left.text:find("All done today", 1, true) ~= nil)
 c.got = was
 local lvl = UnitLevel
 UnitLevel = function() return 30 end R.count() R.changed()
-check("too low: from where on", #rows() == 0 and mini.note.text:find("Sunken Temple", 1, true) and mini.note.text:find("level 48", 1, true), mini.note.text)
+check("too low: from where on", #rows() == 0 and not mini.left.text:find("All done", 1, true) and mini.note.text:find("Sunken Temple", 1, true) and mini.note.text:find("level 48", 1, true), mini.note.text)
 -- in between: what you can do is done, others are still to come
 c.got = {} for _, d in ipairs(R.DUNGEONS) do for _, b in ipairs(R.bosses(d)) do c.got[b.id] = R.worth(b) end end
 UnitLevel = function() return 54 end R.count() R.changed()
-check("level 54, all done: nothing left, not a later dungeon", mini.note.text:find("Nothing left today", 1, true) ~= nil, mini.note.text)
+check("level 54, all done: says so, not a later dungeon", mini.left.text:find("All done today", 1, true) ~= nil and not mini.note:IsShown() and #rows() > 0 and #rows() < 12, mini.left.text)
 c.got = {} R.changed()
 local before = #rows()
 UnitLevel = lvl ev("PLAYER_LEVEL_UP", 60)
