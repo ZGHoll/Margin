@@ -671,14 +671,16 @@ def get_auction_prices(token, region, ruleset, wanted_ids, listings=None):
 # purchase it. Where only a few are listed, that one listing became Margin's price (crafting profit, dungeon loot,
 # gold per hour) and counted as a sale. These listings are taken out before anything else uses the auction data.
 # ----------------------------------------------------------------------------
-INFLATED_MAX_LISTED = 3     # items with more listings need the far-off rule below: the cheapest-20% price already skips one
+INFLATED_MAX_LISTED = 3     # items with more listings, or under 1g, need the far-off rule below: the cheapest-20% price already skips one
 INFLATED_VS_MARKETS = 8.0   # 8x the middle price in the other markets, when 3 or more other markets have the item
 INFLATED_MIN_MARKETS = 3
 # 12/19/2026: at the quiet markets every listing can be inflated (Runecloth: all 4 at 7-10g, 5s everywhere else, which
-# made Blackrock Depths read 3,162g a clear). 4 to 10 listed need a far bigger gap, and more markets to agree on it.
-INFLATED_FAR_MAX_LISTED = 10
+# made Blackrock Depths read 3,162g a clear). 4 and more listed need a far bigger gap, and more markets to agree on it.
+# 01/01/2027 (Zach: "Ignore them"): however many are listed (16 Scorpid Stingers at 2g, 40 copper the day before; it was 10
+# at most), and from 10 silver on.
 INFLATED_FAR_VS_MARKETS = 30.0
 INFLATED_FAR_MIN_MARKETS = 5
+INFLATED_FAR_MIN_PRICE = 1000
 INFLATED_VS_VENDOR = 50.0   # otherwise: a green (or white/grey) at 50x what a vendor pays for it
 INFLATED_MIN_PRICE = 10000  # copper: under 1g a listing can't launder much, and thin cheap markets jump around
 INFLATED_LOG = []           # "item name at house: price vs reference" lines, for the log
@@ -697,8 +699,8 @@ def find_inflated(listings, item_info=None):
     limits = {}
     for item_id, seen in by_item.items():
         for key, price, count in seen:
-            few = count <= INFLATED_MAX_LISTED
-            if count > INFLATED_FAR_MAX_LISTED or price < INFLATED_MIN_PRICE:
+            few = count <= INFLATED_MAX_LISTED and price >= INFLATED_MIN_PRICE
+            if price < INFLATED_FAR_MIN_PRICE:
                 continue
             others = sorted(p for k, p, _ in seen if k != key and p > 0)
             cut, why = None, ""

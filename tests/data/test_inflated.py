@@ -57,10 +57,18 @@ check("Homemade Cherry Pie: 8 listed at 9-10g, 3s in 9 markets: inflated", 80 in
 check("4 listed at 20x: left alone", 80 not in judge(normal(80, 20, 4), 1, 11))
 check("3 listed at 20x: still inflated (the old rule)", 80 in judge(normal(80, 20, 3), 1, 11))
 check("4 listed at exactly 30x: inflated", 80 in judge(normal(80, 30, 4), 1, 11))
-check("10 listed: inflated, 11 listed: left alone",
-      80 in judge(normal(80, 100, 10), 1, 11) and 80 not in judge(normal(80, 100, 11), 1, 11))
+check("however many are listed (01/01/2027)", all(80 in judge(normal(80, 100, n), 1, 11) for n in (10, 11, 16, 300)))
+check("16 listed at 20x: left alone", 80 not in judge(normal(80, 20, 16), 1, 11))
+check("many parked ones and enough normal ones: left alone, the cheapest 20% are the price",
+      80 not in judge(normal(80, 100, 12) + normal(80, 1, 4), 1, 11))
 check("4 listed, only 4 other markets: left alone", 80 not in judge(normal(80, 100, 4), 1, 4))
-check("4 listed at 30x but under 1g: left alone", 80 not in judge(normal(80, 0.9, 4), 0.01, 11))
+check("under 1g too, from 10 silver on", 80 in judge(normal(80, 0.9, 4), 0.01, 11) and 80 in judge(normal(80, 0.9, 1), 0.01, 11)
+      and 80 in judge(normal(80, 0.1, 4), 0.002, 11) and 80 not in judge(normal(80, 0.09, 4), 0.002, 11))
+check("under 1g, 1 listed at 20x: left alone", 80 not in judge(normal(80, 0.9, 1), 0.045, 11))
+check("under 1g, few other markets: left alone", 80 not in judge(normal(80, 0.9, 1), 0.01, 4))
+stinger = {"1:121": [row(80, 0.99)] + normal(80, 1.99, 15), **markets(80, 0.025, 9)}
+u.drop_inflated({}, stinger, u.find_inflated(stinger))
+check("Scorpid Stinger: 16 listed at 1-2g, 2s in 9 markets: none left", stinger["1:121"] == [], stinger["1:121"])
 check("4 listed, few markets: never judged by the vendor price",
       not u.find_inflated({"1:121": normal(40, 50, 4)}, info).get("1:121"))
 one = {"1:121": [row(80, 100, 10)] * 4 + [row(80, 1.1)], **markets(80, 1, 11)}
