@@ -43,6 +43,10 @@ functional. Reasons to come back."
 - On a phone an open sheet is a step in the browser's history: Back closes it.
 - Known and left: the first time a browser ever opens Prices or packs an item, its graphics card stops for about a tenth of a
   second to learn the new shapes. Browsers remember it. `stamps` in places.js takes away the others (Raid, Dungeons).
+- **Plan is one answer** (01/01/2027): the best thing fills the page (name, its number, what's behind it), and everything else that pays is a row
+  of joined arrows under it. The row is the same list (`Rows`) laid across: `--lap` on it says how far each reaches over the one before, and
+  `P.pick()` how many fit. The page changes when the mouse rests on one (130 ms); on the way up to the button it picks nothing. Phones keep the list.
+- Every page has as much room left as right (`--L`), up to 1560 px of it; `--X` is how much wider than the old 1152 that is.
 - The one moment on a first visit stays Plan's; nothing else moves by itself.
 
 ## Zach's rules for this look

@@ -39,7 +39,7 @@ with sync_playwright() as p:
             asks: n.textContent.replace(/\s+/g, ' ').trim(), line: !n.hidden && r(n).bottom <= r(Q('h1')).top + 1, panel: document.getElementById('housePop').hidden,
             over: document.documentElement.scrollWidth, fly: document.querySelectorAll('.k-land, .bc-fly').length, ads: (document.getElementById('look').innerText.match(/addon/gi) || []).length }; }""")
         ok(f"{label}: no script errors", not errs, errs[:2])
-        ok(f"{label}: what pays, in gold an hour and per craft", len(H["hours"]) == 5 and len(H["once"]) >= 2 and H["coins"] >= 10, H)
+        ok(f"{label}: what pays, in gold an hour and per craft", len(H["hours"]) >= 3 and len(H["once"]) >= 2 and len(H["hours"]) + len(H["once"]) >= (7 if w > 500 else 8) and H["once"][-1] == "Flips" and H["coins"] >= 10, H)
         ok(f"{label}: real names", not [x for x in H["hours"] + H["once"] if re.match(r"^Item \d+$", x)], H)
         ok(f"{label}: says who it's for", H["who"].startswith("For a group at level 60"), H["who"])
         ok(f"{label}: the house question as one line above it", H["asks"].startswith("Showing Horde \u00b7 PvP, US. Is that yours?") and H["line"] and H["panel"], H["asks"])
@@ -82,15 +82,15 @@ with sync_playwright() as p:
     ok("Plan knows you: no errors", not errs, errs[:2])
     ctx.close()
 
-    # the first visit's arrow: out of the logo, onto the best row's tip, its number counting up to what it was; once
-    WATCH = """window.__m=[];(function w(){const f=document.querySelector('.k-land svg'),n=document.querySelector('.k-page:not([hidden]) ul.a li .k-v');
+    # the first visit's arrow: out of the logo, round to the big number, which counts up to what it was; once
+    WATCH = """window.__m=[];(function w(){const f=document.querySelector('.k-land svg'),n=document.querySelector('.k-page:not([hidden]) .k-ly.on .k-ans b');
         if(f&&n)window.__m.push([f.getBoundingClientRect().right,n.textContent]);requestAnimationFrame(w)})()"""
     for w in (1280, 390):
         ctx, pg, errs = visit(b, w)
         ctx.add_init_script(WATCH)
         ready(pg); pg.wait_for_timeout(3000)
         seen = pg.evaluate("window.__m")
-        end = pg.evaluate("[Q('ul.a li .k-v').textContent, Q('ul.a li .k-v').querySelectorAll('.cn').length, document.querySelectorAll('.k-land').length, Q('ul.a li .k-v').style.minWidth]")
+        end = pg.evaluate("[Q('.k-ly.on .k-ans b').textContent, Q('.k-ly.on .k-ans b').querySelectorAll('.cn').length, document.querySelectorAll('.k-land').length, Q('.k-ly.on .k-ans b').style.minWidth]")
         ok(f"first visit {w}px: the arrow flew", len(seen) >= 5, len(seen))
         ok(f"first visit {w}px: the number counted up, and ends right", len({x[1] for x in seen}) >= 3 and seen[-1][1] == end[0] and end[1] in (1, 2) and end[2:] == [0, ""], (seen[-1:], end))
         ok(f"first visit {w}px: no errors", not errs, errs[:2])
