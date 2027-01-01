@@ -318,17 +318,20 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 
 ## Ideas agreed, not built
 
-### Undermine Reals, an addon of its own (01/01/2027, Zach: "Separate, build it and we can release it with 2.1")
+### Margin Tools: Real Quick, the Undermine Reals addon (01/01/2027, Zach: "Separate, build it and we can release it with 2.1")
 
-- Built on `hub-ideas` (and with it in 2.1): `addon/MarginReals`, tests in `test_reals.lua`. Pictures and mockups: `8 Mockups and tests/Undermine Reals addon` on the PC.
+- Built on `hub-ideas` (and with it in 2.1): `addon/MarginReals`, tests in `test_reals.lua`. Everything for it (finished windows with their buttons explained, mockups, store page text, coin art, a test zip) is in `Margin Tools/Real Quick`, on the PC and in Drive: keep that folder up to date (Zach, 01/01/2027).
 - In Zach's game folder since 01/01/2027 (needs a full restart of the game). **To try:** `/margin reals`; pick an item and a "when"; kill a boss in one of the twelve dungeons and loot it (its coin turns grey in the tracker and on Dungeons, the count goes up); the small window (the dash) after a /reload; open Pix Xizzix in Booty Bay once (reads his prices).
 - A fresh reviewer went through the code and windows: kills are kept with the character (dying or a /reload before looting loses nothing), a full purse teaches it nothing, a wrong reset time from the game clears nothing, an item given back isn't earned.
-- **Needs Zach:** that try, then its CurseForge page (text ready in `addon/CURSEFORGE_DESCRIPTION_REALS.md`); its Project ID goes in `addon/curseforge-reals.json`. Released by "Release Margin Tools Undermine Reals", only after Margin Tools 2.1 is out.
+- **Needs Zach:** that try, then its CurseForge page (text ready in `addon/CURSEFORGE_DESCRIPTION_REALS.md`); its Project ID goes in `addon/curseforge-reals.json`. Released by "Release Margin Tools Real Quick", only after Margin Tools 2.1 is out.
+- **Minimal mode is built** (01/01/2027, Zach picked the list; `MarginReals/Minimal.lua`, tests in `test_reals.lua`): `/margin reals` asks once, Minimal or In depth; the word beside the x switches. To try in game: the question, the list, a dungeon by itself (Stratholme and Dire Maul
+  show all their parts until it's known which one you're in), Show all, the fold, still up after /reload.
+- **Waiting on Zach's pick:** the page icon (1 Fast, 2 Stopwatch, 3 Bullseye, 4 Fast forward; in #mockups and `Real Quick/3 Store page/Icon ideas`).
 - Never seen in the real game yet: whether Reals come before or after the "boss killed" message (both are handled), whether Ezra Grimm and Postmaster Malown send one at all (their Real would count for the dungeon), and his shop's prices being read.
 - Reals per boss: open data of real kills (EG Link, CC BY, credited) agrees with the published guide everywhere: 91 in all, 12 dungeons. Dire Maul has only estimates for times; Shaper's Terrace and Blackmaw Hold have none.
 - At least four such addons exist, all All Rights Reserved (never copy); the biggest has 81,000 downloads.
 
-- Pictures and their source: `8 Mockups and tests/Undermine Reals addon` on the PC; in #mockups too. Six first pages: 1 by your time, 2 every dungeon, 3 picture cards, 4 small window (folds to a line), 5 the road to your item, 6 every boss by name. Name proposed: Margin Tools: Undermine Reals. Nothing is built.
+- Pictures and their source: `Real Quick/2 First mockups` on the PC and in Drive; in #mockups too, and since 01/01/2027 all the finished windows. Six first pages: 1 by your time, 2 every dungeon, 3 picture cards, 4 small window (folds to a line), 5 the road to your item, 6 every boss by name. (Built since, and named Real Quick: see above.)
 - Reals are currency 3469 (at most 165), read with `C_CurrencyInfo.GetCurrencyInfo`; `CURRENCY_DISPLAY_UPDATE` says when you get one. A boss gives its Reals once a day per character. The game has no list of what you've already taken: the addon
   knows only what it saw (boss killed by name, Reals gained right after), so earlier kills need a click to check off.
 - Reals per boss: open data of real kills (EG Link, CC BY, credit needed) agrees with the published guide for Scholomance 13, Strat Live 8, Undead 7, Lower Spire 10, Upper Spire 6, Sunken Temple 6, Blackrock Depths 11, Dire Maul East 5, West 5, North 3, Shaper's Terrace 10, Blackmaw Hold 7.
