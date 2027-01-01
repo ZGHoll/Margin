@@ -308,7 +308,10 @@
       const u = this.ul, p = u.closest(".k-page"), z = scale(), f = spot(u).top - spot(p).top - (this.off || 0), off = Math.round(f * z) / z - f;
       if (Math.abs(off - (this.off || 0)) > 0.01) { this.off = off; u.style.top = off.toFixed(3) + "px"; }
     }
-    place(k, same) { if (!same || this.top === undefined) { this.snap(); const z = this.z = scale(); this.top = Math.round((spot(this.ul).top - spot(this.ul.offsetParent).top) * z) / z; } return Math.round((this.top + this.at(k) * this.h) * this.z) / this.z; }   // (same: nothing above the list has changed)
+    // (a list on a page you've left can't be measured: something it waited for came in late. It keeps the place it had, and is measured again when it shows)
+    place(k, same) {
+      if (!this.ul.offsetParent) return Math.round((this.top = this.top || 0) + this.at(k) * this.h);
+      if (!same || this.top === undefined) { this.snap(); const z = this.z = scale(); this.top = Math.round((spot(this.ul).top - spot(this.ul.offsetParent).top) * z) / z; } return Math.round((this.top + this.at(k) * this.h) * this.z) / this.z; }   // (same: nothing above the list has changed)
   }
 
   // The big picture beside a list. Each thing pointed at has a layer of its own, kept once made; the next one fades in
