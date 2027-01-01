@@ -755,6 +755,20 @@ def drop_inflated(results, listings, limits):
     return dropped
 
 
+def clear_inflated(results, listings, item_info=None):
+    """Finds them and takes them out, and looks again while there are more (3 times at most): with one house's parked price
+    gone, the middle one is lower, and another house's stands out too. Returns ({house: {item: limit}}, listings taken out)."""
+    limits, dropped = {}, 0
+    for _ in range(3):
+        more = find_inflated(listings, item_info)
+        if not more:
+            break
+        dropped += drop_inflated(results, listings, more)
+        for key, cut in more.items():
+            limits.setdefault(key, {}).update(cut)
+    return limits, dropped
+
+
 # ----------------------------------------------------------------------------
 # Vendor Flips: listings priced below what a vendor pays for the item
 # ----------------------------------------------------------------------------
@@ -5236,8 +5250,7 @@ def main():
         print(f"WARNING: leftover recipes kept: {err}", file=sys.stderr)
     try:   # inflated listings (gold sellers' laundering) out before prices, flips, sales or anything else use them
         cached = load_json(ITEM_CACHE, {}) or {}
-        limits = find_inflated(listings, cached.get("items") if isinstance(cached.get("items"), dict) else {})
-        n = drop_inflated(results, listings, limits)
+        limits, n = clear_inflated(results, listings, cached.get("items") if isinstance(cached.get("items"), dict) else {})
         if n:
             print(f"Inflated listings: {n} taken out at {sum(len(v) for v in limits.values())} item/market pairs:")
             for line in INFLATED_LOG[:40]:
