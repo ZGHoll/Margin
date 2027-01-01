@@ -27,7 +27,7 @@ end
 -- Every dungeon for this character: what's left in it today and how long it takes. Best for your time first, no time known last, done last.
 function R.list(c)
   local out, today = {}, (R.today())
-  local level = UnitLevel and UnitLevel("player") or 60
+  local level = c.level or 60   -- (the same one R.leftAll goes by)
   for i, d in ipairs(R.DUNGEONS) do
     local mins, whose = R.minutes(d)
     local left = R.left(c, d, today)

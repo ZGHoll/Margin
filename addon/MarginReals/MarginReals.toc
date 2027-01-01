@@ -15,3 +15,4 @@ Data.lua
 MarginReals.lua
 Plan.lua
 Window.lua
+Minimal.lua
