@@ -321,7 +321,9 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 ### Undermine Reals, an addon of its own (01/01/2027, Zach: "Separate, build it and we can release it with 2.1")
 
 - Built on `hub-ideas` (and with it in 2.1): `addon/MarginReals`, tests in `test_reals.lua`. Pictures and mockups: `8 Mockups and tests/Undermine Reals addon` on the PC.
-- **Needs Zach:** a try in game (below), then its CurseForge page (text ready in `addon/CURSEFORGE_DESCRIPTION_REALS.md`); its Project ID goes in `addon/curseforge-reals.json`. Released by "Release Margin Tools Undermine Reals", only after Margin Tools 2.1 is out.
+- In Zach's game folder since 01/01/2027 (needs a full restart of the game). **To try:** `/margin reals`; pick an item and a "when"; kill a boss in one of the twelve dungeons and loot it (its coin turns grey in the tracker and on Dungeons, the count goes up); the small window (the dash) after a /reload; open Pix Xizzix in Booty Bay once (reads his prices).
+- A fresh reviewer went through the code and windows: kills are kept with the character (dying or a /reload before looting loses nothing), a full purse teaches it nothing, a wrong reset time from the game clears nothing, an item given back isn't earned.
+- **Needs Zach:** that try, then its CurseForge page (text ready in `addon/CURSEFORGE_DESCRIPTION_REALS.md`); its Project ID goes in `addon/curseforge-reals.json`. Released by "Release Margin Tools Undermine Reals", only after Margin Tools 2.1 is out.
 - Never seen in the real game yet: whether Reals come before or after the "boss killed" message (both are handled), whether Ezra Grimm and Postmaster Malown send one at all (their Real would count for the dungeon), and his shop's prices being read.
 - Reals per boss: open data of real kills (EG Link, CC BY, credited) agrees with the published guide everywhere: 91 in all, 12 dungeons. Dire Maul has only estimates for times; Shaper's Terrace and Blackmaw Hold have none.
 - At least four such addons exist, all All Rights Reserved (never copy); the biggest has 81,000 downloads.
