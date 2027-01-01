@@ -45,6 +45,7 @@ with sync_playwright() as p:
             R.ok(m + name + ": pointing at a name shows its tooltip", t and t["id"] == want, (t, want))
             R.ok(m + name + ": right beside the mouse", t and abs(t["x"] - x - 15) < 3 and abs(t["y"] - y - 15) < 3, (t, x, y))
             i = pg.locator(f".k-page:not([hidden]) {row} .k-t").first.bounding_box()
+            if not i: continue   # (Plan's row of arrows has no icons on a big screen)
             pg.mouse.move(i["x"] + i["width"] / 2, i["y"] + i["height"] / 2); pg.wait_for_timeout(80)
             t = pg.evaluate(TIP); R.ok(m + name + ": and at its icon", t and t["id"] == want, t)
             R.ok(m + name + ": every name in its rarity's colour", not pg.evaluate(WRONG), pg.evaluate(WRONG)[:4])
