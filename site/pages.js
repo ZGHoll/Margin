@@ -28,7 +28,7 @@
     const one = f && `${A.clock(f[4])}, by ${f[0] ? esc(f[0]) : "a Margin player" + (f[1] ? " (" + f[1].charAt(0) + f[1].slice(1).toLowerCase() + ")" : "")}`, all = p && `${A.clock(p[4])}, by ${p[0] ? "&lt;" + esc(p[0]) + "&gt;" : "a mixed party"}`;
     return !f || (p && p[4] <= f[4]) ? `This week's fastest clear is ${all}.` : `This week's fastest clear is ${one}.${p ? ` Fastest full party: ${all}.` : ""}`;
   }
-  const EACH = "an hour, each", three = (what, rows) => rows.length ? `${what}: ${rows.slice(0, 3).map(x => `<span${x.d === undefined ? "" : ` data-h="${x.d}"`}>${x.id ? tip(x.id, x.n || x.name, x.rq) : esc(x.n || x.name)}</span>`).join(", ")}` : "";
+  const EACH = "an hour, per player", three = (what, rows) => rows.length ? `${what}: ${rows.slice(0, 3).map(x => `<span${x.d === undefined ? "" : ` data-h="${x.d}"`}>${x.id ? tip(x.id, x.n || x.name, x.rq) : esc(x.n || x.name)}</span>`).join(", ")}` : "";
   const dropRows = (dj, top, n) => (top || []).slice(0, n || 5).map(x => {
     const it = (dj.items || {})[String(x[0])] || [nameOf(x[0]), 1];
     return { id: x[0], n: it[0], rq: it[1], q: x[1] >= 10 ? Math.round(x[1]) : x[1] >= 1 ? x[1].toFixed(1) : (x[1] * 100 < 1 ? "under 1" : Math.round(x[1] * 100)) + "% chance", w: M(x[2]) };
@@ -193,7 +193,7 @@
     wait(0);
   }
   page("plan", `<div class="k-two k-plan"><section class="k-lf">${ARROW}<h1>What pays right now</h1><p class="k-sub"><span class="k-for"></span> <button type="button" class="k-lk k-you">Make it yours</button></p>
-    <div class="k-pop k-me"></div><p class="k-since" hidden></p><h3 class="a">Gold an hour, each</h3><ul class="k-ul a"></ul><h3 class="b">Profit in one go</h3><ul class="k-ul b"></ul></section><section class="k-st"></section></div>`,
+    <div class="k-pop k-me"></div><p class="k-since" hidden></p><h3 class="a">Gold an hour</h3><ul class="k-ul a"></ul><h3 class="b">Profit in one go</h3><ul class="k-ul b"></ul></section><section class="k-st"></section></div>`,
   function (el) {
     const lf = $(".k-lf", el), P = this;
     P.lists = [$("ul.a", el), $("ul.b", el)].map(ul => new Rows(ul, it => row(it.thumb, named(it.id, it.name), it.sub, it.value, "pos"), (li, it) => { const v = $(".k-v", li), u = $(".k-soft", li); if (v.innerHTML !== it.value) v.innerHTML = it.value; if (u.innerHTML !== it.sub) u.innerHTML = it.sub; }));
