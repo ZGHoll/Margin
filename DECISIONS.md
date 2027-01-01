@@ -245,6 +245,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **Plan is one answer** (01/01/2027, Zach: "Something about this layout feels off", then "I like One answer a lot" of four to switch between): what pays most fills the page, its name and its
+  number big on its painting, and the rest is one row of joined arrows under it. Drops with their prices are a click away on purpose. "Since your last visit" is there only for what you watch or called:
+  Prices opens with the rest of it. Every page now has even sides and uses more of a wide screen (it stopped short on the right, and the picture ran on). Replaces "Plan points into a big picture".
 - **Every address has a link card of its own** (12/29/2026, Zach: "all url pages on the site (Ledger, DE, etc) need embed cards", then "Put them live" to the set): the new look, one arrow with the page's name pointing at its own picture, no prices or dates in it. A pasted item shows its icon beside the words.
   A new page needs one: `tools/share_cards.py`, guarded by `tests/data/test_share_cards.py`. The testers' page has the plain one, saying nothing about itself.
 - **Item names wear their rarity everywhere on the site, with a tooltip** (12/28/2026, Zach: "Tooltips need to work and item rarity colors need to be populated throughout"): names and

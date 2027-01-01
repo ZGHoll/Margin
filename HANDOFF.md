@@ -3,6 +3,13 @@
 For the next Claude session. Read CLAUDE.md and DECISIONS.md first; this is only what's in flight. Keep it short: when
 something is done, take it out (git keeps it). The long version, with every finished item: `git show f76d786:HANDOFF.md`.
 
+## Website: Plan is one answer (01/01/2027)
+
+Zach picked "One answer" of four layouts. Live since 01/01/2027. What each part does: DECISIONS.md ("Plan is one answer"), NEWLOOK.md. Test: `tests/browser/test_answer.py`.
+
+**Waits on Zach:** the addon's window. The first four (Quiet, Top row, Slim rail, Pocket) "still need work"; a second round built on One answer (One answer, Portrait, Bar, Fan) is in his artifact "Margin layouts", in
+#mockups and in `8 Mockups and tests/One answer, addon windows`. Nothing of it is in the addon yet; it would be part of 2.1.
+
 ## Margin's Discord (12/23/2026)
 
 - Server "Margin", invite that never expires: https://discord.gg/xarY7NYtBb (lands in #welcome). The invite is written once, in `site/discord.html`

@@ -253,9 +253,13 @@
   addEventListener("resize", () => { wide = innerWidth; });
   class Rows {
     constructor(ul, make, fill) { this.ul = ul; this.make = make; this.fill = fill; this.map = new Map(); this.keys = []; }
-    get h() { if (this.hv !== wide) { this.hv = wide; this.ht = parseFloat(getComputedStyle(this.ul).getPropertyValue("--row")) || 62; } return this.ht; }
+    // (--lap on the list: its rows stand side by side, joined, each that far over the one before. Plan's do on a big screen)
+    get h() { if (this.hv !== wide) { const c = getComputedStyle(this.ul); this.hv = wide; this.lp = parseFloat(c.getPropertyValue("--lap")) || 0; this.ht = parseFloat(c.getPropertyValue("--row")) || 62; } return this.ht; }
+    get lap() { return this.h && this.lp; }
     set(items, now) {
-      const h = this.h, first = !this.keys.length, seen = new Set(), tall = items.length * h + "px", was = new Map(this.keys.map((k, i) => [k, i]));
+      const lap = this.lap, room_ = lap && this.ul.clientWidth;
+      if (room_ && items.length) { const w = (room_ + lap * (items.length - 1)) / items.length; this.ht = w - lap; this.ul.style.setProperty("--w", w.toFixed(2) + "px"); }
+      const h = this.h, first = !this.keys.length, seen = new Set(), tall = lap ? "" : items.length * h + "px", was = new Map(this.keys.map((k, i) => [k, i]));
       const stay = first || now ? null : steady(items.map(it => was.has(it.k) ? was.get(it.k) : -1));
       if (stay && stay.size * 2 < items.length) stay.clear();   // (when fewer than half stay, it's a new list: all at once, no waiting)
       const all = stay && !stay.size;
@@ -271,7 +275,7 @@
           const li = document.createElement("li");
           li.dataset.k = it.k;
           li.innerHTML = this.make(it);
-          r = { li, ic: A.icons, y: new Spring(v => { li.style.transform = `translate3d(0,${v.toFixed(1)}px,0)`; }, i * h, 21) };
+          r = { li, ic: A.icons, y: new Spring(v => { li.style.transform = this.lp ? `translate3d(${v.toFixed(1)}px,0,0)` : `translate3d(0,${v.toFixed(1)}px,0)`; }, i * h, 21) };
           r.y.draw(i * h);
           if (!first && !now) li.className = "in";   // (fades in by itself: an animation, so nothing has to be measured)
           this.map.set(it.k, r);
@@ -290,6 +294,7 @@
           else if (!wait && !this.late) glide(r);
         }
         r.it = it;
+        r.li.classList.toggle("k-1st", !i);
         if (this.fill) this.fill(r.li, it, i);
         seen.add(it.k);
       });
@@ -447,10 +452,14 @@
 
   // On the way from a row to its own panel the mouse crosses the rows in between. While it's headed for the panel (inside
   // the wedge from where it was to the panel's near corners) they're left alone; a row it stops or turns on is picked.
-  function hover(box, panel, sel, pick) {
+  // Side by side under the panel (across() says so) the whole page changes with the pick, so the mouse has to rest on one,
+  // and on its way up to the panel's button it picks nothing.
+  function hover(box, panel, sel, pick, across) {
     if (touch) return;
     const trail = [];
     let t = 0, want = null, last = 0;
+    const climbs = () => { const a = trail[0], p = trail[trail.length - 1]; return trail.length > 1 && performance.now() - last < 90 && a.y - p.y > 2; };
+    const rested = () => { clearTimeout(t); t = setTimeout(() => { if (want) { if (climbs()) rested(); else take(); } }, 130); };
     const bound = () => {
       const a = trail[0], p = trail[trail.length - 1];
       if (phoneQ.matches || trail.length < 2 || p.x - a.x < 4) return false;
@@ -463,14 +472,14 @@
       last = performance.now();
       trail.push({ x: e.clientX, y: e.clientY, t: last });
       while (trail.length > 2 && last - trail[0].t > 130) trail.shift();
-      if (want && !bound()) take();
+      if (want && !(across && across()) && !bound()) take();
     }, { passive: true });
     box.addEventListener("pointerover", e => {
       const b = e.target.closest(sel);
       if (!b) return;
       if (e.isTrusted) { const now_ = performance.now(); if (now_ - last > 200) trail.length = 0; trail.push({ x: e.clientX, y: e.clientY, t: now_ }); last = now_; }
       want = b;
-      if (e.isTrusted && bound()) later(); else take();
+      if (e.isTrusted && across && across()) rested(); else if (e.isTrusted && bound()) later(); else take();
     });
     box.addEventListener("pointerleave", () => { want = null; trail.length = 0; clearTimeout(t); });
   }
@@ -576,7 +585,7 @@
     sizeT = setTimeout(() => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn) pages[nowOwn].fit(); }, 90);
   };
   addEventListener("resize", sized);
-  new ResizeObserver(() => { const w = look.clientWidth; if (w && w !== roomy) { roomy = w; sized(); } }).observe(look);   // (its width can come after the window's own word of it)
+  new ResizeObserver(() => { const w = look.clientWidth; if (w && w !== roomy) { roomy = w; wide = innerWidth; sized(); } }).observe(look);   // (its width can come after the window's own word of it)
   // The page's own letters can come after it's drawn, a pixel or two taller or shorter than the ones standing in for them:
   // everything placed by measure is placed again (the arrow stood 1 to 2 pixels off its row, Linux and slow connections, 12/29/2026)
   const lettersIn = () => { navGlide(null, true); segs.forEach(g => g.glide(null, true)); if (nowOwn && pages[nowOwn].size) pages[nowOwn].size(); };

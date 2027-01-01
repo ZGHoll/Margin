@@ -5,7 +5,7 @@
 @font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 600 700; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2"); }
 :root {
-  --sans: Barlow, "Segoe UI", system-ui, sans-serif; --L: max(24px, calc(50 * var(--vw) - 576px)); --H: 72px; --S: 0px; --e: cubic-bezier(.2,.7,.2,1);
+  --sans: Barlow, "Segoe UI", system-ui, sans-serif; --L: max(24px, calc(50 * var(--vw) - min(780px, 576px + max(0px, 50 * var(--vw) - 720px) * .887))); --X: min(408px, max(0px, 50 * var(--vw) - 720px) * 1.774); --H: 72px; --S: 0px; --e: cubic-bezier(.2,.7,.2,1);
   --k-page: #131929; --k-flat: #1b2440; --k-line: #2a3250; --k-line2: #3a4468; --k-ahi: #465485; --k-a: #303b5c; --k-alo: #222b46; --k-seg: #202b47; --k-hot: #3f4d78;
   --k-tx: #ebe8df; --k-hi: #fff; --k-b: #d5d8e2; --k-soft: #b3b9ca; --k-gold: #ebcf8a; --k-goldhot: #f8e1a5; --k-ink: #1a1405; --k-gtx: #f3dc9a; --k-ring: #e2c17c; --k-track: #d6b26a;
   --k-mat: #5a6a9f; --k-cut: #a6adc0; --k-you: #ebcf8a; --k-pos: #72d68f; --k-warn: #e8b45a; --k-sh1: #050812a8; --k-sh2: #05081270; --k-veil: 10, 13, 24; --k-over: #26334f66; --k-slot: #0f1321;
