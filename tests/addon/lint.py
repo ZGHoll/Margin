@@ -18,13 +18,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ADDON = ROOT / "addon" / "MarginScanner"
+REALS = ROOT / "addon" / "MarginReals"   # Margin Tools: Undermine Reals, by the same rules
 KNOWN = Path(__file__).with_name("known_names.txt")
 OLD = Path(__file__).with_name("outdated_names.txt")
 SKIP = {"Prices.lua", "PricesEU.lua", "Routes.lua", "Skins.lua", "Accounts.lua"}   # data files: plain globals, moved into Margin's own table by ns.takeIn
 OURS = {"MarginScannerDB": "the saved file", "SLASH_MARGINSCANNER1": "/margin", "BINDING_HEADER_MARGINTOOLS": "the game's key bindings page",
         "MarginTools": "the way in for Bindings.xml and other addons", "MarginUI": "for PricesEU.lua while loading; the first file after it takes it away",
         "MarginTools_OnAddonCompartmentClick": "the .toc names it", "MarginTools_OnAddonCompartmentEnter": "the .toc names it",
-        "MarginTools_OnAddonCompartmentLeave": "the .toc names it"}
+        "MarginTools_OnAddonCompartmentLeave": "the .toc names it",
+        "MarginRealsDB": "Undermine Reals' saved file", "MarginReals_OnAddonCompartmentClick": "its .toc names it"}
 MOST = 60   # upvalues a function may have in Lua 5.1
 crowded = []
 LUAC = shutil.which("luac5.3") or shutil.which("luac") or shutil.which("texluac")
@@ -33,7 +35,7 @@ LUAC = shutil.which("luac5.3") or shutil.which("luac") or shutil.which("texluac"
 def names():
     reads, writes, methods = {}, {}, {}
     crowded.clear()
-    for f in sorted(ADDON.glob("*.lua")):
+    for f in sorted(ADDON.glob("*.lua")) + sorted(REALS.glob("*.lua")):
         if f.name in SKIP:
             continue
         out = subprocess.run([LUAC, "-l", "-p", str(f)], capture_output=True, text=True)
@@ -110,7 +112,7 @@ def main():
             if n not in known[kind]:
                 bad.append(f"  {found[n]} {what} not in known_names.txt: {n}")
     old = set(line_words(OLD))
-    src = {f.name: re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8")) for f in ADDON.glob("*.lua") if f.name not in SKIP}
+    src = {f.name: re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8")) for a in (ADDON, REALS) for f in a.glob("*.lua") if f.name not in SKIP}
     rules = [f"  {reads[n]} uses {n}, which the game is dropping (outdated_names.txt)" for n in sorted(reads) if n in old]
     rules += [f"  {f} uses {n}, which the game is dropping" for n in sorted(old) if "." in n for f, s in src.items() if re.search(r"\b" + re.escape(n) + r"\b", s)]
     rules += [f"  {writes[n]} makes {n} global: put it in ns, or say in OURS (lint.py) who needs it" for n in sorted(writes) if n not in OURS]

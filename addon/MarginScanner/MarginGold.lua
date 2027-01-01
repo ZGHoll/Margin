@@ -1112,7 +1112,7 @@ MT.houseLabel = function() setup() return houseLabel() end
 MT.houseShort = function(name) return (tostring(name or MT.houseLabel()):gsub(" %(.-%)$", ""):gsub(" \194\183 ", " ")) end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
-local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }
+local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome", "MarginToolsReals", "MarginToolsRealsSmall" }
 MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)

@@ -1,0 +1,40 @@
+name: Release Margin Tools Undermine Reals
+
+# Publishes addon/MarginReals (Margin Tools: Undermine Reals) to CurseForge as the version in its .toc, with Margin Tools
+# as a required dependency. Actions tab > "Release Margin Tools Undermine Reals" > Run workflow, "dry run" unticked to
+# upload. Only once Margin Tools 2.1 is out (it needs it). Needs the repository secret CURSEFORGE_API_TOKEN and project_id in addon/curseforge-reals.json.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build and check only, upload nothing)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+    permissions:   # what tests.yml asks for: GitHub refuses to start the release without it (12/19/2026)
+      contents: read
+      actions: read
+
+  release:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and upload
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: python3 addon/release_reals.py
+      - name: Keep the zip as a download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarginReals
+          path: MarginReals-*.zip

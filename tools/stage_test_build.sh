@@ -27,7 +27,7 @@ echo "== Testing it"
 rm -rf /tmp/tbtest && mkdir -p /tmp/tbtest/addon
 cp -r tests /tmp/tbtest/
 cp -r /tmp/tb/MarginScanner /tmp/tbtest/addon/
-cp -r addon/MarginCultivate /tmp/tbtest/addon/ 2>/dev/null || true   # (Cultivate's test loads it too)
+cp -r addon/MarginCultivate addon/MarginReals /tmp/tbtest/addon/ 2>/dev/null || true   # (their tests load them too)
 python3 /tmp/tbtest/tests/run.py addon
 
 echo "== Staging it"
