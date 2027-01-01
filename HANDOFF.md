@@ -317,6 +317,16 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 - No route yet: Riverglades, Shen'dralas, Deadwind Pass; ore in Mount Hyjal, Blasted Lands, Swamp of Sorrows.
 
 ## Ideas agreed, not built
+
+### Mocked up 01/01/2027, waiting on Zach's pick: an addon of its own for Undermine Reals (Zach: "similar to Cultivate")
+
+- Pictures and their source: `8 Mockups and tests/Undermine Reals addon` on the PC; in #mockups too. Two first pages: 1 by your time, 2 every dungeon. Name proposed: Margin Tools: Undermine Reals. Nothing is built.
+- Reals are currency 3469 (at most 165), read with `C_CurrencyInfo.GetCurrencyInfo`; `CURRENCY_DISPLAY_UPDATE` says when you get one. A boss gives its Reals once a day per character. The game has no list of what you've already taken: the addon
+  knows only what it saw (boss killed by name, Reals gained right after), so earlier kills need a click to check off.
+- Reals per boss: open data of real kills (EG Link, CC BY, credit needed) agrees with the published guide for Scholomance 13, Strat Live 8, Undead 7, Lower Spire 10, Upper Spire 6, Sunken Temple 6, Blackrock Depths 11, Dire Maul East 5, West 5, North 3, Shaper's Terrace 10, Blackmaw Hold 7.
+- Times are the site's real clear times; Dire Maul, Shaper's Terrace and Blackmaw Hold have none yet. What a crate is worth needs many opened crates: the open data has 5.
+- At least four such addons exist, the biggest with 81,000 downloads, all All Rights Reserved (never copy). None says which dungeon gives the most Reals for your time, days left until an item, or what a Real is worth in gold: that's ours.
+
 - Other languages (text into a table, English first); load-on-demand parts.
 - WoWInterface, once it's clear it lists WoW: Forever.
 - Site: data.json prices split by market; phone tap targets and the cut-off gold per hour column of Dungeons and Farm routes (mockups
