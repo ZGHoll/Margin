@@ -5,6 +5,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Undermine Reals is an addon of its own** (01/01/2027, Zach: "Create a fork project for the addon similar to Cultivate", "I like 5 with 4", then "Separate, build it and we can release it with 2.1"): Margin Tools: Undermine Reals, needs Margin Tools. It opens on the road to your item: pick it and when you
+  want it, and it lists the runs that get you there in the least time, each dungeon once a day. The small window has today's runs and folds to a line. Times are your own (from two full clears), then other players' real ones, then Margin's estimate, said as "about"; a dungeon nobody has timed is listed, never
+  planned. The game has no list of bosses you've had: a boss counts when it dies and Reals come in, a click sets it right, and Reals nobody can be found for count for the dungeon. What it learns (a boss giving another number) it believes the second time. What a crate is worth is only what yours held, from three on.
+  Coins beside the bosses sit in Margin's own dungeon tracker (`MarginRun.notes`, for any addon). Nothing is uploaded; it has its own saved file.
 - **How many to craft** (12/29/2026, Zach: "Need to be able to increase craft qty here AND on the shopping list window.", then "Build it" to the mockup; after 2.0.9). A minus, a number to type over and a plus on a craft's page (materials, cost and what you
   make are for all of them; the big number stays for one) and on each craft on the Shopping list, where what's left to buy follows by exactly what that craft takes: the raid page's and other crafts' share stays, and a material you took off, or that a
   pasted list left out, isn't put back. At one, the minus is an x that takes it off (clicking down fast stops at one). A craft somebody asked for keeps its number. A recipe Margin doesn't know has no number to change, rather than a wrong list. **What you've made takes its own materials off the list** ("Fix it"); a craft counts as made

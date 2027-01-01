@@ -23,6 +23,7 @@ Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
 - `update_data.py` and `data/`: the hourly price and data update (`update.yml`), and `daily-prices.yml`.
 - `addon/MarginScanner/`: the Margin Tools addon (CurseForge slug `margintools`).
 - `addon/MarginCultivate/`: Margin Tools: Cultivate (CurseForge project 1860155).
+- `addon/MarginReals/`: Margin Tools: Undermine Reals, its own addon that needs Margin Tools 2.1 (on the 2.1 branches until that is out; its CurseForge page has to be made first).
 - `addon/NoriHasAVoice/`: Nori's addon (CurseForge project 1860018).
 - The Windows companion app: its own repository, github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). Zach's copy
   runs from `app/MarginTools.exe` here (not in git). `tests/site/test_app_trim.js` keeps its uploads the same as the site's.

@@ -318,7 +318,13 @@ Healthy: no script errors, NaN or sideways scrolling, phone or desktop. All addr
 
 ## Ideas agreed, not built
 
-### Mocked up 01/01/2027, waiting on Zach's pick: an addon of its own for Undermine Reals (Zach: "similar to Cultivate")
+### Undermine Reals, an addon of its own (01/01/2027, Zach: "Separate, build it and we can release it with 2.1")
+
+- Built on `hub-ideas` (and with it in 2.1): `addon/MarginReals`, tests in `test_reals.lua`. Pictures and mockups: `8 Mockups and tests/Undermine Reals addon` on the PC.
+- **Needs Zach:** a try in game (below), then its CurseForge page (text ready in `addon/CURSEFORGE_DESCRIPTION_REALS.md`); its Project ID goes in `addon/curseforge-reals.json`. Released by "Release Margin Tools Undermine Reals", only after Margin Tools 2.1 is out.
+- Never seen in the real game yet: whether Reals come before or after the "boss killed" message (both are handled), whether Ezra Grimm and Postmaster Malown send one at all (their Real would count for the dungeon), and his shop's prices being read.
+- Reals per boss: open data of real kills (EG Link, CC BY, credited) agrees with the published guide everywhere: 91 in all, 12 dungeons. Dire Maul has only estimates for times; Shaper's Terrace and Blackmaw Hold have none.
+- At least four such addons exist, all All Rights Reserved (never copy); the biggest has 81,000 downloads.
 
 - Pictures and their source: `8 Mockups and tests/Undermine Reals addon` on the PC; in #mockups too. Six first pages: 1 by your time, 2 every dungeon, 3 picture cards, 4 small window (folds to a line), 5 the road to your item, 6 every boss by name. Name proposed: Margin Tools: Undermine Reals. Nothing is built.
 - Reals are currency 3469 (at most 165), read with `C_CurrencyInfo.GetCurrencyInfo`; `CURRENCY_DISPLAY_UPDATE` says when you get one. A boss gives its Reals once a day per character. The game has no list of what you've already taken: the addon
