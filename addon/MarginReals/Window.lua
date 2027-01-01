@@ -177,7 +177,7 @@ local function buildRoad(f)
     UI.onTheme(function() if not UI.roundTexture(b.fill, 6, UI.rgb("soft", 1)) then b.fill:SetColorTexture(UI.rgb("soft", 1)) end end)
     b.name, b.sub = text(b, 12, "white"), text(b, 11, "grey")
     b.name:SetPoint("LEFT", 12, 0)
-    b.sub:SetPoint("LEFT", 102, 0)
+    b.sub:SetPoint("LEFT", 114, 0)
     b.sub:SetPoint("RIGHT", -130, 0)
     b.n, b.after = text(b, 12, "white", "RIGHT"), text(b, 11, "grey", "RIGHT")
     b.after:SetPoint("RIGHT", -14, 0)
@@ -228,7 +228,7 @@ local function buildRoad(f)
       UI.setText(pick.text, road.done and "See what he sells" or "Pick an item")
       UI.fit(pick, pick.text, 34, 60)
       pick:ClearAllPoints()
-      local h = math.ceil(none:GetStringHeight() or 14)
+      local h = (road.done or c.bought) and 14 or 46   -- (the first words are three lines)
       pick:SetPoint("TOPLEFT", 3, -h - 16)
       return pick:IsShown() and h + 48 or h + 14
     end
@@ -293,7 +293,7 @@ local function buildRoad(f)
             local more, n = {}, 0
             for k = shown + 1, #d.runs do more[#more + 1] = d.runs[k] n = n + d.runs[k].n end
             later(#more .. " more", more, n, d.after)
-            y = y + 4
+            y = y - 6
           end
           y = y + 6
         else
