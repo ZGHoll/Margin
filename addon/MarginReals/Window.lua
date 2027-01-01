@@ -7,7 +7,7 @@ local M = R.M
 local HB, UI, IT = M.MarginHub, M.MarginUI, M.MarginItems
 local text, set = HB.text, UI.setText
 local DOT = " \194\183 "
-local W, PAD, TOP = 520, 12, 163   -- TOP: where a page starts
+local W, PAD, TOP = 520, 12, 157   -- TOP: where a page starts
 local MEDIA = "Interface\\AddOns\\MarginReals\\Media\\"
 local WHITE, GREEN = "|cffffffff", "|cff72d68f"
 local BLUE, PURPLE = "|cff4f9bf0", "|cffb56cf0"
@@ -112,16 +112,17 @@ local function say2(tip, t, r, g, b) tip:AddLine(t, r, g, b, true) end
 
 local win, small, page = nil, nil, "road"
 local opened = false       -- the dungeon whose bosses are shown (its key)
+local MOSTRUNS = 6         -- runs shown for one day before the rest go on one line
 local P = {}               -- the pages: { frame, draw(c, today) -> height }
 
 -- ---------------------------------------------------------------- the road
-local function timeWord(x) return R.time(x.mins) .. (x.whose == "about" and ", about" or "") end
+local function timeWord(x) return (x.whose == "about" and "about " or "") .. R.time(x.mins) end
 local function buildRoad(f)
   local p = CreateFrame("Frame", nil, f)
   local ask = text(p, 12, "grey")
   ask:SetPoint("TOPLEFT", 3, -4)
   ask:SetText("When do you want it?")
-  local when = tabs(p, { "Today", "Tomorrow", "In 3 days", "In a week" }, function(i) R.by(R.DAYS[i]) end)
+  local when = tabs(p, { "Today", "Tomorrow", "3 days", "A week" }, function(i) R.by(R.DAYS[i]) end)
   when.at(138, 0)
   local line = p:CreateTexture(nil, "ARTWORK")
   line:SetWidth(3)
@@ -221,14 +222,15 @@ local function buildRoad(f)
       if road.done then
         none:SetText(type(c.goal) == "number" and "You've got enough. " .. white(R.SELLER.name) .. " in " .. R.SELLER.zone .. " sells it." or "You're full: you can't hold any more until you spend some.")
       else
-        none:SetText(c.bought and white(R.itemName(c.bought)) .. " is yours. What's next?" or "What are you saving for? Pick it, and this shows the shortest way there.")
+        none:SetText(c.bought and white(R.itemName(c.bought)) .. " is yours. What's next?" or "Dungeon bosses give you Undermine Reals, each one once a day. " .. white(R.SELLER.name) .. " in " .. R.SELLER.zone .. " sells belts, rings, trinkets and more for them. Pick what you're saving for, and this shows the quickest runs to get it.")
       end
       pick:SetShown(not road.done or c.goal == "most")
       UI.setText(pick.text, road.done and "See what he sells" or "Pick an item")
       UI.fit(pick, pick.text, 34, 60)
       pick:ClearAllPoints()
-      pick:SetPoint("TOPLEFT", 3, -34)
-      return pick:IsShown() and 66 or 30
+      local h = math.ceil(none:GetStringHeight() or 14)
+      pick:SetPoint("TOPLEFT", 3, -h - 16)
+      return pick:IsShown() and h + 48 or h + 14
     end
     when.set(road.days == 1 and 1 or road.days == 2 and 2 or road.days == 3 and 3 or 4)
     local cost, big = road.cost, 0
@@ -236,9 +238,23 @@ local function buildRoad(f)
     local whole = big <= 4   -- every run as a picture; else only today's (or the first day there's something), the rest a line a day
     local y, hi, si, ri, di, from, to, led = 34, 0, 0, 0, 0, nil, nil, false
     local function mark(at) from, to = from or at, at di = di + 1 local t = dot(di) t:ClearAllPoints() t:SetPoint("CENTER", p, "TOPLEFT", 13.5, -at) t:Show() end
+    local function later(name, runs, n, after)   -- one line for several runs
+      ri = ri + 1
+      local b, names = rest(ri), {}
+      for _, r in ipairs(runs) do names[#names + 1] = r.x.d.short or r.x.d.key end
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", 32, -y)
+      set(b.name, name)
+      set(b.sub, #names > 2 and names[1] .. ", " .. names[2] .. " and " .. #names - 2 .. " more" or table.concat(names, ", "))
+      set(b.n, "+" .. n)
+      set(b.after, after >= cost and GREEN .. cost .. " of " .. cost .. "|r" or after .. " of " .. cost)
+      b:Show()
+      mark(y + 17)
+      y = y + 38
+    end
     for i, d in ipairs(plan.days) do
       if #d.runs > 0 then
-        local name = i == 1 and "Today" or i == 2 and "Tomorrow" or date("%A", time() + (i - 1) * 86400)
+        local name = R.dayName(i)
         if whole or not led then
           led = true
           hi = hi + 1
@@ -247,7 +263,9 @@ local function buildRoad(f)
           h.r:ClearAllPoints() h.r:SetPoint("TOPRIGHT", -2, -y) h.r:SetText(white(R.time(d.mins))) h.r:Show()
           y = y + 18
           local tall = #d.runs <= 4 and 58 or 42
-          for _, r in ipairs(d.runs) do
+          local shown = #d.runs > MOSTRUNS and MOSTRUNS - 1 or #d.runs
+          for k = 1, shown do
+            local r = d.runs[k]
             si = si + 1
             local b = step(si)
             b.x = r.x
@@ -271,24 +289,19 @@ local function buildRoad(f)
             mark(y + tall / 2)
             y = y + tall + 6
           end
+          if shown < #d.runs then
+            local more, n = {}, 0
+            for k = shown + 1, #d.runs do more[#more + 1] = d.runs[k] n = n + d.runs[k].n end
+            later(#more .. " more", more, n, d.after)
+            y = y + 4
+          end
           y = y + 6
         else
-          ri = ri + 1
-          local b = rest(ri)
-          local names = {}
-          for _, r in ipairs(d.runs) do names[#names + 1] = r.x.d.short or r.x.d.key end
-          b:ClearAllPoints()
-          b:SetPoint("TOPLEFT", 32, -y)
-          set(b.name, name)
-          set(b.sub, #names > 2 and names[1] .. ", " .. names[2] .. " and " .. #names - 2 .. " more" or table.concat(names, ", "))
-          set(b.n, "+" .. d.reals)
-          set(b.after, d.after >= cost and GREEN .. cost .. " of " .. cost .. "|r" or d.after .. " of " .. cost)
-          b:Show()
-          mark(y + 17)
-          y = y + 38
+          later(name, d.runs, d.reals, d.after)
         end
       end
     end
+    if ri > 0 and not whole then y = y + 8 end
     last:ClearAllPoints()
     last:SetPoint("TOPLEFT", 32, -y)
     local item = type(c.goal) == "number"
@@ -353,7 +366,7 @@ local function buildDungeons(f)
     b.coins = {}
     b.name = text(b, 11, "white")
     b.b = false
-    b:SetScript("OnClick", function() UI.click() R.toggle(b.b) end)
+    b:SetScript("OnClick", function() UI.click() R.toggle(b.b) if b:IsMouseOver() then b:GetScript("OnEnter")(b) end end)
     b.tip = function(tip)
       local c = R.me()
       tip:SetText(b.b.said or b.b.name, 1, 1, 1)
@@ -388,7 +401,7 @@ local function buildDungeons(f)
       b:SetPoint("TOPLEFT", 4, -y)
       b.pic.set(x.d, off)
       set(b.name, off and grey(x.d.key) or x.d.key)
-      set(b.sub, done and "done for today" or x.skip and "left out of your road" or x.low and "from level " .. x.d.low or x.mins and timeWord(x) .. DOT .. gold(math.floor(x.rate + 0.5) .. " an hour") or "no times yet")
+      set(b.sub, done and "done for today" or x.skip and "left out of your road" or x.low and "from level " .. x.d.low or x.mins and timeWord(x) .. DOT .. gold(math.floor(x.rate + 0.5) .. " Reals an hour") or "no times yet")
       set(b.n, done and TICK or off and grey(x.left) or tostring(x.left))
       local gone, all = x.total - x.left, {}
       for k = 1, x.total do all[k] = k <= gone end
@@ -413,7 +426,7 @@ local function buildDungeons(f)
           z.name:ClearAllPoints()
           z.name:SetPoint("LEFT", 18 + (n - 1) * 5, 0)
           z.name:SetPoint("RIGHT", 0, 0)
-          local say = one.said or one.name
+          local say = (not one.said or one.said == one.name) and one.short or one.said or one.name
           set(z.name, has and grey(say) or say)
           light(z, false)
           z:Show()
@@ -508,7 +521,7 @@ local function buildSpend(f)
     end
     local h = 32 + math.ceil(#list / 2) * 39 + 5
     a:SetHeight(h)
-    set(a.note, day and "You earn about " .. white(math.floor(day + 0.5) .. " a day") or "Pick what you're saving for")
+    set(a.note, day and "Days at your pace, about " .. white(math.floor(day + 0.5) .. " a day") or "Pick what you're saving for")
     g:ClearAllPoints()
     g:SetPoint("TOPLEFT", 0, -h - 8)
     g.icon:SetTexture(C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(R.CRATE.id) or MEDIA .. "Coin")
@@ -610,7 +623,7 @@ local function clock(left) local m = math.max(1, math.ceil(left / 60)) return m 
 local function frame(name, w, key, x, y)
   local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(w, 300)
-  f:SetPoint("CENTER", x, y)
+  f:SetPoint("TOP", UIParent, "TOP", x, y)   -- (by its top: a page of another height moves nothing under the mouse)
   f:SetFrameStrata("MEDIUM")
   UI.overHome(f, "MEDIUM")
   f:SetScale(M.MarginGold.scale())
@@ -660,11 +673,11 @@ function tick()   -- the countdown, while something is open (all of it only when
 end
 
 local function build()
-  local f = frame("MarginToolsReals", W, "reals", 0, 60)
+  local f = frame("MarginToolsReals", W, "reals", 0, -60)
   UI.close(f, function() f:Hide() end)
   f.less = sign(f, -24, "\226\128\147", "Make it small", function() R.small(true) end)
   UI.escapable(f)
-  local p = HB.panel(f, PAD, 33, W - 2 * PAD, 92)
+  local p = HB.panel(f, PAD, 33, W - 2 * PAD, 86)
   f.card = p
   p.icon = p:CreateTexture(nil, "ARTWORK")
   p.icon:SetSize(56, 56)
@@ -678,9 +691,9 @@ local function build()
   p.change:SetPoint("TOPRIGHT", -12, -12)
   p.name:SetPoint("RIGHT", p.change, "LEFT", -8, 0)
   f.tabs = tabs(f, { "The road", "Dungeons", "Spend", "Earned" }, function(i) R.page(PAGES[i]) end)
-  f.tabs.at(PAD, 133)
+  f.tabs.at(PAD, 127)
   f.reset = text(f, 11, "grey", "RIGHT")
-  f.reset:SetPoint("TOPRIGHT", -PAD - 2, -137)
+  f.reset:SetPoint("TOPRIGHT", -PAD - 2, -131)
   return f
 end
 local MAKE = { road = buildRoad, dungeons = buildDungeons, spend = buildSpend, earned = buildEarned }
@@ -696,13 +709,13 @@ local function cardDraw(p, c)
   set(p.sub, cost and "You have " .. white(c.have .. " of " .. cost) .. " Reals" .. (c.have >= cap - 10 and cost ~= cap and DOT .. gold("nearly full, " .. cap .. " is the most") or "")
     or "You can hold " .. cap .. ".")
   p.bar.set(c.have / (cost or cap))
-  p.change:SetLabel(cost and "Change" or "Pick an item")
+  p.change:SetShown(cost ~= nil)   -- (without one, the page under it has the button)
 end
 
 -- ---------------------------------------------------------------- the small one
 local SW = 236
 local function buildSmall()
-  local f = frame("MarginToolsRealsSmall", SW, "realsSmall", 420, 0)
+  local f = frame("MarginToolsRealsSmall", SW, "realsSmall", 420, -220)
   UI.close(f, function() R.small(false) end)
   f.fold = sign(f, -24, "\226\128\147", "Fold or open", function() R.db().fold = not R.db().fold or nil R.draw() end)
   f.coin = coin(f, 26)
@@ -734,7 +747,7 @@ local function buildSmall()
   f.line = f:CreateTexture(nil, "ARTWORK")
   f.line:SetHeight(1)
   UI.onTheme(function() f.line:SetColorTexture(UI.rgb("line", 1)) end)
-  f.all = HB.link(f, "Everything", function() R.open() end)
+  f.all = HB.link(f, "Open all", function() R.open() end)
   f.reset = text(f, 11, "grey", "RIGHT")
   return f
 end
@@ -834,7 +847,8 @@ function R.open(which)
   win = win or build()
   page = which or page
   if small then small:Hide() end
-  if R.me() then R.db().small = nil end
+  local c = R.me()
+  if c then c.small = nil end
   win:Show()
   UI.surface(win)
   R.draw()
@@ -844,7 +858,9 @@ function R.toggle2()   -- the command, the menu, the addon drawer
   R.open()
 end
 function R.small(on)   -- the small window, up until you close it (also after a /reload)
-  R.db().small = on and true or nil
+  local c = R.me()
+  if not c then return end
+  c.small = on and true or nil
   if win then win:Hide() end
   if on then
     small = small or buildSmall()
@@ -859,7 +875,8 @@ function R.skip(d, on)   -- leave a dungeon out of the road, or bring it (or all
   R.changed()
 end
 function R.start()   -- you're in the world
-  if R.db().small and not (small and small:IsShown()) and not (win and win:IsShown()) then R.small(true) end
+  local c = R.me()
+  if c and c.small and not (small and small:IsShown()) and not (win and win:IsShown()) then R.small(true) end
 end
 R.windows = function() return win, small, P, page end   -- (tests)
 

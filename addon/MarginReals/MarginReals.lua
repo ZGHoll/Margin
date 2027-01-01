@@ -25,7 +25,7 @@ local BOSS, BY_NAME, DUNGEON = {}, {}, {}   -- the game's number for a fight -> 
 for _, d in ipairs(R.DUNGEONS) do
   DUNGEON[d.key] = d
   for i, b in ipairs(d.bosses) do
-    local boss = { id = b[1][1], name = b[2], n = b[3] or 1, d = d }
+    local boss = { id = b[1][1], name = b[2], n = b[3] or 1, d = d, short = b.short }
     d.bosses[i] = boss
     for _, id in ipairs(b[1]) do BOSS[id] = boss end
     BY_NAME[b[2]] = boss
@@ -39,18 +39,31 @@ local function DB()
   if db then return db end
   MarginRealsDB = type(MarginRealsDB) == "table" and MarginRealsDB or {}
   db = MarginRealsDB
-  for _, k in ipairs({ "chars", "cost", "worth", "more", "maybe", "crates" }) do if type(db[k]) ~= "table" then db[k] = {} end end
+  for _, k in ipairs({ "chars", "cost", "worth", "more", "maybe", "crates", "clock" }) do if type(db[k]) ~= "table" then db[k] = {} end end
   return db
 end
 R.db = DB
 local function serverTime() return GetServerTime and GetServerTime() or time() end
--- Today, as a number that goes up by one at the daily reset (the same number all day, also when the clocks change).
+-- Today, as a number that goes up by one at the daily reset (the same number all day, also when the clocks change), and the seconds left of
+-- it. Another reset than the one we knew of is believed once the game has said it for a minute: a wrong time mustn't clear a day's bosses.
 function R.today()
+  local clocks, region, now = DB().clock, GetCurrentRegion and GetCurrentRegion() or 1, serverTime()
+  local k = type(clocks[region]) == "table" and clocks[region] or {}
+  clocks[region] = k
   local left = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and C_DateAndTime.GetSecondsUntilDailyReset()
   if not left and GetQuestResetTime then left = GetQuestResetTime() end
-  local now = serverTime()
-  if not left or left < 0 then left = (15 * 3600 - now % 86400) % 86400 end   -- (the American reset, if the game doesn't say)
-  return math.floor((now + left + 600) / 86400), left
+  local known = k.reset and k.reset - now or 0   -- what's left going by what it said before
+  if type(left) ~= "number" or left <= 0 or left > 86400 then
+    if known > 0 and known <= 86400 then return k.day, known end
+    left = (15 * 3600 - now % 86400 - 1) % 86400 + 1   -- (the American reset, if the game doesn't say)
+  end
+  local reset, o = now + left, k.other
+  if k.day and known > 120 and known <= 86400 and math.abs(reset - k.reset) > 300 then
+    if not (o and math.abs(o.reset - reset) < 120) then k.other = { reset = reset, at = now } return k.day, known end
+    if now - o.at < 60 then return k.day, known end
+  end
+  k.day, k.reset, k.other = math.floor((reset + 600) / 86400), reset, nil
+  return k.day, left
 end
 local function char(who)
   local c = DB().chars[who]
@@ -66,7 +79,8 @@ function R.me()
   if not who then return nil end
   local c, today = char(who), (R.today())
   if c.day ~= today then
-    c.day, c.got, c.loose = today, {}, {}
+    if today > (c.day or 0) then c.got, c.loose, c.hand = {}, {}, nil end
+    c.day = today
     for d in pairs(c.days) do if d < today - KEEP then c.days[d] = nil end end
   end
   return c, today, who
@@ -107,13 +121,15 @@ function R.left(c, d, today)
 end
 function R.leftAll(c, today)
   local n = 0
-  for _, d in ipairs(R.DUNGEONS) do if not c.skip[d.key] then n = n + R.left(c, d, today) end end
+  for _, d in ipairs(R.DUNGEONS) do if not c.skip[d.key] and (c.level or 60) >= d.low then n = n + R.left(c, d, today) end end
   return n
 end
 -- Your click on a boss: had it today, or not after all.
 function R.toggle(b)
   local c = R.me()
   if not c then return end
+  c.hand = c.hand or {}
+  c.hand[b.id] = not c.got[b.id] or nil
   if c.got[b.id] then c.got[b.id] = nil
   else
     c.got[b.id] = R.worth(b)
@@ -124,10 +140,22 @@ function R.toggle(b)
 end
 
 -- ---------------------------------------------------------------- whose Reals were those?
-local kills = {}   -- this visit's bosses that haven't given anything yet: { id, name, map, at, boss = one of ours or nil }
+-- c.kills: bosses that died and haven't given anything yet, { id, name, map, at }. Kept with the character, so dying, walking back in or a
+-- /reload before you've looted loses nothing; gone after an hour, or once you're in another dungeon.
+local HOUR = 3600
+local function ours(k) local b = BOSS[k.id] return b and b.d.map == k.map and b or nil end
 local function here()
   if not (IsInInstance and select(1, IsInInstance())) then return nil end
   return (select(8, GetInstanceInfo()))
+end
+local function waiting(c)
+  if type(c.kills) ~= "table" then c.kills = {} end
+  local map, now = here(), serverTime()
+  for i = #c.kills, 1, -1 do
+    local k = c.kills[i]
+    if type(k) ~= "table" or now - (k.at or 0) > HOUR or map and k.map ~= map then table.remove(c.kills, i) end
+  end
+  return c.kills
 end
 -- The dungeon you're in. One place can be several (Stratholme): what you killed last says which, else the dungeon tracker.
 function R.where()
@@ -136,7 +164,9 @@ function R.where()
   local first, n
   for _, d in ipairs(R.DUNGEONS) do if d.map == map then first, n = first or d, (n or 0) + 1 end end
   if not first or n == 1 then return first end
-  if R.last and R.last.map == map then return R.last end
+  local c = R.me()
+  local last = c and DUNGEON[c.last or ""]
+  if last and last.map == map and serverTime() - (c.lastAt or 0) < 3 * HOUR then return last end
   local g = M.MarginGold.db()
   local r = g and g.run
   local d = r and r.id == map and DUNGEON[r.w or M.MarginRun.bossWing(r) or ""]
@@ -144,18 +174,21 @@ function R.where()
 end
 function R.killed(id, name)
   id = tonumber(id)
-  local map = here()
-  if not (id and map) then return end
+  local map, c = here(), R.me()
+  if not (id and map and c) then return end
+  if R.said and R.said.id == id and GetTime() - R.said.at < 10 then return end   -- (the game says it twice)
+  R.said = { id = id, at = GetTime() }
   for _, d in ipairs(R.DUNGEONS) do if d.map == map then R.bosses(d) end end   -- (the ones it learned are known from here on)
   local b = BOSS[id]
   if b and b.d.map ~= map then b = nil end
-  if b then R.last = b.d end
-  for _, k in ipairs(kills) do if (b and k.boss == b or k.id == id) then return end end   -- (the game can say it twice)
+  if b then c.last, c.lastAt = b.d.key, serverTime() end
+  local kills = waiting(c)
+  for i = #kills, 1, -1 do if b and ours(kills[i]) == b or kills[i].id == id then table.remove(kills, i) end end   -- (an earlier visit's)
   if type(name) ~= "string" or issecretvalue and issecretvalue(name) then name = nil end
   if b and name and not BY_NAME[name] then BY_NAME[name] = b b.said = name end   -- (its name in your language)
   -- its Reals can come in a moment before the game says it's dead
-  local c, early = R.me(), R.early
-  if c and b and early and early.d.map == map and GetTime() - early.at < 10 and early.n == R.worth(b) and not c.got[b.id] then
+  local early = R.early
+  if b and early and early.d.map == map and GetTime() - early.at < 10 and early.n == R.worth(b) and not c.got[b.id] then
     R.early = nil
     local loose = (c.loose[early.d.key] or 0) - early.n
     c.loose[early.d.key] = loose > 0 and loose or nil
@@ -163,7 +196,7 @@ function R.killed(id, name)
     R.changed()
     return
   end
-  kills[#kills + 1] = { id = id, name = name, map = map, at = GetTime(), boss = b }
+  kills[#kills + 1] = { id = id, name = name, map = map, at = serverTime() }
   R.changed()
 end
 -- A boss that gave another number than we thought, or one we didn't know: believed the second time, then remembered on this PC.
@@ -174,10 +207,11 @@ local function twice(id, n)
   return true
 end
 function R.learn(k, n, d)
-  if k.boss then
-    if n == R.worth(k.boss) then db.maybe[k.boss.id] = nil
-    elseif twice(k.boss.id, n) then db.worth[k.boss.id] = n ~= k.boss.n and n or nil end
-    return k.boss
+  local b = ours(k)
+  if b then
+    if n == R.worth(b) then db.maybe[b.id] = nil
+    elseif twice(b.id, n) then db.worth[b.id] = n ~= b.n and n or nil end
+    return b
   end
   if not (d and k.name and twice(k.id, n)) then return nil end
   db.more[d.key] = db.more[d.key] or {}
@@ -185,39 +219,44 @@ function R.learn(k, n, d)
   R.bosses(d)
   return BOSS[k.id]
 end
-local function place(c, n)
-  local map = here()
-  if not map then return end   -- a quest, or a satchel opened in town
+local function place(c, n, full)   -- full: you can't hold more, so it may have given more than you got (nothing to learn from that)
+  if not here() then return end   -- a quest, or a satchel opened in town
+  local kills = waiting(c)
   -- dead, and nothing from them yet: the newest first
   local wait, known = {}, 0
   for i = #kills, 1, -1 do
     local k = kills[i]
-    if not (k.boss and c.got[k.boss.id]) then wait[#wait + 1] = k if k.boss then known = known + 1 end end
+    local b = ours(k)
+    if not (b and c.got[b.id] or k.no) then wait[#wait + 1] = k if b then known = known + 1 end end
   end
   local function take(k, got)
-    local b = R.learn(k, got, k.boss and k.boss.d or (R.where()))
-    if not b then return false end
+    local b = ours(k)
+    if not full then b = R.learn(k, got, b and b.d or (R.where())) end
+    if not b then k.no = true return false end   -- (one kill says it once)
     for i = #kills, 1, -1 do if kills[i] == k then table.remove(kills, i) end end
     c.got[b.id] = got
     return true
   end
   -- the newest that gives exactly this many; else the newest ones that do together (two corpses looted at once)
-  for _, k in ipairs(wait) do if k.boss and R.worth(k.boss) == n then take(k, n) return end end
+  for _, k in ipairs(wait) do local b = ours(k) if b and R.worth(b) == n then take(k, n) return end end
   local some, sum = {}, 0
-  for _, k in ipairs(wait) do if k.boss and sum + R.worth(k.boss) <= n then some[#some + 1] = k sum = sum + R.worth(k.boss) end end
+  for _, k in ipairs(wait) do
+    local b = ours(k)
+    if b and sum + R.worth(b) <= n then some[#some + 1] = k sum = sum + R.worth(b) end
+  end
   if sum == n or known > 1 then
-    for _, k in ipairs(some) do take(k, R.worth(k.boss)) end
+    for _, k in ipairs(some) do take(k, R.worth(ours(k))) end
     n = n - sum
     if n == 0 then return end
-  elseif wait[1] and GetTime() - wait[1].at < 120 then   -- just one it can be: then that's what it gives now
+  elseif wait[1] and (full and known == 1 or serverTime() - wait[1].at < 120) then   -- just one it can be: then that's what it gives now
     local one = wait[1]
-    if known == 1 then for _, k in ipairs(wait) do if k.boss then one = k end end end
+    if known == 1 then for _, k in ipairs(wait) do if ours(k) then one = k end end end
     if take(one, n) then return end
   end
   -- you'd checked it off by hand before it died: that was it
   for i = #kills, 1, -1 do
-    local k = kills[i]
-    if k.boss and c.got[k.boss.id] and R.worth(k.boss) == n and GetTime() - k.at < 120 then table.remove(kills, i) return end
+    local b = ours(kills[i])
+    if b and c.got[b.id] and c.hand and c.hand[b.id] and R.worth(b) == n then c.hand[b.id] = nil table.remove(kills, i) return end
   end
   local d, maybe = R.where()
   d = d or maybe
@@ -234,16 +273,19 @@ function R.count()
   local now, most = R.amount()
   if not (c and now) then return end
   local was = c.have or 0
-  c.most, c.cls = most, UnitClass and select(2, UnitClass("player")) or c.cls
+  c.most, c.cls, c.level = most, UnitClass and select(2, UnitClass("player")) or c.cls, UnitLevel and UnitLevel("player") or c.level
   if now == was then return end
   c.have = now
   if quiet then R.changed() return end
-  if now > was then
+  if now - was >= 50 then   -- no boss or quest gives this many: something you gave back to him
+    c.spent = math.max(0, (c.spent or 0) - (now - was))
+  elseif now > was then
     c.total, c.days[today] = (c.total or 0) + now - was, (c.days[today] or 0) + now - was
-    place(c, now - was)
+    place(c, now - was, now >= most)
   else
     c.spent = (c.spent or 0) + was - now
     R.paid = { n = was - now, at = GetTime() }
+    R.boughtIt()   -- (your bags can have said so before your purse did)
   end
   R.changed()
 end
@@ -343,9 +385,10 @@ local GONE = "|TInterface\\AddOns\\MarginReals\\Media\\CoinGone:12:12:0:0|t"
 R.COIN, R.GONE = COIN, GONE
 local read = {}
 local function journal(map)   -- the game's own names for a dungeon's fights, in its language: once for each
-  if not map or read[map] or not (EJ_GetInstanceForMap and EJ_GetEncounterInfoByIndex) then return end
+  local find = C_EncounterJournal and C_EncounterJournal.GetInstanceForGameMap   -- (1.60.1 came without a journal: this is for when there's one)
+  if not map or read[map] or not (find and EJ_GetEncounterInfoByIndex) then return end
   read[map] = true
-  local ok, inst = pcall(EJ_GetInstanceForMap, map)
+  local ok, inst = pcall(find, map)
   for i = 1, ok and inst and inst > 0 and 30 or 0 do
     local fine, name, _, _, _, _, _, id = pcall(EJ_GetEncounterInfoByIndex, i, inst)
     if not (fine and name) then break end
@@ -363,8 +406,8 @@ function R.note(r, row)   -- what the tracker writes at a boss's right; nil: not
   local c = b and R.me()
   if not c then return nil end
   if c.got[b.id] then return string.rep(GONE, R.worth(b)) end
-  for _, k in ipairs(kills) do
-    if k.boss == b and row.killed then return M.MarginUI.S.goldHi .. "no Real yet|r " .. string.rep(COIN, R.worth(b)) end
+  for _, k in ipairs(row.killed and waiting(c) or {}) do
+    if ours(k) == b then return M.MarginUI.S.goldHi .. "none yet|r " .. string.rep(COIN, R.worth(b)) end
   end
   return string.rep(COIN, R.worth(b))
 end
@@ -396,14 +439,16 @@ ev:SetScript("OnEvent", function(_, event, a, b, _, _, won)
       C_Timer.After(0.3, function() names = false if R.draw then R.draw() end end)
     end
   elseif event == "PLAYER_ENTERING_WORLD" then
-    if not here() then kills, R.last, R.early = {}, nil, nil elseif kills[1] and kills[1].map ~= here() then kills, R.last = {}, nil end
+    R.early, R.said = nil, nil
     quiet = true
     R.count()
     quiet = false
     R.crates()
+    local c = R.me()
+    if c then waiting(c) end   -- (what died in another dungeon is over)
     if R.start then R.start() end
   end
 end)
 -- (tests)
-R.kills = function() return kills end
+R.kills = function() local c = R.me() return c and waiting(c) or {} end
 R.frame = ev

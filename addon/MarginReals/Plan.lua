@@ -118,7 +118,7 @@ function R.work(c, list)
   road.need = cost - c.have
   if road.need <= 0 then road.done = true return road end
   local today = (R.today())
-  local days = c.by and math.max(1, c.by - today + 1)
+  local days = c.by and c.by >= today and c.by - today + 1   -- (a day that has passed: the soonest that fits, as if none was picked)
   if not days then
     for _, n in ipairs(R.DAYS) do
       local p = R.plan(road.list, road.need, n, c.have)
@@ -135,6 +135,13 @@ function R.work(c, list)
     if p.enough then road.now = p end
   end
   return road
+end
+-- Day i of the road (1 is now) in words. A day starts at the reset, so after midnight the next one is still on today's date.
+function R.dayName(i)
+  if i == 1 then return "Today" end
+  local at = time() + select(2, R.today()) + 60 + (i - 2) * 86400
+  if date("%j", at) == date("%j", time()) then return "After the reset" end
+  return date("%j", at) == date("%j", time() + 86400) and "Tomorrow" or date("%A", at)
 end
 function R.by(days)
   local c, today = R.me()

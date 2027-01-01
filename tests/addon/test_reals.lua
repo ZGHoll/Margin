@@ -124,6 +124,34 @@ gain(1)
 check("a number that isn't from here gives nobody a Real", not c.got[2801] and c.loose["Scholomance"] == 1)
 c.loose = {}
 
+-- you die before looting, run back in, and /reload on the way: still that boss's
+enter(329) c.got = {}
+kill(481, "Maleki the Pallid")
+enter(nil) NOW = NOW + 400 enter(329) gain(1)
+check("looted after running back in: still his", c.got[481] == 1 and next(c.loose) == nil)
+kill(479, "Baroness Anastari")
+enter(289) enter(329) gain(1)
+check("but not once you've been in another dungeon", not c.got[479] and c.loose["Stratholme: Undead"] == 1)
+c.loose = {} enter(nil) enter(329)
+kill(479, "Baroness Anastari") NOW = NOW + 3700 gain(1)
+check("nor an hour later", not c.got[479] and c.loose["Stratholme: Undead"] == 1)
+c.loose, c.got = {}, {} NOW = NOW - 4100 enter(nil) enter(329)
+check("nothing in it that can't be saved", (function() kill(479, "Baroness Anastari") for _, k in ipairs(c.kills) do for _, v in pairs(k) do if type(v) == "table" then return false end end end return #c.kills == 1 end)())
+c.kills = nil
+-- a full purse takes only part of it: nothing to learn from
+local had = HAVE
+for _ = 1, 2 do
+  HAVE = 164 ev("PLAYER_ENTERING_WORLD") c.got[484] = nil
+  kill(484, "Baron Rivendare") gain(1)
+end
+check("full up: the Baron counts, and still gives two", c.got[484] == 1 and R.worth(R.BOSS[484]) == 2 and R.db().maybe[484] == nil)
+HAVE = had ev("PLAYER_ENTERING_WORLD")
+-- an item given back isn't earned
+local all, spent = c.total, c.spent
+c.spent = 100 gain(100)
+check("given back: not earned", c.total == all and c.spent == 0 and next(c.loose) == nil)
+HAVE = had ev("PLAYER_ENTERING_WORLD") c.spent, c.got = spent, { [480] = 1 }
+
 -- ---- beside the bosses in the tracker
 local r = { id = 329, i = "Stratholme" }
 check("had today: a grey coin", R.note(r, { name = "Nerub'enkan", killed = true }) == R.GONE)
@@ -131,14 +159,14 @@ check("still there: a coin each", R.note(r, { name = "Ramstein the Gorger" }) ==
 c.got[484] = nil
 check("the Baron has two", R.note(r, { name = "Baron Rivendare" }) == R.COIN .. R.COIN)
 enter(329) kill(484, "Baron Rivendare")
-check("dead, and nothing came", R.note(r, { name = "Baron Rivendare", killed = true }):find("no Real yet", 1, true) ~= nil)
+check("dead, and nothing came", R.note(r, { name = "Baron Rivendare", killed = true }):find("none yet", 1, true) ~= nil)
 check("a boss that gives none says nothing", R.note(r, { name = "Hearthsinger Forresten" }) == nil and R.note(r, { name = "Stonespine", rare = true }) == nil)
 check("a hidden name is never read", (function() issecretvalue = function(v) return v == "Nerub'enkan" end local t = R.note(r, { name = "Nerub'enkan" }) issecretvalue = nil return t == nil end)())
 check("the tracker asks us", MarginRun.noteFor(r, { name = "Ramstein the Gorger" }) == R.COIN)
 R.db().tracker = false
 check("switched off: nothing", MarginRun.noteFor(r, { name = "Ramstein the Gorger" }) == "")
 R.db().tracker = nil
-EJ_GetInstanceForMap = function(m) return m == 289 and 7 or 0 end
+C_EncounterJournal = { GetInstanceForGameMap = function(m) return m == 289 and 7 or nil end }
 EJ_GetEncounterInfoByIndex = function(i) if i == 1 then return "Dunkelmeister Gandling", "", 1, 1, "", 7, 2801, 289 end end
 check("in another language by the fight's number", R.note({ id = 289 }, { name = "Dunkelmeister Gandling" }) == R.COIN)
 -- the real tracker draws it
@@ -165,6 +193,28 @@ C_DateAndTime = nil
 check("no reset time from the game: still a day", type((R.today())) == "number")
 C_DateAndTime = { GetSecondsUntilDailyReset = function() return LEFT end }
 
+-- the game naming a wrong time doesn't end the day
+c = R.me() c.got[479] = 1
+for _, bad in ipairs({ 0, 100, 86400, 90000, -5 }) do LEFT = bad R.me() end
+check("a wrong reset time: today's bosses stay, and so does the countdown", c.got[479] == 1 and (R.today()) == was and select(2, R.today()) == 3600, select(2, R.today()))
+LEFT = 3600
+-- after midnight the next day starts on this same date
+local realdate, realtime = date, time
+time = function(t) return t and realtime(t) or NOW end
+date = function(f, t) return os.date("!" .. f, (t or NOW)) end
+local at = NOW
+NOW = 1798855200   -- a Saturday, 02:00
+R.db().clock = {} LEFT = 6 * 3600
+check("2 in the morning: the next day is still this date", R.dayName(1) == "Today" and R.dayName(2) == "After the reset" and R.dayName(3) == "Tomorrow" and R.dayName(4) == "Monday", R.dayName(2) .. R.dayName(3) .. R.dayName(4))
+NOW, LEFT = NOW + 18 * 3600, 12 * 3600
+check("8 in the evening: tomorrow is tomorrow", R.dayName(2) == "Tomorrow" and R.dayName(3) == "Monday", R.dayName(3))
+NOW, LEFT, date, time = at, 3600, realdate, realtime
+R.db().clock = {}
+UnitLevel = function() return 5 end R.count()
+c.level = 5
+check("a low character has none left today", R.leftAll(c, (R.today())) == 0)
+c.level = 60 UnitLevel = function() return 60 end
+
 -- ---- the road (the mockup's own example: 62 of 100, Upper Spire done, half of Undead done)
 HAVE = 62 enter(nil)
 c, today = R.me()
@@ -188,6 +238,9 @@ R.by(2)
 NOW = NOW + LEFT + 5 LEFT = 86400 - 5
 c = R.me() c.by = c.by
 check("tomorrow, a day later, is today", R.road(c).days == 1)
+NOW = NOW + 5 * 86400 R.db().clock = {}
+c = R.me() c.by = c.by
+check("a day that's long past: the soonest that fits again", R.road(c).days == 2, R.road(c).days)
 c.by = nil
 R.skip(D["Scholomance"], true)
 check("a skipped dungeon isn't in the road", not days(R.road(c).plan):find("Scholomance", 1, true) and R.leftAll(c, (R.today())) == 78, R.leftAll(c, (R.today())))
@@ -291,7 +344,7 @@ R.save("most")
 check("no item: the road to a full purse", R.road(c).cost == 165)
 R.save(nil)
 P = select(3, R.windows())
-check("nothing picked: it asks", P.road.none:IsShown() and P.road.none.text:find("What are you saving for", 1, true) and P.road.pick:IsShown())
+check("nothing picked: it asks", P.road.none:IsShown() and P.road.none.text:find("each one once a day", 1, true) and P.road.pick:IsShown())
 WHO = "Bram" HAVE = 158 enter(nil)
 R.page("earned")
 P = select(3, R.windows())
@@ -300,7 +353,7 @@ WHO = "Lina" HAVE = 62 enter(nil)
 R.save(272394)
 R.small(true)
 win, small = R.windows()
-check("small: the big one goes", small:IsShown() and not win:IsShown() and R.db().small == true)
+check("small: the big one goes", small:IsShown() and not win:IsShown() and R.me().small == true)
 check("today's runs in it", small.what.text == "Today" and small.rows[1]:IsShown() and small.n.text == "62")
 small.fold.scripts.OnClick(small.fold)
 check("folded to a line", R.db().fold == true and not small.rows[1]:IsShown() and small.go.text:find("38 to go", 1, true))
@@ -309,7 +362,7 @@ small:Hide()
 enter(nil)
 check("still up after a /reload", small:IsShown())
 R.open()
-check("Everything: the big one again", select(1, R.windows()):IsShown() and not small:IsShown() and R.db().small == nil)
+check("Everything: the big one again", select(1, R.windows()):IsShown() and not small:IsShown() and R.me().small == nil)
 -- the ways in
 check("/margin reals", MarginCommands.reals ~= nil)
 MarginCommands.reals.run("")

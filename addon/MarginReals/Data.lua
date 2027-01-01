@@ -25,7 +25,7 @@ R.DUNGEONS = {
     { { 479 }, "Baroness Anastari" }, { { 480 }, "Nerub'enkan" }, { { 481 }, "Maleki the Pallid" }, { { 482 }, "Magistrate Barthilas" },
     { { 483 }, "Ramstein the Gorger" }, { { 484 }, "Baron Rivendare", 2 } } },
   { key = "Blackrock Spire: Lower", short = "BRS: Lower", map = 229, low = 52, bosses = {
-    { { 267 }, "Highlord Omokk" }, { { 268 }, "Shadow Hunter Vosh'gajin" }, { { 269 }, "War Master Voone" }, { { 270 }, "Mother Smolderweb" },
+    { { 267 }, "Highlord Omokk" }, { { 268 }, "Shadow Hunter Vosh'gajin", short = "Hunter Vosh'gajin" }, { { 269 }, "War Master Voone" }, { { 270 }, "Mother Smolderweb" },
     { { 271 }, "Urok Doomhowl" }, { { 274 }, "Halycon" }, { { 273 }, "Gizrul the Slavener" }, { { 275 }, "Overlord Wyrmthalak", 3 } } },
   { key = "Blackrock Spire: Upper", short = "BRS: Upper", map = 229, low = 55, size = 10, bosses = {
     { { 3062 }, "Pyroguard Emberseer" }, { { 3063 }, "Warchief Rend Blackhand" }, { { 3068 }, "The Beast" }, { { 3069 }, "General Drakkisath", 3 } } },
@@ -35,7 +35,7 @@ R.DUNGEONS = {
   { key = "Blackrock Depths", map = 230, low = 50, bosses = {
     { { 234 }, "Fineous Darkvire" }, { { 232 }, "Lord Incendius" }, { { 235 }, "Bael'Gar" }, { { 236 }, "General Angerforge" },
     { { 237 }, "Golem Lord Argelmach" }, { { 238 }, "Hurley Blackbreath" }, { { 239 }, "Phalanx" }, { { 242 }, "Ambassador Flamelash" },
-    { { 244 }, "Magmus" }, { { 2790 }, "Emperor Dagran Thaurissan", 2 } } },
+    { { 244 }, "Magmus" }, { { 2790 }, "Emperor Dagran Thaurissan", 2, short = "Emperor Thaurissan" } } },
   { key = "Dire Maul: East", map = 429, low = 54, bosses = {
     { { 2792 }, "Pusillin" }, { { 343 }, "Zevrim Thornhoof" }, { { 344 }, "Hydrospawn" }, { { 345 }, "Lethtendris" }, { { 346 }, "Alzzin the Wildshaper" } } },
   { key = "Dire Maul: West", map = 429, low = 54, bosses = {
