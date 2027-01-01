@@ -97,7 +97,8 @@ local function clickable(p, w, h, panel)
   end
   b.hot = b:CreateTexture(nil, "BORDER")
   b.hot:SetAllPoints()
-  UI.onTheme(function() if not UI.roundTexture(b.hot, 4, UI.rgb("btnHot", 0.55)) then b.hot:SetColorTexture(UI.rgb("btnHot", 0.55)) end end)
+  local lit = panel and 1 or 0.55   -- (a panel's own: bright enough for the button on it to stand out)
+  UI.onTheme(function() if not UI.roundTexture(b.hot, panel and 6 or 4, UI.rgb("btnHot", lit)) then b.hot:SetColorTexture(UI.rgb("btnHot", lit)) end end)
   b.hot:Hide()
   b.lit, b.tip = false, false
   b:SetScript("OnEnter", function(self)
