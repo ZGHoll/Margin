@@ -848,7 +848,7 @@ end
 -- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
 local SHORT = { ["Blackrock Spire: Lower"] = "Lower Spire", ["Blackrock Spire: Upper"] = "Upper Spire",
   ["Stratholme: Live"] = "Strat: Live", ["Stratholme: Undead"] = "Strat: Undead" }
--- Another addon's word at a boss's right (Margin Tools: Undermine Reals): MR.notes[n] = function(run, boss) return text or nil end. Part of the
+-- Another addon's word at a boss's right (Margin Tools: Real Quick): MR.notes[n] = function(run, boss) return text or nil end. Part of the
 -- extension contract: boss has name, killed, rare. Kept short; drawn each time the tracker is.
 MR.notes = {}
 function MR.noteFor(r, b)

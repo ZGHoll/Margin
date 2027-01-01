@@ -1,7 +1,7 @@
-name: Release Margin Tools Undermine Reals
+name: Release Margin Tools Real Quick
 
-# Publishes addon/MarginReals (Margin Tools: Undermine Reals) to CurseForge as the version in its .toc, with Margin Tools
-# as a required dependency. Actions tab > "Release Margin Tools Undermine Reals" > Run workflow, "dry run" unticked to
+# Publishes addon/MarginReals (Margin Tools: Real Quick) to CurseForge as the version in its .toc, with Margin Tools
+# as a required dependency. Actions tab > "Release Margin Tools Real Quick" > Run workflow, "dry run" unticked to
 # upload. Only once Margin Tools 2.1 is out (it needs it). Needs the repository secret CURSEFORGE_API_TOKEN and project_id in addon/curseforge-reals.json.
 on:
   workflow_dispatch:

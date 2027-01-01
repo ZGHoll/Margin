@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: Margin Tools: Undermine Reals
-## Notes: The shortest way to what you're saving Undermine Reals for: which dungeons, in what order, and which bosses still give you one today. Needs Margin Tools. Type /margin reals.
+## Title: Margin Tools: Real Quick
+## Notes: The quickest way to what you're saving Undermine Reals for: which dungeons, in what order, and which bosses still give you one today. Needs Margin Tools. Type /margin reals.
 ## Author: Suln
 ## IconTexture: Interface\AddOns\MarginReals\Media\Coin
 ## AddonCompartmentFunc: MarginReals_OnAddonCompartmentClick

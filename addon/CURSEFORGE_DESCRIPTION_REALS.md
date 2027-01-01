@@ -1,6 +1,10 @@
-**The shortest way to what you're saving Undermine Reals for.**
+Page title: Margin Tools: Real Quick - Undermine Reals Planner
 
-Pick an item and when you want it. Undermine Reals lists which dungeons to run on which day, so you have enough in the least time.
+---
+
+**The quickest way to what you're saving Undermine Reals for.**
+
+Pick an item and when you want it. Real Quick lists which dungeons to run on which day, so you have enough in the least time.
 
 **What it does**
 
