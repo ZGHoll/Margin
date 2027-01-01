@@ -159,16 +159,16 @@
   // The first visit's one moment (once a device, never with less motion): the logo's arrow flies out and becomes the
   // arrow on the best row, as that row's number counts up. The number ends on what it was; nothing waits for it.
   function land(P, el) {
-    const root = document.documentElement, logo = $(".topbar .brand svg"), big = !phone(), layer = big && P.stage.map.get(P.items[0].k), li = $("ul.a li", el) || $("ul.b li", el), num = layer ? $(".k-ans b", layer) : li && $(".k-v", li), ptr = $(".k-ptr", el), v = P.items[0].v;
+    const root = document.documentElement, logo = $(".topbar .brand svg"), layer = P.stage.map.get(P.items[0].k), big = !!layer, li = $("ul.a li", el) || $("ul.b li", el), num = layer ? $(".k-ans b", layer) : li && $(".k-v", li), ptr = $(".k-ptr", el), v = P.items[0].v;
     if (!num || !(v > 0) || !logo || !num.animate) return;
     try { if (localStorage.getItem("margin-landed2")) return; localStorage.setItem("margin-landed2", "1"); } catch (e) { return; }   // (no storage: it couldn't stay once)
     if (calmQ.matches) return;
     const fly = () => {
-      const a = spot(logo), shown = ptr && getComputedStyle(ptr).display !== "none", b = spot(shown ? ptr : num);
+      const a = spot(logo), shown = !big && ptr && getComputedStyle(ptr).display !== "none", b = spot(shown ? ptr : num);
       if (document.hidden || !a.width || !b.width || b.bottom > innerHeight / scale() || !num.isConnected) return;
       const x0 = a.left + a.width * .78, y0 = a.top + a.height * .22, x3 = b.right - (shown ? 1 : big ? -14 : -8), y3 = b.top + b.height / 2, up = Math.min(y0, y3) - 6;
       // a curve from the logo to the tip; the arrow points the way it's going
-      const at = t => { const u = 1 - t, c1 = big ? [x3 + 620, up] : [x0 + (x3 - x0) * .55, up], c2 = [x3 + (big ? 320 : -150), y3]; return [0, 1].map(i => u * u * u * [x0, y0][i] + 3 * u * u * t * c1[i] + 3 * u * t * t * c2[i] + t * t * t * [x3, y3][i]); };
+      const at = t => { const u = 1 - t, c1 = big ? [Math.min(x3 + 620, innerWidth / scale() * 1.1), up] : [x0 + (x3 - x0) * .55, up], c2 = [big ? Math.min(x3 + 320, innerWidth / scale() * .96) : x3 - 150, y3]; return [0, 1].map(i => u * u * u * [x0, y0][i] + 3 * u * u * t * c1[i] + 3 * u * t * t * c2[i] + t * t * t * [x3, y3][i]); };
       const steps = Array.from({ length: 25 }, (_, i) => { const t = i / 24, p = at(t), q = at(Math.min(1, t + .02)), r = at(Math.max(0, t - .02)); return { transform: `translate3d(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px,0) rotate(${Math.atan2(q[1] - r[1], q[0] - r[0]).toFixed(3)}rad)`, opacity: i ? 1 : 0, offset: t }; });
       const box = document.createElement("div");
       box.className = "k-land";
