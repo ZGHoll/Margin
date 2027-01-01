@@ -637,7 +637,8 @@ local function bossRow(i, y, b)
     pcall(x[4].SetText, x[4], b.secret[1])
     x[4]:Show()
   end
-  put(x[2], "r", y, b.rare and ((b.here and S.gold .. "here|r " or "") .. DRAGON) or "")
+  put(x[2], "r", y, b.rare and ((b.here and S.gold .. "here|r " or "") .. DRAGON) or not b.secret and MR.noteFor(run(), b) or "")
+  x[1]:SetPoint("RIGHT", x[2], "LEFT", -6, 0)   -- (a long name ends before what's said at its right)
   return y - 17
 end
 -- What the boss list says: your usual ones in your order, anything else you've killed, rares you've seen; and what's skipped.

@@ -5,6 +5,10 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
+- **Undermine Reals is an addon of its own** (01/01/2027, Zach: "Create a fork project for the addon similar to Cultivate", "I like 5 with 4", then "Separate, build it and we can release it with 2.1"): Margin Tools: Undermine Reals, needs Margin Tools. It opens on the road to your item: pick it and when you
+  want it, and it lists the runs that get you there in the least time, each dungeon once a day. The small window has today's runs and folds to a line. Times are your own (from two full clears), then other players' real ones, then Margin's estimate, said as "about"; a dungeon nobody has timed is listed, never
+  planned. The game has no list of bosses you've had: a boss counts when it dies and Reals come in, a click sets it right, and Reals nobody can be found for count for the dungeon. What it learns (a boss giving another number) it believes the second time. What a crate is worth is only what yours held, from three on.
+  Coins beside the bosses sit in Margin's own dungeon tracker (`MarginRun.notes`, for any addon). Nothing is uploaded; it has its own saved file.
 - **How many to craft** (12/29/2026, Zach: "Need to be able to increase craft qty here AND on the shopping list window.", then "Build it" to the mockup; after 2.0.9). A minus, a number to type over and a plus on a craft's page (materials, cost and what you
   make are for all of them; the big number stays for one) and on each craft on the Shopping list, where what's left to buy follows by exactly what that craft takes: the raid page's and other crafts' share stays, and a material you took off, or that a
   pasted list left out, isn't put back. At one, the minus is an x that takes it off (clicking down fast stops at one). A craft somebody asked for keeps its number. A recipe Margin doesn't know has no number to change, rather than a wrong list. **What you've made takes its own materials off the list** ("Fix it"); a craft counts as made
@@ -547,6 +551,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **margintools.app's DNS at Namecheap** (12/23/2026, Zach's OK): GitHub's four A and four AAAA records, `www` as a CNAME to zgholl.github.io, two TXT, and
   email forwarding. Never a "URL Redirect Record": it adds Namecheap's own address, which doesn't answer https, so about one IPv4 visit in five stalled
   20 seconds and https://www.margintools.app never loaded. GitHub sends www to the main address by itself.
+- **Margin's parts aren't globals any more** (12/31/2026, Zach: "Clean them up", for r/wowaddons' rules; from 2.1). They're in the table the game gives each addon; `MarginTools` is the one way in for other addons and
+  the key bindings. The price, route and cooldown files keep setting plain globals, because the Windows app and the hourly run write them for every version: Margin moves them in as it loads. Margin Tools: Cultivate is its
+  own download, so the names it reads are kept for whoever has it installed.
 - **Wago Addons too, never at CurseForge's expense** (12/18/2026): every release (code and daily prices) uploads the
   same zip, name and notes to Wago (`addon/wago.py`, game type `forever`) as its own step after CurseForge. A Wago
   failure is a warning and a Discord alert, never a failed run: a failed run would let the next automatic start upload
@@ -557,6 +564,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 - **The Windows app looks for new prices every 10 minutes** (12/23/2026, Zach: "Build it"; from 0.1.9, was 30): it reads a tiny file with the price file's
   fingerprint (`addon-prices.txt`) and downloads the 2 MB of prices only when the addon has other ones. The file's tag (ETag) alone won't do: GitHub's two
   servers tag the same file differently, so the app had it again every half hour.
+- **What the game itself says wins over Blizzard's web data for recipes** (12/31/2026, Zach: "Are some of our recipes wrong?", then "Double check one more time with whatever databases you can pull from."). Zach's 112 matched; of all 2,436, 30 Tailoring ones had an
+  essence they stopped needing on 12/14 (listed with an amount of 0, read as 1), nine Engineering bombs come out as 2 to 4 but counted as 1, 100 skill levels were off (vanilla's: Forever's trainers teach most of those 25 points
+  earlier), and 264 were for items Blizzard's servers say don't exist. `tools/recipe_check.py` writes `data/recipe_fixes.json`; a fix does nothing once our own data changes. In this order: **live trainers** (Efficient Games' open data, CC BY)
+  beat a recipe item (the Gilded Slippers' pattern says 140, trainers teach them at 150), and that beats vanilla's number with its "?". An item missing from the game's table is no proof (Demon Forged Breastplate is): only a "no such item"
+  from the servers is, and a recipe left out is back by itself if one is for sale.
 - **Prices never wait for recipes** (12/23/2026): recipes, vendor prices and item info are downloaded 8 at a time, one profession an hour, and the last ones are
   kept when Blizzard doesn't answer. One by one they held up about four hourly updates a day by 2 to 15 minutes.
 - **Prices sync about 3 minutes after Blizzard's hourly update** (12/02/2026).

@@ -156,6 +156,10 @@ try:
     check("says when Discord hides the words", False)
 except SystemExit as e:
     check("says when Discord hides the words", "Message Content" in str(e.code))
+import subprocess, os
+with tempfile.TemporaryDirectory() as d:   # no gh to be found there, so a reading that did start couldn't get anywhere
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "tester_notes.py"), "--help"], capture_output=True, text=True, encoding="utf-8", cwd=d, env={k: v for k, v in os.environ.items() if k.upper() != "PATH"})
+    check("--help only explains, it doesn't read anything", r.returncode == 1 and "Never put the notes" in r.stderr and not os.listdir(d), r.stderr[-300:])
 check("the notice fits a Discord post", len(tn.NOTICE) < 3500)
 
 print(f"{'FAILED' if fails else 'passed'}: testers' notes")

@@ -23,6 +23,7 @@ Work in flight (what was done last, what waits on Zach): `HANDOFF.md`.
 - `update_data.py` and `data/`: the hourly price and data update (`update.yml`), and `daily-prices.yml`.
 - `addon/MarginScanner/`: the Margin Tools addon (CurseForge slug `margintools`).
 - `addon/MarginCultivate/`: Margin Tools: Cultivate (CurseForge project 1860155).
+- `addon/MarginReals/`: Margin Tools: Undermine Reals, its own addon that needs Margin Tools 2.1 (on the 2.1 branches until that is out; its CurseForge page has to be made first).
 - `addon/NoriHasAVoice/`: Nori's addon (CurseForge project 1860018).
 - The Windows companion app: its own repository, github.com/ZGHoll/margin-tools-app (`C:\Users\zachd\margin-tools-app`). Zach's copy
   runs from `app/MarginTools.exe` here (not in git). `tests/site/test_app_trim.js` keeps its uploads the same as the site's.
@@ -86,14 +87,14 @@ it's defined shows up here).
 Code releases need Zach's OK first. Daily price-only releases go out on their own.
 
 1. Bump `## Version` in the .toc.
-2. Put the new section at the top of `addon/RELEASE_NOTES.md` (release.py sends only the top section).
+2. Put the new section at the top of `addon/RELEASE_NOTES.md` (release.py sends only the top section). Nothing that's only for testing (`/margin ah timer`, `/margin lag`, pretend alerts): Zach, 12/30/2026.
 3. Add a section to `site/whats-new.html`: `<h2>MM/DD/YYYY <span class="tag">Margin Tools X</span></h2>`.
 4. All tests, commit, push.
 5. `gh workflow run release-scanner.yml -R ZGHoll/Margin --ref main -f dry_run=false`
 6. Check the run's log for `Uploaded to CurseForge: file id`. Then `Uploaded to Wago` (or "not set up yet" until the Wago
    project and key exist). A Wago failure never fails the run: it's a warning on the run and a Discord alert.
 7. `git -c push.negotiate=true push -q origin <sha>:refs/heads/addon-live`
-8. Give Zach a Discord post (formatted plaintext in a code block). Tweets only when he asks: opening with 🎯, with
+8. Give Zach a Discord post (formatted plaintext in a code block), with the Windows app (margintools.app/client) and the Discord (margintools.app/discord) in it; the bot's own post in #updates has both by itself. Tweets only when he asks: opening with 🎯, with
    an image.
 
 Workflow and price-release problems (missed, doubled or failed runs) are fixed without asking, then reported.

@@ -92,6 +92,14 @@ def latest_notes(text):
     return "\n".join(out).strip() + "\n"
 
 
+# Under the notes of every Margin Tools file, prices-only ones too, on CurseForge and Wago (Zach, 12/30/2026: "Add them").
+LINKS = "More from Margin: [Windows app](https://margintools.app/client) · [Discord](https://margintools.app/discord)"
+
+
+def with_links(notes):
+    return notes.strip() + "\n\n" + LINKS + "\n"
+
+
 def upload(settings, token, zip_path, version, version_id, display=None, notes=None, relations=None):
     notes_file = HERE / "RELEASE_NOTES.md"
     if notes is None:
@@ -161,6 +169,10 @@ def main():
                  "No other changes.\n\nMargin Tools gets new prices "
                  "every day: keep it updated with the CurseForge app for current prices. Live prices any time: "
                  "margintools.app.")
+    if notes is None:
+        notes_file = HERE / "RELEASE_NOTES.md"
+        notes = latest_notes(notes_file.read_text(encoding="utf-8")) if notes_file.exists() else f"Margin Tools {version}"
+    notes = with_links(notes)
     zip_path = build_zip(version, suffix)
     if os.environ.get("SKIP_CURSEFORGE", "") in ("1", "true"):   # "Wago only" in daily-prices.yml
         write_info(zip_path, display or f"Margin Tools {version}", notes)

@@ -334,6 +334,8 @@ def fetch(folder, last=0, what="everywhere"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if any(a.startswith("-") for a in args):   # (--help started a real reading, into a folder of that name, 12/30/2026)
+        sys.exit(__doc__)
     if args == ["github"]:
         if not bot.TOKEN:
             sys.exit("ERROR: DISCORD_BOT_TOKEN isn't set")

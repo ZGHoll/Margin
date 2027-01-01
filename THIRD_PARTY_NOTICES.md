@@ -44,7 +44,7 @@ Creature names and zones for "Drops from" entries come from the same sources abo
 
 NPC names in "Where to get it" link to the matching page in Wowhead's WoW Forever database (wowhead.com/forever). Margin only links to those pages; it does not copy or fetch any Wowhead content. Margin is not affiliated with or endorsed by Wowhead.
 
-## Efficient Games / EG Link (herb and ore spots, beasts and what they gave, seen by players)
+## Efficient Games / EG Link (herb and ore spots, beasts and what they gave, seen by players; what trainers ask, which items exist; Undermine Reals)
 
 Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `routes/node_entries.json` contain data from
 [Efficient Games](https://efficient.games) ([eg-link-output-wowf](https://github.com/JIVESCORP/eg-link-output-wowf)), licensed under
@@ -52,6 +52,12 @@ Since 22 Dec 2026 `routes/seen_spots.json` and the object numbers added to `rout
 together merged (`tools/eg_link_nodes.py`). The routes on the site and in Margin Tools use them.
 Since 29 Dec 2026 `routes/skins.json` too (`tools/skin_data.py`): only skinnable beasts, what a skin of each gave on average, and where
 Forever's new ones stand. `addon/MarginScanner/Skins.lua` (where to skin) is made from it.
+
+Since 31 Dec 2026 `data/recipe_fixes.json` has the skill trainers ask for a craft and which crafted items don't exist, from the same data.
+Changed: only where our own recipe data was wrong or unconfirmed (`tools/recipe_check.py`).
+
+Since 01 Jan 2027 how many Undermine Reals each boss gives in `addon/MarginReals/Data.lua` comes from the same data (kills players recorded).
+Changed: only the bosses, their fight numbers and the usual number of Reals.
 
 ## Everloot (herb and ore spots picked by players)
 

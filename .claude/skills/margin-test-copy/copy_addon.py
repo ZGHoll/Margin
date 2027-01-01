@@ -36,7 +36,7 @@ def out(*cmd):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--addon", default="MarginScanner", choices=["MarginScanner", "MarginCultivate"])
+    ap.add_argument("--addon", default="MarginScanner", choices=["MarginScanner", "MarginCultivate", "MarginReals"])
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--older-ok", action="store_true", help="copy even if the game folder has code files this branch lacks")
     args = ap.parse_args()

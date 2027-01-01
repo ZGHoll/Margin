@@ -4,7 +4,6 @@ New
 - Craft requests show every item and how many, before you say yes.
 - Asking for crafts: pick "Some of each" and tick the materials you'll bring. What you already have enough of is ticked for you.
 - The Shopping list shows each craft with its own materials and who it's for, and only has you buy what they don't bring. In Buy, each material says which craft it's for.
-- /margin ah timer: buy, post or cancel a few times, type it again, and a window opens with your times, ready to copy.
 
 Changed
 - Item tooltips are one line now: today's price, and how far it is from the usual one. Hold Shift for everything else.

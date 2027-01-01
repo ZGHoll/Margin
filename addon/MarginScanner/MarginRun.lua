@@ -848,6 +848,17 @@ end
 -- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
 local SHORT = { ["Blackrock Spire: Lower"] = "Lower Spire", ["Blackrock Spire: Upper"] = "Upper Spire",
   ["Stratholme: Live"] = "Strat: Live", ["Stratholme: Undead"] = "Strat: Undead" }
+-- Another addon's word at a boss's right (Margin Tools: Undermine Reals): MR.notes[n] = function(run, boss) return text or nil end. Part of the
+-- extension contract: boss has name, killed, rare. Kept short; drawn each time the tracker is.
+MR.notes = {}
+function MR.noteFor(r, b)
+  local out = ""
+  for _, fn in ipairs(MR.notes) do
+    local ok, t = pcall(fn, r, b)
+    if ok and type(t) == "string" and t ~= "" then out = out .. (out ~= "" and " " or "") .. t end
+  end
+  return out
+end
 local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
 function MR.title(name) win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
 -- Nothing of its own in the window (MarginFarm draws there instead).
@@ -955,7 +966,7 @@ function MR.refresh()
     local mark = b.killed and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or (S.grey .. "\226\128\162|r ")
     local secret = b.secret and true or false
     place(br, y, mark .. (secret and "" or (b.killed or (b.rare and not b.here)) and (S.grey .. b.name .. "|r") or b.name),
-      b.rare and ((b.here and (S.gold .. "here|r ") or "") .. DRAGON) or "")
+      b.rare and ((b.here and (S.gold .. "here|r ") or "") .. DRAGON) or not secret and MR.noteFor(r, b) or "")
     if secret then secretName(br, b.secret, b.killed and 15 or 9, b.killed) elseif br.s then br.s:Hide() end
     y = y - 14
   end

@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: Margin Tools: Undermine Reals
+## Notes: The shortest way to what you're saving Undermine Reals for: which dungeons, in what order, and which bosses still give you one today. Needs Margin Tools. Type /margin reals.
+## Author: Suln
+## IconTexture: Interface\AddOns\MarginReals\Media\Coin
+## AddonCompartmentFunc: MarginReals_OnAddonCompartmentClick
+## Version: 1.0.0
+## Dependencies: MarginScanner
+## SavedVariables: MarginRealsDB
+## X-Website: https://margintools.app
+## X-License: GPL-3.0-or-later
+## X-Category: Dungeons
+
+Data.lua
+MarginReals.lua
+Plan.lua
+Window.lua

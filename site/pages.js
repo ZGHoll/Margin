@@ -398,7 +398,7 @@
         v.innerHTML = none ? "" : M(t.mine); v.classList.toggle("neg", t.mine < 0);
         li.classList.toggle("fav", !!A.favs[it.k]);
         if (none) { $(".a", li).textContent = why(it.r); $(".h", li).innerHTML = `${M(t.mats)} materials`; return; }
-        $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + it.r.qty : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "");
+        $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + (it.r.made || it.r.qty) : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "");
         $(".h", li).innerHTML = `${M(t.mats)} materials, ${M(t.cut)} cut`;
       });
     P.arrow = new Arrow(lf);
@@ -444,7 +444,7 @@
         ${mats}<div class="k-sum"><div class="y"><span>${r.reagents.some(g => g.source === "missing") ? "The rest costs" : "Materials cost"}</span><b>${M(t.mats)}</b></div></div>${foot_}</div>`;
       return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}</p>
         <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${mats}
-        <div class="k-sum"><div><span>Sells for${r.qty > 1 ? " (" + r.qty + ")" : ""}</span><b>${M(t.sell)}</b></div><div><span>Auction house cut</span><b>${M(t.cut)}</b></div><div class="y"><span>${t.mine < 0 ? "You lose" : "You keep"}</span><b>${M(Math.abs(t.mine))}</b></div></div>
+        <div class="k-sum"><div><span>Sells for${r.qty > 1 ? " (" + (r.made && r.made !== String(r.qty) ? r.qty + " on average" : r.qty) + ")" : ""}</span><b>${M(t.sell)}</b></div><div><span>Auction house cut</span><b>${M(t.cut)}</b></div><div class="y"><span>${t.mine < 0 ? "You lose" : "You keep"}</span><b>${M(Math.abs(t.mine))}</b></div></div>
         ${foot_}</div>`;
     };
     const wire = (l, it) => {
