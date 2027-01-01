@@ -5,7 +5,7 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Product
 
-- **Undermine Reals is an addon of its own** (01/01/2027, Zach: "Create a fork project for the addon similar to Cultivate", "I like 5 with 4", then "Separate, build it and we can release it with 2.1"): Margin Tools: Undermine Reals, needs Margin Tools. It opens on the road to your item: pick it and when you
+- **Undermine Reals is an addon of its own, called Real Quick** (01/01/2027, Zach: "Create a fork project for the addon similar to Cultivate", "I like 5 with 4", then "Separate, build it and we can release it with 2.1", and "Real Quick" for the name: at least seven others are called some kind of "Undermine Reals Tracker"): Margin Tools: Real Quick, needs Margin Tools. Its page title keeps "Undermine Reals Planner" for searches, and it opens with `/margin reals`. It opens on the road to your item: pick it and when you
   want it, and it lists the runs that get you there in the least time, each dungeon once a day. The small window has today's runs and folds to a line. Times are your own (from two full clears), then other players' real ones, then Margin's estimate, said as "about"; a dungeon nobody has timed is listed, never
   planned. The game has no list of bosses you've had: a boss counts when it dies and Reals come in, a click sets it right, and Reals nobody can be found for count for the dungeon. What it learns (a boss giving another number) it believes the second time. What a crate is worth is only what yours held, from three on.
   Coins beside the bosses sit in Margin's own dungeon tracker (`MarginRun.notes`, for any addon). Nothing is uploaded; it has its own saved file.
