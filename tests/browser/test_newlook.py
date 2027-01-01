@@ -96,8 +96,11 @@ with sync_playwright() as p:
     off = [g for g in got if g[2] is None or abs(g[1] - abs(g[2])) > max(100, abs(g[2]) * 0.01)]
     ok("Crafting: every profit is the site's own sum", len(got) >= 3 and not off, off or got)
     ok("Crafting: best first", [g[2] for g in got] == sorted((g[2] for g in got), reverse=True), got)
-    ok("Crafting: the parts of a bar add up to what it sells for", pg.evaluate("""() => { const s = MarginApp.settings(), R = MarginApp.computeRows(MarginApp.data, Object.assign({}, s, { rankBy: 'profit' })), all = T.all('ul.bars li').slice(0, 8);
-      const max = Math.max(...all.map(l => { const r = R.find(x => x.name === l.querySelector('b .k-tip').textContent); return r.sell * r.qty; })); return all.every(l => { const r = R.find(x => x.name === l.querySelector('b .k-tip').textContent), w = [...l.querySelectorAll('.k-bar i')].reduce((a, i) => a + parseFloat(i.style.width), 0); return Math.abs(w - 100 * r.sell * r.qty / Math.max(max, ...all.map(q => { const z = R.find(x => x.name === q.querySelector('b').querySelector('.k-tip').textContent); return z.cost + z.sell * z.qty * s.cut; }))) < 0.6; }); }"""))
+    ok("Crafting: the parts of a bar add up to what it sells for", pg.evaluate("""() => { const s = MarginApp.settings(), R = MarginApp.computeRows(MarginApp.data, Object.assign({}, s, { rankBy: 'profit' }));
+      // the longest bar is the dearest of everything shown, which can be the last one
+      const of = l => R.find(x => x.name === l.querySelector('b .k-tip').textContent), all = T.all('ul.bars li:not(.out)').filter(of);
+      const max = Math.max(...all.map(l => { const r = of(l); return Math.max(r.sell * r.qty, r.cost + r.sell * r.qty * s.cut); }));
+      return all.length >= 3 && all.slice(0, 8).every(l => { const r = of(l), w = [...l.querySelectorAll('.k-bar i')].reduce((a, i) => a + parseFloat(i.style.width), 0); return Math.abs(w - 100 * r.sell * r.qty / max) < 0.6; }); }"""))
     n0 = pg.evaluate("T.all('ul.bars li:not(.out)').length")
     pg.evaluate("[...T.all('.k-seg button')].find(x => x.textContent === 'Everything').click()")
     pg.wait_for_timeout(700)
