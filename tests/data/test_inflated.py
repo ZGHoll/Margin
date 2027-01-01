@@ -75,6 +75,18 @@ one = {"1:121": [row(80, 100, 10)] * 4 + [row(80, 1.1)], **markets(80, 1, 11)}
 u.drop_inflated({}, one, u.find_inflated(one))
 check("a normal listing among them stays and sets the price", one["1:121"] == [row(80, 1.1)], one["1:121"])
 
+# one house's parked price hides another's: gone, the middle is lower (01/01/2027: Small Leather Ammo Pouch, 38 times the rest)
+def two():
+    return {"1:121": normal(80, 1.2, 12), "1:122": normal(80, 9, 12), "1:123": normal(80, 9, 12), **markets(80, 0.03, 2), "1:210": normal(80, 0.05), "1:211": normal(80, 0.05)}
+first, both = two(), two()
+check("at first only the two far-off ones", set(u.find_inflated(first)) == {"1:122", "1:123"}, set(u.find_inflated(first)))
+lim3, n3 = u.clear_inflated({}, both)
+left = {k for k, rows in both.items() if rows}
+check("they go; the third stands on its own with only 4 others to compare", left == {"1:121", "1:200", "1:201", "1:210", "1:211"} and n3 == 24, (left, n3))
+both = {**two(), "1:212": normal(80, 0.03)}
+lim3, n3 = u.clear_inflated({}, both)
+check("looked at again without them: the third goes too", "1:121" in lim3 and not both["1:121"] and n3 == 36 and len(both["1:212"]) == 5, (lim3, n3))
+
 # and the dungeons built from them
 import json as _json, tempfile as _tf
 src = _json.loads((u.ROOT / "dungeons" / "dungeon_loot.json").read_text(encoding="utf-8"))
