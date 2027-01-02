@@ -49,12 +49,12 @@ check("the craft carries its item id, for its icon", craft && craft.length === 6
 
 {   // a craft with something nobody can sell you (Persuader's Skin of Shadow): in the list, never the headline (01/01/2027)
   const was = fs.readFileSync(path.join(dir, "data.json"), "utf8"), d = JSON.parse(was);
-  d.prices["113"]["12"] = [640, 640, 640, 13];
+  d.prices["113"]["12"] = [11, 11, 11, 13];
   w("data.json", d);
   const soul = recipe(4, "Persuader", 12);
   soul.reagents.push({ id: 12753, name: "Skin of Shadow", qty: 2, bound: 1 });
   w("recipes.json", { professions: [{ name: "Blacksmithing", recipes: [recipe(1, "Stalwart Helm", 10), recipe(2, "Mooncloth Bag", 11), soul] }] });
-  w("sales.json", { days: ["2026-12-06"], hours: [24], houses: { "1:113": { "10": [2], "11": [200], "12": [8] } } });
+  w("sales.json", { days: ["2026-12-06"], hours: [24], houses: { "1:113": { "10": [2], "11": [200], "12": [200] } } });
   cp.execFileSync("node", [path.resolve(__dirname, "../../tools/best_of_day.js"), dir], { stdio: "pipe" });
   const h = JSON.parse(fs.readFileSync(path.join(dir, "best.json"), "utf8")).houses["1:113"], list = h.crafts || [];
   check("soulbound material: in the list, first by what it makes", list[0] && list[0][0] === "Persuader", JSON.stringify(list));
