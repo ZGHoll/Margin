@@ -183,7 +183,7 @@ do
   was, c.got = c.got, {}
   for _, b in ipairs(R.DUNGEON["Stratholme: Undead"].bosses) do c.got[b.id] = R.worth(b) end
   MarginRun.refresh()
-  check("all of them: green, and it says you're done here", band.done == true and band.l.text:find("ReadyCheck", 1, true) ~= nil and band.l.text:find("Done with Reals here today", 1, true) ~= nil and band.v.text:find("7 of 7", 1, true) ~= nil, band.l.text)
+  check("all of them: green, and it says you're done here", band.done == true and band.l.text:find("ReadyCheck", 1, true) ~= nil and band.l.text:find("Done with Reals here|r", 1, true) ~= nil and band.v.text:find("7 of 7", 1, true) ~= nil, band.l.text)
   coins = 0 for _, x in ipairs(MarginToolsRun.bossRows) do if x.l.shown and tostring(x.v.text):find("Coin", 1, true) then coins = coins + 1 end end
   check("...and no coin is left standing", coins == 0, coins)
   for _, d in ipairs(R.DUNGEONS) do for _, b in ipairs(R.bosses(d)) do c.got[b.id] = R.worth(b) end end

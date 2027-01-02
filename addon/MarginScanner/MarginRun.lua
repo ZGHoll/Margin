@@ -882,8 +882,9 @@ function MR.drawBand(r, y)
   b:ClearAllPoints()
   b:SetPoint("TOPLEFT", 2, y)
   b:SetPoint("TOPRIGHT", -2, y)
-  at(b.l, false, y - 6, t)
   at(b.v, true, y - 6, v)
+  at(b.l, false, y - 6, t)
+  b.l:SetPoint("RIGHT", b.v, "LEFT", v ~= "" and -8 or 0, 0)   -- (they never touch: the game's letters are wider than they look on paper)
   return y - 24
 end
 local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
@@ -923,6 +924,7 @@ local function header(r, w, bosses, dead, total, small, y)
     at(win.tot, true, y, coins(w.total))
     at(win.best, false, y - 24, best)
     if w.itemsTotal > 0 then
+      win.best:SetPoint("RIGHT", win.items, "LEFT", -6, 0)
       win.items:ClearAllPoints()
       win.items:SetPoint("TOPRIGHT", -EDGE, y - 24)
       ns.MarginUI.setText(win.items, S.soft .. (coins(w.itemsTotal):gsub("|r", "|r" .. S.soft)) .. " in items|r")

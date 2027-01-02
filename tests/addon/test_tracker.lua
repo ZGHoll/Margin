@@ -64,6 +64,7 @@ do
   MarginRun.bands = { function() error("broken") end, function() return say end }
   MarginRun.refresh() local y0 = W.bossLine.point[3]
   say = "Something" MarginRun.refresh()
+  check("its words end before what's at its right", W.band.l.point[1] == "RIGHT" and W.band.l.point[2] == W.band.v and W.band.l.point[3] == "LEFT")
   check("a band: between the clock and the bosses, which move down for it", W.band.shown and W.band.l.text == "Something" and W.bossLine.point[3] < W.band.point[3] and W.bossLine.point[3] < y0 - 20, W.bossLine.point[3] .. " " .. y0)
   MarginRun.bands = bands MarginRun.refresh()
   check("gone: they move back", not W.band.shown and not W.band.l.shown and W.bossLine.point[3] == y0)

@@ -422,7 +422,7 @@ function R.band(r)
   local all, left = R.total(d), R.left(c, d)
   if left > 0 then return COIN .. " Reals today", (all - left) .. " of " .. all, false end
   if R.leftAll(c, today, true) <= 0 then return DONE .. "Done with Reals for today|r", "", true end
-  return DONE .. "Done with Reals here today|r", "|cff6bd978" .. all .. " of " .. all .. "|r", true
+  return DONE .. "Done with Reals here|r", "|cff6bd978" .. all .. " of " .. all .. "|r", true
 end
 if M.MarginRun and M.MarginRun.bands then M.MarginRun.bands[#M.MarginRun.bands + 1] = function(r) return R.band(r) end end
 -- On the card a finished dungeon leaves (Zach, 01/01/2027: "be sure to show that all Reals have been gotten somehow"): a green check once
