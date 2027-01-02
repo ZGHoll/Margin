@@ -134,5 +134,23 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
         ok(name, len(n) == 2 and not pg.errs and (pg.is_visible("#errors") if keeps else pg.locator(".k-craft ul.bars li").count() > 3), [len(n), pg.errs[:1]])
         ctx.close()
+    # "My skill" is one profession's (01/01/2027): Tailoring's 240 hid Persuader and the rest of Blacksmithing above 240
+    skill = "() => [MarginApp.settings().profession, MarginApp.settings().maxSkill]"
+    low = lambda more: lambda ctx: ctx.add_init_script("if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('forever-settings', %s); }" % json.dumps(json.dumps(dict({"ruleset": 1, "houses": {"1": "113"}, "confirmed": {"1": True}, "mySkills": {"Tailoring": 240}}, **more))))
+    ctx, pg = visit(page=low({"profession": "Tailoring"}))
+    at = lambda prof: pg.evaluate("p => MarginApp.setProfession(p)", prof) or pg.wait_for_timeout(300) or pg.evaluate(skill)
+    got = [pg.evaluate(skill), at("Blacksmithing")]
+    ok("another profession doesn't get Tailoring's skill", got == [["Tailoring", 240], ["Blacksmithing", 0]], got)
+    pg.evaluate("() => { const i = document.getElementById('maxSkill'); i.value = '200'; i.dispatchEvent(new Event('change')); }")
+    got = [at("Tailoring"), at("Blacksmithing")]
+    ok("and back: each has its own", got == [["Tailoring", 240], ["Blacksmithing", 200]], got)
+    pg.reload(wait_until="networkidle"); pg.wait_for_selector("html:not(.opening)", state="attached")
+    ok("one you typed stays after a reload", pg.evaluate(skill) == ["Blacksmithing", 200], pg.evaluate(skill))
+    ctx.close()
+    for what, more, want in (("saved with Tailoring's number: put right", {"profession": "Blacksmithing", "maxSkill": 240}, 0),
+                             ("saved with one of its own: kept", {"profession": "Blacksmithing", "maxSkill": 185}, 185)):
+        ctx, pg = visit(page=low(more))
+        ok(what, pg.evaluate(skill) == ["Blacksmithing", want] and not pg.errs, [pg.evaluate(skill), pg.errs[:1]])
+        ctx.close()
     b.close()
 R.done()

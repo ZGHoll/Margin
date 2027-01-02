@@ -870,6 +870,7 @@
       rankBy: $("rankBy").value,
       minListings: parseInt($("minListings").value, 10) || 0,
       maxSkill: Math.max(0, parseInt($("maxSkill").value, 10) || 0),
+      skillOf: $("profession").value,
       search: $("search").value,
       tier: $("tier").value,
       hideIncomplete: $("hideIncomplete").checked,
@@ -5647,6 +5648,20 @@
     var v = skillFor(prof);
     if (v > 0) $("maxSkill").value = String(v);
   }
+  // "My skill" belongs to one profession. It used to stay when you picked another: Tailoring at 240 hid every Blacksmithing
+  // recipe above 240 (Persuader, 01/01/2027). One you typed comes back with its profession.
+  var skillOf = "", typedSkill = {};
+  function skillFollows(prof) {
+    if (prof === skillOf) return;
+    typedSkill[skillOf] = $("maxSkill").value;
+    skillOf = prof;
+    $("maxSkill").value = typedSkill[prof] || "";
+  }
+  // Saved before that was fixed: is it really another profession's?
+  function carriedOver(saved) {
+    return !saved.skillOf && saved.maxSkill > 0 && !skillFor(saved.profession) &&
+      professionNames().concat(["Herbalism", "Mining"]).some(function (n) { return n !== saved.profession && skillFor(n) === Number(saved.maxSkill); });
+  }
   // The In game strip: each section's twin in Margin Tools, with the command that opens it.
   var IN_GAME = {
     plan: ["Today's best craft, flip, dungeon and route on your home screen", "/margin"],
@@ -5669,6 +5684,7 @@
   }
   function onProfessionChange() {
     $("profWrap").className = "select-wrap touched";
+    skillFollows($("profession").value);
     applyMySkill($("profession").value);
     fillTiers($("profession").value, "");
     render();
@@ -5867,7 +5883,8 @@
     followCut();
     $("rankBy").value = saved.rankBy || "profit";
     $("minListings").value = saved.minListings || 0;
-    $("maxSkill").value = saved.maxSkill || "";
+    skillOf = professionSelect.value;
+    $("maxSkill").value = (saved.profession === skillOf && !carriedOver(saved) && saved.maxSkill) || "";
     applyMySkill(professionSelect.value);
     $("hideIncomplete").checked = saved.hideIncomplete !== false;
     $("hideScarce").checked = !!saved.hideScarce;
