@@ -22,10 +22,13 @@ function HB.coins(c, short) return ns.MarginGold.coins(c, short ~= false) end
 
 -- ---------------------------------------------------------------- pieces
 local made   -- the texts of the page being built (HB.go)
+-- One size for each kind of text, on every page and window (Zach, 01/01/2027: "make sure text size is consistent"): 24 a page's name,
+-- 18 its number (and a section's name on the opening screen), 15 a heading, 13 everything you read: rows, lines, values;
+-- 12 what's beside it: notes, a row's second line, charts, buttons. Nothing smaller. test_looks.lua guards it.
 function HB.text(parent, size, color, justify)
   local f = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   if made then made[#made + 1] = f end
-  if ns.MARGIN_TEXT_FONT then f:SetFont(ns.MARGIN_TEXT_FONT, size or 12, "") end
+  if ns.MARGIN_TEXT_FONT then f:SetFont(ns.MARGIN_TEXT_FONT, size or 13, "") end
   if f.SetShadowOffset then f:SetShadowOffset(0, 0) end
   f:SetJustifyH(justify or "LEFT")
   f:SetWordWrap(false)
@@ -42,7 +45,7 @@ function HB.wide(t, size)
     ruler = UIParent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     ruler:Hide()
   end
-  if ns.MARGIN_TEXT_FONT then ruler:SetFont(ns.MARGIN_TEXT_FONT, size or 12, "") end
+  if ns.MARGIN_TEXT_FONT then ruler:SetFont(ns.MARGIN_TEXT_FONT, size or 13, "") end
   ruler:SetText(t or "")
   return ruler:GetStringWidth() or 0
 end
@@ -70,10 +73,10 @@ function HB.panel(parent, x, y, w, h, label)
   p.w, p.h = w, h
   p:Show()
   if label then
-    p.label = text(p, 12)
-    p.label:SetPoint("TOPLEFT", 13, -10)
+    p.label = text(p, 15)
+    p.label:SetPoint("TOPLEFT", 13, -8)
     p.label:SetText(label)
-    p.note = text(p, 11, "grey", "RIGHT")
+    p.note = text(p, 12, "grey", "RIGHT")
     p.note:SetPoint("TOPRIGHT", -13, -11)
     p.note:SetPoint("LEFT", p.label, "RIGHT", 10, 0)
   end
@@ -92,7 +95,7 @@ end
 function HB.link(parent, label, onClick, main)
   local b = ns.MarginAuction.goldButton(parent, label, onClick, nil, main)
   b:SetHeight(20)
-  ns.MarginUI.buttonFont(b.text, 10)
+  ns.MarginUI.buttonFont(b.text, 11)
   ns.MarginUI.fit(b, b.text, 24, 34)
   return b
 end
@@ -120,7 +123,7 @@ function HB.stepper(parent, h, onSet)
   box:SetPoint("LEFT", less, "RIGHT", 3, 0)
   box:SetAutoFocus(false)
   box:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if ns.MARGIN_TEXT_FONT then box:SetFont(ns.MARGIN_TEXT_FONT, small and 11 or 12, "") end
+  if ns.MARGIN_TEXT_FONT then box:SetFont(ns.MARGIN_TEXT_FONT, small and 12 or 13, "") end
   box:SetTextColor(1, 1, 1)
   box:SetJustifyH("CENTER")
   box:SetNumeric(true)
@@ -182,7 +185,7 @@ function HB.pick(parent, label, h)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(h or 24)
   b.fill = ns.MarginUI.tab(b, false)
-  b.text = text(b, 12, "grey")
+  b.text = text(b, 13, "grey")
   ns.MarginUI.word(b, b.text)
   b.text:SetText(label or "")
   ns.MarginUI.fit(b, b.text, 30, 50)
@@ -295,7 +298,7 @@ local function markColumn(L, ruler)   -- where the pictures go: past the longest
   L.markKey, L.markAt = key, 9 + math.ceil(wide) + 14
   return L.markAt
 end
-local TAIL = 92   -- the room a list leaves at the end of its rows for the one thing you can do with them
+local TAIL = 100   -- the room a list leaves at the end of its rows for the one thing you can do with them
 local function tallRow(L, b, r)
   local pic = r.art or r.icon
   b.icon:SetShown(pic ~= nil)
@@ -338,7 +341,8 @@ local function drawRow(L, b, r)
   ns.MarginUI.setText(b.mid, r.mid)
   ns.MarginUI.setText(b.value, r.value)
   -- the name gets whatever the columns in use leave
-  local right = 9 + L.tail + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and (r.midW or L.midW) + 6 or 0)
+  local middle = (r.mid or "") ~= ""   -- (nothing between: up to where the value really starts)
+  local right = 9 + L.tail + ((r.value or "") ~= "" and (middle and L.valueW or math.min(L.valueW, math.ceil(b.value:GetStringWidth()) + 6)) + 6 or 0) + (middle and (r.midW or L.midW) + 6 or 0)
   if L.spark then
     if not b.spark and r.line10 then b.spark = HB.spark(b, L.spark, 18) b.spark:SetPoint("RIGHT", -right - 8, 0) end
     if b.spark then b.spark.draw(r.line10) end
@@ -350,7 +354,7 @@ local function drawRow(L, b, r)
     if not b.mark then
       b.mark = b:CreateTexture(nil, "ARTWORK")
       b.mark:SetSize(18, 18)
-      b.tag = text(b, 12, "grey")
+      b.tag = text(b, 13, "grey")
     end
     b.mark:SetShown(r.mark ~= nil)
     b.tag:SetShown(r.mark ~= nil)
@@ -465,19 +469,19 @@ local function makeRow(L)
   b.icon:SetSize(opts.tall and 28 or 18, opts.tall and 28 or 18)
   b.icon:SetPoint("LEFT", 9 + (opts.lead or 0), 0)
   b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  if opts.lead then b.lead = text(b, 12, "grey") b.lead:SetPoint("LEFT", 9, 0) end
-  b.name = text(b, 12)
-  b.value = text(b, opts.tall and 13 or 12, nil, "RIGHT")
-  if opts.tall then b.low = text(b, 11, "grey") end
+  if opts.lead then b.lead = text(b, 13, "grey") b.lead:SetPoint("LEFT", 9, 0) end
+  b.name = text(b, 13)
+  b.value = text(b, 13, nil, "RIGHT")
+  if opts.tall then b.low = text(b, 12, "grey") end
   if opts.act then
     b.act = HB.link(b, "", function() if b.r and b.r.go then b.r.go() end end)
     b.act:SetPoint("RIGHT", -14, 0)
     b.act.word = false
-    b.side = text(b, 11, "grey", "RIGHT")
+    b.side = text(b, 12, "grey", "RIGHT")
     b.side:SetPoint("RIGHT", -16, 0)
   end
   b.value:SetPoint("RIGHT", -9 - L.tail, 0)
-  b.mid = text(b, 12, nil, "RIGHT")
+  b.mid = text(b, 13, nil, "RIGHT")
   b.mid:SetPoint("RIGHT", -9 - L.tail - L.valueW - 6, 0)
   b:SetScript("OnEnter", function(self)
     local r = self.r
@@ -538,11 +542,12 @@ local function scroll(L, d)
   end)
   return true
 end
+local function roomier(w) return math.ceil((w or 92) * 13 / 12) end   -- (the columns were measured for letters a size smaller)
 function HB.rows(panel, opts)
   opts = opts or {}
   local top = opts.top or (panel.label and 32 or 8)
   local L = { panel = panel, opts = opts, hero = false, rows = {}, spare = {}, data = {}, first = 1, off = 0, lit = false, hiY = false, hiTo = 0, pull = 0, under = false, gone = 0, moving = false,
-    valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty, whole = opts.whole and panel.w or nil, spark = opts.spark or nil }
+    valueW = opts.tall and (opts.valueW or 92) or roomier(opts.valueW), midW = roomier(opts.midW), emptyText = opts.empty, whole = opts.whole and panel.w or nil, spark = opts.spark or nil }
   L.subFirst = opts.whole == "sub" or nil
   L.top, L.high = top, opts.tall and HIGH or ROW
   L.tall, L.act, L.w, L.lead = opts.tall and true or nil, opts.act, panel.w, opts.lead
@@ -564,7 +569,7 @@ function HB.rows(panel, opts)
   ns.MarginUI.onTheme(function() local r, g, bl = ns.MarginUI.rgb("btnHot") L.hi.arrow.color(r, g, bl, 0.95) end)
   panel:HookScript("OnSizeChanged", function(_, w) if (w or 0) > 20 then L.hi.arrow.width(w - 8) end end)
   for i = 1, n do L.rows[i] = makeRow(L) end
-  L.empty = text(panel, 12, "grey")
+  L.empty = text(panel, 13, "grey")
   L.empty:SetPoint("TOPLEFT", 13, -top - 5)
   L.empty:SetPoint("RIGHT", -13, 0)
   L.empty:SetWordWrap(true)
@@ -605,12 +610,14 @@ end
 
 -- A page's buttons (Zach, 01/01/2027: "Could button placement be better?", then "Go with 2"): one spot on every page, at the
 -- right, across from its name; the bottom is only for your auction house, Scan and Sync. y: where the page's name is. What
--- comes back places them: the ones showing, in order, the last at the edge; it says how much room they take.
-HB.HERO = 88
+-- comes back places them: the ones showing, in order, the last at the edge; it says how much room they take. They stand on the
+-- lowest line of the heading: up (true) when that's the number's own line or there's no number (further down they hung in the
+-- middle of nothing: "in a very weird position", Zach, 01/01/2027).
+HB.HERO, HB.UP = 88, 25
 function HB.acts(on, y)
   local sig = ""
-  return function(list)
-    local now, nxt, wide = "", nil, 0
+  return function(list, up)
+    local now, nxt, wide = up and "up " or "", nil, 0
     for i, b in ipairs(list) do if b:IsShown() then now = now .. i .. " " end end
     local moved = now ~= sig   -- (anchored to each other from the right: a new word on one needs nothing)
     sig = now
@@ -619,7 +626,7 @@ function HB.acts(on, y)
       if b:IsShown() then
         if moved then
           b:ClearAllPoints()
-          if nxt then ns.MarginUI.before(b, nxt) else b:SetPoint("BOTTOMRIGHT", on, "TOPRIGHT", 0, -y - HB.HERO + 10) end
+          if nxt then ns.MarginUI.before(b, nxt) else b:SetPoint("BOTTOMRIGHT", on, "TOPRIGHT", 0, -y - HB.HERO + 10 + (up and HB.UP or 0)) end
         end
         wide = wide + b:GetWidth() - (nxt and ns.MarginUI.overlap(nxt) or 0)
         nxt = b
@@ -639,17 +646,16 @@ function HB.head(p, y)
   h.name:SetPoint("TOPLEFT", 1, -y)
   h.big = text(p, 18, "white")
   h.big:SetPoint("TOPLEFT", 1, -y - 31)
-  h.under = text(p, 12)
+  h.under = text(p, 13)
   h.under:SetPoint("BOTTOMLEFT", h.big, "BOTTOMRIGHT", 7, 1)
-  h.sub = text(p, 12)
+  h.sub = text(p, 13)
   h.low = false
   local place = HB.acts(p, y)
-  function h.room(low)   -- for the line: beside the buttons when it's as low as they are (low: as it will be)
-    if low == nil then low = h.low end
-    return HB.PW - 2 - (h.wide > 0 and low and h.wide + 16 or 0)
-  end
+  h.list = false
+  function h.room() return HB.PW - 2 - (h.wide > 0 and h.wide + 16 or 0) end   -- for the line: beside the buttons
   function h.acts(list)
-    h.wide = place(list)
+    h.list = list
+    h.wide = place(list, not h.low)
     h.sub:SetWidth(h.room())
   end
   function h.set(name, sub, big, under)
@@ -657,6 +663,7 @@ function HB.head(p, y)
     if low ~= h.low or not h.drawn then
       h.low, h.drawn = low, true
       h.sub:SetPoint("TOPLEFT", 1, -y - (low and 57 or 33))
+      if h.list then h.wide = place(h.list, not low) end
     end
     h.name:SetWidth(HB.PW - 2)
     h.sub:SetWidth(h.room())
@@ -685,9 +692,9 @@ function HB.hero(p, opts)
   h.name:SetPoint("RIGHT", -3, 0)
   h.value = text(p, 18)
   h.value:SetPoint("TOPLEFT", 1, -y - 31)
-  h.unit = text(p, 12)
+  h.unit = text(p, 13)
   h.unit:SetPoint("BOTTOMLEFT", h.value, "BOTTOMRIGHT", 7, 1)
-  h.line = text(p, 12)
+  h.line = text(p, 13)
   h.line:SetPoint("TOPLEFT", 1, -y - 57)
   function h.act()
     local r = opts.up and h.r or h.row and h.row.r
@@ -1023,7 +1030,7 @@ local function build()
   f.title:SetText("Margin Tools")
   f.back = CreateFrame("Button", nil, top)
   f.back:SetHeight(24)
-  f.back.text = text(f.back, 11)
+  f.back.text = text(f.back, 12)
   f.back.text:SetText("Back")
   ns.MarginUI.backButton(f.back, f.back.text)
   ns.MarginUI.fit(f.back, f.back.text, 34, 60)
@@ -1098,8 +1105,8 @@ local function build()
   f.main:SetFrameLevel(f:GetFrameLevel() + 4)   -- over the picture
   f.tabs, f.picks, f.pickSig = {}, {}, ""
   HB.buildBar(f)
-  f:SetScale(ns.MarginGold.scale and ns.MarginGold.scale() or 1)
-  if ns.MarginGold.sizeGrip then f.grip = ns.MarginGold.sizeGrip(f) end
+  f:SetScale(ns.MarginGold.sizeOf and ns.MarginGold.sizeOf(f, "MarginToolsHome") or 1)
+  if ns.MarginGold.sizeGrip then f.grip = ns.MarginGold.sizeGrip(f, false, "MarginToolsHome", function() ns.MarginUI.savePlace(f, "hub") end) end
   local each, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
     each, full = each + dt, full + dt

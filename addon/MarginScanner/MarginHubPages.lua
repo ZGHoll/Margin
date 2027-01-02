@@ -70,7 +70,7 @@ function HB.nothing(p, y)
   local n = CreateFrame("Frame", nil, p)
   n:SetPoint("TOPLEFT", 0, -y)
   n:SetSize(PW, 190)
-  n.title = text(n, 28, "white")
+  n.title = text(n, 24, "white")
   n.title:SetPoint("TOPLEFT", 1, 0)
   n.line = text(n, 13)
   n.line:SetPoint("TOPLEFT", 1, -40)
@@ -78,9 +78,9 @@ function HB.nothing(p, y)
   n.line:SetWordWrap(true)
   n.label = text(n, 12, "grey")
   n.label:SetPoint("TOPLEFT", 1, -92)
-  n.name = text(n, 20, "white")
+  n.name = text(n, 18, "white")
   n.name:SetPoint("TOPLEFT", 1, -110)
-  n.value = text(n, 14)
+  n.value = text(n, 13)
   n.value:SetPoint("BOTTOMLEFT", n.name, "BOTTOMRIGHT", 12, 1)
   n.buttons = {}
   for i = 1, 2 do
@@ -215,8 +215,8 @@ local function answerCard(p, h, go, y)
       c.shade:SetColorTexture(r, g, b, 0.7)
     end
   end)
-  c.ask = text(c, 10, "label")
-  ns.MarginUI.sectionLabel(c.ask, 10)
+  c.ask = text(c, 12, "label")
+  ns.MarginUI.sectionLabel(c.ask, 12)
   c.go = false
   c:SetScript("OnEnter", function(self) self.hot:Show() end)
   c:SetScript("OnLeave", function(self) self.hot:Hide() end)
@@ -274,7 +274,7 @@ HB.add("prices", { key = "house", hidden = true, build = function(p)
   p.h = head(p)
   p.box = HB.panel(p, 0, p.top + 58, PW, 180, "Auction houses")
   p.L = HB.rows(p.box, { n = 5, valueW = 120, empty = "This copy has no auction prices yet. Update Margin Tools to get them." })
-  p.hint = text(p, 12, "grey")
+  p.hint = text(p, 13, "grey")
   p.hint:SetPoint("TOPLEFT", 3, -p.top - 252)
   p.keep = pageButton(p, "Keep current", function() HB.go("home") end)
   p.h.acts({ p.keep })
@@ -470,7 +470,7 @@ end, refresh = function(p, name, fresh)
   local many = p.many or 1
   p.step.set(n * many, many, c and c[1] or nil)
   p.add:SetLabel(p.added > 0 and "Added " .. p.added * many or "Add " .. (n * many > 1 and n * many .. " " or "") .. "to shopping list")
-  ns.MarginUI.fit(p.add, p.add.text, 34, HB.wide("Add 1000 to shopping list", 11) + 34)   -- (always as wide: the minus and plus in front of it stay under your mouse)
+  ns.MarginUI.fit(p.add, p.add.text, 34, HB.wide("Add 1000 to shopping list", 12) + 34)   -- (always as wide: the minus and plus in front of it stay under your mouse)
   if not c then p.h.set(tostring(name or ""), "Not among today's best crafts any more.", "", "") end
   p.box:SetShown(c ~= nil)
   p.sum:SetShown(c ~= nil and c[7] ~= nil)
@@ -514,7 +514,7 @@ HB.add("crafting", { key = "yours", tab = "crafts", pick = true, label = "Cooldo
   e:SetSize(180, 20)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   e:SetTextInsets(6, 6, 0, 0)
   e:SetMaxLetters(24)
   e:SetFrameLevel(p.cds:GetFrameLevel() + 10)
@@ -700,9 +700,9 @@ HB.add("gathering", { key = "routes", label = "Farm routes", hero = true, featur
   c.mark = c:CreateTexture(nil, "OVERLAY")
   c.mark:SetSize(18, 18)
   c.mark:SetPoint("TOPLEFT", 13, -31)
-  c.name = text(c, 17)
+  c.name = text(c, 18)
   c.name:SetPoint("LEFT", c.mark, "RIGHT", 8, 0)
-  c.sub = text(c, 12)
+  c.sub = text(c, 13)
   c.sub:SetPoint("TOPLEFT", 13, -57)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Farm routes, best first")
   p.L = top.add(HB.rows(p.box, { valueW = 110, midW = 90, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." }))
@@ -836,9 +836,9 @@ local function tickLine(parent, y, w)   -- a box to tick, its name, a number at 
   b.tick:ClearAllPoints()
   b.tick:SetPoint("LEFT", 0, 0)
   b.tick:EnableMouse(false)
-  b.num = text(b, 12, "grey", "RIGHT")
+  b.num = text(b, 13, "grey", "RIGHT")
   b.num:SetPoint("RIGHT", 0, 0)
-  b.name = text(b, 12)
+  b.name = text(b, 13)
   b.name:SetPoint("LEFT", 22, 0)
   b.name:SetPoint("RIGHT", b.num, "LEFT", -8, 0)
   b.name:SetWordWrap(false)
@@ -930,14 +930,14 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
     if i == 1 then b:SetPoint("TOPLEFT", p.map, "BOTTOMLEFT", 0, -8) else ns.MarginUI.after(b, p.len[1]) end
     p.len[i] = b
   end
-  p.hint = text(p.box, 11, "grey", "RIGHT")
+  p.hint = text(p.box, 12, "grey", "RIGHT")
   p.hint:SetPoint("TOPRIGHT", p.map, "BOTTOMRIGHT", 0, -13)
   p.focus = HB.panel(p, LOOP_W + GAP, top, FOCUS_W, h, "Focus")
   p.all = HB.link(p.focus, "Clear", function()
     if p.route then ns.MarginLoop.pick(p.route, "focus", nil) changed() end
   end)
   p.all:SetPoint("TOPRIGHT", -13, -8)
-  p.none = text(p.focus, 12, "grey")
+  p.none = text(p.focus, 13, "grey")
   p.none:SetPoint("TOPLEFT", 13, -34)
   p.none:SetWidth(FOCUS_W - 26)
   p.none:SetWordWrap(true)
@@ -1040,7 +1040,7 @@ end, refresh = function(p, id, fresh)
   local goes = picked > 0 and "skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked" or "skill " .. need .. " gets most of it"
   local DOT = " \194\183 "
   local front = (pays and loop .. DOT or "") .. plural(stops, "stop", "stops") .. DOT
-  p.h.set(routeName(r), stops == 0 and goes or HB.firstFit(p.h.room(true), front .. "about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" .. DOT .. goes, front .. goes, front .. "skill " .. need),
+  p.h.set(routeName(r), stops == 0 and goes or HB.firstFit(p.h.room(), front .. "about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" .. DOT .. goes, front .. goes, front .. "skill " .. need),
     stops > 0 and (pays and coins(est) or loop) or "", pays and "an hour" or "")
 end })
 -- The zone's map with the route on it: the route has to be running for Margin to draw it.
@@ -1188,7 +1188,7 @@ local function tile(p, i)
   b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   b.pct = text(b, 13, nil, "RIGHT")
   b.pct:SetPoint("TOPRIGHT", -7, -7)
-  b.name = text(b, 11)
+  b.name = text(b, 12)
   b.name:SetPoint("BOTTOMLEFT", 7, 6)
   b.name:SetWordWrap(true)
   b.name:SetJustifyV("BOTTOM")
@@ -1274,13 +1274,13 @@ HB.add("prices", { key = "market", label = "Market", hero = true, build = functi
   p.map:SetPoint("TOPLEFT", 0, -p.top)
   p.map:SetSize(PW, PH - p.top)
   p.tiles, p.sig, p.list, p.listFor, p.listAt = {}, false, {}, false, 0
-  p.map.about = text(p.map, 11, "grey")
+  p.map.about = text(p.map, 12, "grey")
   p.map.about:SetPoint("BOTTOMLEFT", 3, 4)
   p.map.about:SetText("Bigger: more gold traded a day.")
-  p.map.down = text(p.map, 11, "grey", "RIGHT")
+  p.map.down = text(p.map, 12, "grey", "RIGHT")
   p.map.down:SetPoint("BOTTOMRIGHT", -3, 4)
   p.map.down:SetText("down")
-  p.map.up = text(p.map, 11, "grey", "RIGHT")
+  p.map.up = text(p.map, 12, "grey", "RIGHT")
   p.map.up:SetText("up since yesterday")
   local a, b = p.map:CreateTexture(nil, "ARTWORK"), p.map:CreateTexture(nil, "ARTWORK")
   a:SetSize(9, 9) b:SetSize(9, 9)
@@ -1449,9 +1449,9 @@ local function graph(p, box)
   g.dot = g:CreateTexture(nil, "OVERLAY")
   g.dot:SetTexture(ns.MarginUI.MEDIA .. "Dot")
   g.dot:SetSize(9, 9)
-  g.from = text(box, 11, "grey")
+  g.from = text(box, 12, "grey")
   g.from:SetPoint("TOPLEFT", g, "BOTTOMLEFT", EDGE + 1, -5)
-  g.to = text(box, 11, "grey", "RIGHT")
+  g.to = text(box, 12, "grey", "RIGHT")
   g.to:SetPoint("TOPRIGHT", g, "BOTTOMRIGHT", -EDGE - 1, -5)
   function g.draw(pts)
     g.point(0)
@@ -1540,7 +1540,7 @@ local function graph(p, box)
     g.hair:SetColorTexture(ns.MarginUI.rgb("grey", 0.7))
     if g.tip.SetBackdropColor then g.tip:SetBackdropColor(ns.MarginUI.rgb("navy", 1)) g.tip:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1)) end
   end)
-  g.tip.a, g.tip.b = text(g.tip, 11), text(g.tip, 11, "grey")
+  g.tip.a, g.tip.b = text(g.tip, 12), text(g.tip, 12, "grey")
   g.tip.a:SetPoint("TOPLEFT", 8, -6)
   g.tip.b:SetPoint("TOPLEFT", 8, -21)
   g.tip:Hide()
@@ -1560,7 +1560,7 @@ local function graph(p, box)
     b = table.concat(b, ", ")
     set(g.tip.a, a)
     set(g.tip.b, b)
-    local w = math.ceil(math.max(HB.wide(a, 11), HB.wide(b, 11))) + 18
+    local w = math.ceil(math.max(HB.wide(a, 12), HB.wide(b, 12))) + 18
     g.tip:SetSize(w, b ~= "" and 41 or 26)
     g.hair:SetPoint("BOTTOMLEFT", g.x(i), 0)
     g.tip:ClearAllPoints()
@@ -1608,23 +1608,23 @@ local function buildItem(p)
   p.icon:SetSize(50, 50)
   p.icon:SetPoint("TOPLEFT", 1, -p.top - 8)
   p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  p.name = text(p, 28, "white")
+  p.name = text(p, 24, "white")
   p.name:SetPoint("TOPLEFT", 63, -p.top - 4)
   p.value = text(p, 18)
   p.value:SetPoint("TOPLEFT", 63, -p.top - 39)
-  p.unit = text(p, 12)
+  p.unit = text(p, 13)
   p.unit:SetPoint("BOTTOMLEFT", p.value, "BOTTOMRIGHT", 7, 1)
   p.chart = CreateFrame("Frame", nil, p)
   p.chart:SetPoint("TOPLEFT", -EDGE, -p.top - 84)
   p.chart:SetSize(GW, GH)
   p.g = graph(p, p.chart)
-  p.key = text(p.chart, 11, "grey", "CENTER")   -- what the dots are
+  p.key = text(p.chart, 12, "grey", "CENTER")   -- what the dots are
   p.key:SetPoint("TOP", p.g, "BOTTOM", 0, -5)
   p.key.b, p.key.s = p.chart:CreateTexture(nil, "ARTWORK"), p.chart:CreateTexture(nil, "ARTWORK")
   for _, t in ipairs({ p.key.b, p.key.s }) do t:SetTexture(ns.MarginUI.MEDIA .. "Dot") t:SetSize(8, 8) end
   p.cells = {}
   for i = 1, CELLS do
-    local c = { name = text(p, 11, "grey"), value = text(p, 14, "white") }
+    local c = { name = text(p, 12, "grey"), value = text(p, 15, "white") }
     c.name:SetWidth(PW / 4 - 12)
     c.value:SetWidth(PW / 4 - 12)
     p.cells[i] = c
@@ -1652,7 +1652,7 @@ local function say(b, words, keep)
 end
 local function itemHead(p, name, value, unit, less, wide)   -- wide: what the buttons at the right take; less: the words beside the price when that leaves too little
   if ns.MARGIN_TEXT_FONT then
-    local size = 28
+    local size = 24
     while size > 15 and HB.wide(name, size) > PW - 63 - 6 do size = size - 1 end
     p.name:SetFont(ns.MARGIN_TEXT_FONT, size, "")
   end
@@ -1678,7 +1678,7 @@ local function refreshItem(p, id, fresh, deal)
   if p.watch:IsShown() then say(p.watch, ns.MarginWatch.entry(id) and "Watching: under " .. ns.MarginGold.coins(ns.MarginWatch.entry(id)[2]) or "Tell me under a price") end
   p.uses:SetShown((id or 0) > 0 and ns.MarginLevel ~= nil and ns.MarginLevel.uses(id) ~= nil)
   p.find:SetShown(p.add:IsShown() and AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true)
-  local wide = p.acts(p.buttons)
+  local wide = p.acts(p.buttons, true)   -- (on the line with its price)
   -- its name, what it goes for, and how that is next to what it usually goes for
   local unit, less
   if deal then
@@ -1710,7 +1710,7 @@ local function refreshItem(p, id, fresh, deal)
     p.key.b:SetVertexColor(ns.MarginUI.rgb("blue", 1))
     p.key.s:SetVertexColor(ns.MarginUI.rgb("goldHi", 1))
     p.key.b:SetPoint("RIGHT", p.key, "LEFT", -5, 0)
-    if b then p.key.s:SetPoint("RIGHT", p.key, "RIGHT", -HB.wide("sold", 11) - 5, 0) else p.key.s:SetPoint("RIGHT", p.key, "LEFT", -5, 0) end
+    if b then p.key.s:SetPoint("RIGHT", p.key, "RIGHT", -HB.wide("sold", 12) - 5, 0) else p.key.s:SetPoint("RIGHT", p.key, "LEFT", -5, 0) end
   end
   local have = ns.MarginBags and ns.MarginBags.counts and ns.MarginBags.counts(id) or 0
   local facts = {}
@@ -1838,7 +1838,7 @@ local function clears(n) return n == 1 and "1 clear" or n .. " clears" end
 HB.add("dungeons", { key = "dungeons", tab = "where", pick = true, label = "Dungeons", hero = true, feature = "dungeons", build = function(p)
   local top = HB.hero(p, { unit = "an hour each", open = "See its drops" })
   p.times = {}
-  p.long = text(p, 12, "grey")
+  p.long = text(p, 13, "grey")
   p.long:SetText("Time you've got")
   for i = #TIMES, 1, -1 do   -- (from the right edge, over the button of the row that's on top)
     local t = TIMES[i]
@@ -1906,7 +1906,7 @@ HB.add("dungeons", { key = "dungeon", tab = "dungeons", hidden = true, feature =
   p.board = HB.panel(p, 0, y, PW, 32 + 3 * 21 + 8, "This week's board")
   p.lines = {}
   for i = 1, 3 do
-    p.lines[i] = text(p.board, 12)
+    p.lines[i] = text(p.board, 13)
     p.lines[i]:SetPoint("TOPLEFT", 13, -34 - (i - 1) * 21)
     p.lines[i]:SetPoint("RIGHT", -13, 0)
   end
@@ -2013,18 +2013,18 @@ HB.add("dungeons", { key = "runs", label = "Dungeon runs", feature = "dungeons",
   p.big = c
   p.bandArt, p.bandHigh = false, p.top + RUN_BIG   -- (the newest run's dungeon is the page's picture)
   c:SetPoint("TOPLEFT", -13, -p.top)
-  c.name, c.when = text(c, 24, "white"), text(c, 12)   -- (where every page has its name and the line under it)
+  c.name, c.when = text(c, 24, "white"), text(c, 13)   -- (where every page has its name and the line under it)
   c.name:SetPoint("TOPLEFT", 14, 0)
   c.when:SetPoint("TOPLEFT", 14, -33)
-  c.time, c.how = text(c, 20), text(c, 12, "grey")
+  c.time, c.how = text(c, 18), text(c, 13, "grey")
   c.time:SetPoint("BOTTOMLEFT", 14, 38)
   c.how:SetPoint("BOTTOMLEFT", 14, 18)
-  c.gold, c.rate = text(c, 20), text(c, 12, "grey")
+  c.gold, c.rate = text(c, 18), text(c, 13, "grey")
   p.rows, p.first = {}, 1
   for i = 1, math.floor((PH - p.top - RUN_BIG - 8 - 20) / (RUN_ROW + 4)) do
     local b = runCard(p, PW, RUN_ROW, RUN_ART)
     b:SetPoint("TOPLEFT", -13, -p.top - RUN_BIG - 8 - (i - 1) * (RUN_ROW + 4))
-    b.name, b.when = text(b, 12), text(b, 11, "grey")
+    b.name, b.when = text(b, 13), text(b, 12, "grey")
     b.name:SetPoint("TOPLEFT", 14, -9)
     b.when:SetPoint("TOPLEFT", 14, -26)
     b.time = text(b, 13)
@@ -2043,7 +2043,7 @@ HB.add("dungeons", { key = "runs", label = "Dungeon runs", feature = "dungeons",
   p.win = pageButton(p, "Small window", function() ns.MarginGold.showRuns() end)
   p.win:SetFrameLevel(c:GetFrameLevel() + 2)   -- (on top of the newest run, which is a button too)
   HB.acts(p, p.top)({ p.win })
-  p.more = text(p, 11, "grey", "RIGHT")
+  p.more = text(p, 12, "grey", "RIGHT")
   p.more:SetPoint("BOTTOMRIGHT", -3, 12)
 end, refresh = function(p, _, fresh)
   local d = gdb()
@@ -2080,7 +2080,7 @@ end, refresh = function(p, _, fresh)
     set(c.how, x.time or "")
     set(c.gold, ns.MarginGold.coinsRound(x.value))
     set(c.rate, "~" .. ns.MarginGold.coinsRound(x.rate) .. "/hr" .. (x.top and S("goldHi") .. ", your best here|r" or ""))
-    local at = 14 + math.max(130, HB.wide(x.time or "", 12) + 28)
+    local at = 14 + math.max(130, HB.wide(x.time or "") + 28)
     c.gold:SetPoint("BOTTOMLEFT", at, 38)
     c.rate:SetPoint("BOTTOMLEFT", at, 18)
   end
@@ -2130,7 +2130,7 @@ HB.add("dungeons", { key = "boards", tab = "runs", pick = true, label = "Leaderb
   local at, x = {}, 13
   for i = #BOARD_COLS, 1, -1 do at[i] = x x = x + BOARD_COLS[i][3] end
   for i, c in ipairs(BOARD_COLS) do
-    local t = text(p.box, 11, "label", "RIGHT")
+    local t = text(p.box, 12, "label", "RIGHT")
     t:SetPoint("TOPRIGHT", -at[i], -33)
     t:SetText(c[2])
     p.heads[i] = t
@@ -2151,14 +2151,14 @@ HB.add("dungeons", { key = "boards", tab = "runs", pick = true, label = "Leaderb
       line:SetPoint("TOPRIGHT", -9, 0)
       ns.MarginUI.onTheme(function() line:SetColorTexture(ns.MarginUI.rgb("line", 0.8)) end)
     end
-    r.name = text(r, 12)
+    r.name = text(r, 13)
     r.name:SetPoint("LEFT", 9, 0)
     r.name:SetPoint("RIGHT", -(x - 4) - 4, 0)
     for k, c in ipairs(BOARD_COLS) do
-      local cell = { top = text(r, 12, c[1] == "mine" and "goldHi" or nil, "RIGHT") }
+      local cell = { top = text(r, 13, c[1] == "mine" and "goldHi" or nil, "RIGHT") }
       if c[1] == "mine" then cell.top:SetPoint("RIGHT", -at[k] + 4, 0) else
         cell.top:SetPoint("TOPRIGHT", -at[k] + 4, -6)
-        cell.who = text(r, 11, "grey", "RIGHT")
+        cell.who = text(r, 12, "grey", "RIGHT")
         cell.who:SetPoint("TOPRIGHT", -at[k] + 4, -22)
         cell.who:SetWidth(c[3] - 10)   -- a long name is cut short, never under the next column
       end
@@ -2170,7 +2170,7 @@ HB.add("dungeons", { key = "boards", tab = "runs", pick = true, label = "Leaderb
     r:SetScript("OnClick", function(self) if self.x then ns.MarginUI.click() HB.open("dungeon", self.x.key) end end)
     p.rows[i] = r
   end
-  p.empty = text(p.box, 12, "grey")
+  p.empty = text(p.box, 13, "grey")
   p.empty:SetPoint("TOPLEFT", 13, -37)
   p.empty:SetPoint("RIGHT", -13, 0)
   p.empty:SetWordWrap(true)
@@ -2209,7 +2209,7 @@ local function cornerTick(panel, w, onClick)   -- a box to tick at a panel's top
 end
 -- Counting your bank and alts or not: the same choice as Settings > Auction house (12/22, Zach)
 local function altsTick(panel)
-  return cornerTick(panel, 128, function()
+  return cornerTick(panel, 146, function()
     local d = gdb()
     if not d then return end
     if d.shopAlts == false then d.shopAlts = nil else d.shopAlts = false end
@@ -2229,10 +2229,10 @@ local function craftRows(p)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetPoint("LEFT", 13, 0)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.who = text(b, 12, "grey", "RIGHT")
+    b.who = text(b, 13, "grey", "RIGHT")
     b.who:SetPoint("RIGHT", -13, 0)
-    b.name = text(b, 12)
-    b.mats = text(b, 12, "grey")
+    b.name = text(b, 13)
+    b.mats = text(b, 13, "grey")
     b.c = false
     -- yours: more or fewer of it, and what's left to buy follows (one somebody asked for stays at what you said yes to)
     b.step = HB.stepper(b, 20, function(n, c) if ns.MarginShop.setCraft(c.x, n / c.many) then HB.refresh() end end)
@@ -2257,7 +2257,7 @@ local function craftRows(p)
     b:Hide()
     p.C[i] = b
   end
-  p.craft.more = text(p.craft, 11, "grey")
+  p.craft.more = text(p.craft, 12, "grey")
   p.craft.more:SetPoint("LEFT", p.craft.label, "RIGHT", 12, 0)
   p.craft:EnableMouseWheel(true)
   p.craft:SetScript("OnMouseWheel", function(_, d) p.craftFirst = p.craftFirst - d HB.refresh() end)
@@ -2329,12 +2329,12 @@ HB.add("trade", { key = "list", tab = "trade", pick = true, label = "Shopping li
   -- what's left to buy; with something a vendor sells on the list (12/22, Zach's mockup), that in a part of its own; then
   -- the crafts with their materials, or what you already have when it's for no craft
   p.buy = HB.panel(p, 0, y, PW, 32 + BUYROWS * HB.ROW + 8, "To buy")
-  p.buy.more = text(p.buy, 11, "grey")
+  p.buy.more = text(p.buy, 12, "grey")
   p.buy.more:SetPoint("LEFT", p.buy.label, "RIGHT", 12, 0)
   p.B = HB.rows(p.buy, { n = BUYROWS, valueW = 100, midW = 50, empty = "", more = p.buy.more })
   p.bags = altsTick(p.buy)
   p.shop = HB.panel(p, 0, y, PW, 32 + SHOPROWS * HB.ROW + 8, "From a vendor")
-  p.shop.more = text(p.shop, 11, "grey")
+  p.shop.more = text(p.shop, 12, "grey")
   p.shop.more:SetPoint("LEFT", p.shop.label, "RIGHT", 12, 0)
   p.V = HB.rows(p.shop, { n = SHOPROWS, valueW = 100, midW = 50, empty = "", more = p.shop.more })
   p.offer = cornerTick(p.shop, 170, function() ns.MarginVendor.set(not ns.MarginVendor.on()) end)
@@ -2342,7 +2342,7 @@ HB.add("trade", { key = "list", tab = "trade", pick = true, label = "Shopping li
   p.H = HB.rows(p.have, { n = 12, valueW = 80, empty = "Nothing yet.", more = p.have.note })
   p.craft = HB.panel(p, 0, y, PW, 120, "To craft")
   craftRows(p)
-  p.hint = text(p, 12, "grey")
+  p.hint = text(p, 13, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
   p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
   p.hint:SetText("Buy these one click at a time at the auction house. Auctionator codes work too.")
@@ -2459,7 +2459,7 @@ HB.add("trade", { key = "auctions", tab = "trade", pick = true, label = "Auction
   y = y + 229 + GAP
   p.sold = HB.panel(p, 0, y, PW, PH - y - 26, "Sold lately")
   p.D = HB.rows(p.sold, { valueW = 100, midW = 100, empty = "Sales show here once you take their gold from the mail." })
-  p.hint = text(p, 12, "grey")
+  p.hint = text(p, 13, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
   p.hint:SetPoint("RIGHT", -3, 0)   -- (never past the window)
   p.hint:SetText("Sell, Buy and Cancel stay beside the auction house window, where you use them.")
@@ -2556,7 +2556,7 @@ local function pushBar(panel, y)
     return t
   end
   local came, went, point, notch = piece(), piece(), piece("ButtonTip"), piece("ButtonNotch")
-  local none = text(panel, 12, "grey", "CENTER")   -- a day without either yet
+  local none = text(panel, 13, "grey", "CENTER")   -- a day without either yet
   none:SetPoint("CENTER", f, "CENTER", 0, 0)
   none:SetText("Nothing bought or sold yet today")
   local function shade(t, key, left)   -- faint at its own end, full where they meet
@@ -2609,11 +2609,11 @@ HB.add("gold", { key = "ahday", tab = "money", hidden = true, label = "AH today"
   local y = p.top + 56
   local w = HB.panel(p, 0, y, PW, 92)
   p.sum = w
-  w.a, w.b = text(w, 10, "label"), text(w, 10, "label", "RIGHT")
-  ns.MarginUI.sectionLabel(w.a, 10) ns.MarginUI.sectionLabel(w.b, 10)
-  w.a:SetPoint("TOPLEFT", 13, -12) w.b:SetPoint("TOPRIGHT", -13, -12)
+  w.a, w.b = text(w, 12, "label"), text(w, 12, "label", "RIGHT")
+  ns.MarginUI.sectionLabel(w.a, 12) ns.MarginUI.sectionLabel(w.b, 12)
+  w.a:SetPoint("TOPLEFT", 13, -10) w.b:SetPoint("TOPRIGHT", -13, -10)
   w.a:SetText("Earned") w.b:SetText("Spent")
-  w.up, w.down = text(w, 20), text(w, 20, nil, "RIGHT")
+  w.up, w.down = text(w, 18), text(w, 18, nil, "RIGHT")
   w.up:SetPoint("TOPLEFT", 13, -27) w.down:SetPoint("TOPRIGHT", -13, -27)
   w.bar = pushBar(w, 92 - 13 - BAR_H)
   y = y + 92 + GAP
@@ -2621,7 +2621,7 @@ HB.add("gold", { key = "ahday", tab = "money", hidden = true, label = "AH today"
   p.S = HB.rows(p.sold, { valueW = 84, empty = "Sales show here once you take their gold from the mailbox." })
   p.got = HB.panel(p, HALF + GAP, y, HALF, PH - y - 28, "Bought")
   p.B = HB.rows(p.got, { valueW = 84, empty = "Nothing bought or posted yet." })
-  p.way = text(p, 12, "grey")
+  p.way = text(p, 13, "grey")
   p.way:SetPoint("BOTTOMLEFT", 3, 4)
 end, show = function() return ns.MarginLedger ~= nil and (not ns.MarginLedger.on or ns.MarginLedger.on()) end,
 refresh = function(p, _, fresh)
@@ -2672,7 +2672,7 @@ HB.add("gold", { key = "ledger", tab = "money", hidden = true, label = "Ledger",
   p.bars = {}
   for i = 1, 30 do
     local b = p.days:CreateTexture(nil, "ARTWORK")
-    local l = text(p.days, 11, "grey", "CENTER")
+    local l = text(p.days, 12, "grey", "CENTER")
     p.bars[i] = { b, l }
   end
   local y = p.top + 56 + 142 + GAP

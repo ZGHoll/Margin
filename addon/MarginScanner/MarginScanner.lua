@@ -1071,7 +1071,7 @@ SlashCmdList.MARGINSCANNER = function(msg)
       line("/margin reset windows", "every Margin window back where it started")
       line("/margin theme margin|graphite", "color theme (after /reload)")
       for _, e in pairs(ns.MarginCommands) do if e.help then line(e.help[1], e.help[2]) end end
-      line("/margin size 70-200", "window size (or drag the bottom-right corner)")
+      line("/margin size 70-200", "the size of every window (drag a window's bottom-right corner for just that one)")
       line("/margin minimap on|off", "minimap button")
       line("/margin de", "the disenchant queue: one click or key press per item")
       line("/margin de on|off|full", "disenchant value on item tooltips (Shift: full list)")

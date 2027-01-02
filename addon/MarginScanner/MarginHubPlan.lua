@@ -210,18 +210,16 @@ local function yours(had, room)
 end
 
 -- ---------------------------------------------------------------- the bottom of the opening screen
--- On an arrow: a smaller size, then without the words every one of its kind starts with.
+-- On an arrow: one too long for it goes without the words every one of its kind starts with.
 local function fitted(f, name, room)
   local plain = name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
   local color = name:match("^(|c%x%x%x%x%x%x%x%x)")
-  if HB.wide(plain, 10) > room then
+  if HB.wide(plain, 12) > room then
     for _, cut in ipairs({ "^Flask of the ", "^Flask of ", "^Elixir of the ", "^Elixir of ", "^Greater ", "^Scarlet Monastery: ", "^Pattern: ", "^Plans: ", "^Formula: " }) do
       local less = plain:gsub(cut, cut:find("Scarlet") and "SM: " or "")
       if less ~= plain then plain = less break end
     end
   end
-  local size = HB.wide(plain, 11) <= room and 11 or 10
-  if ns.MARGIN_TEXT_FONT then f:SetFont(ns.MARGIN_TEXT_FONT, size, "") end
   set(f, color and color .. plain .. "|r" or plain)
 end
 local function buildArrow(p)
@@ -229,7 +227,7 @@ local function buildArrow(p)
   b:SetHeight(HIGH)
   b.x, b.over = false, false
   b.shape = HB.arrow(b, NOTCH)
-  b.name, b.value = text(b, 11), text(b, 12)
+  b.name, b.value = text(b, 12), text(b, 13)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   function b.paint()
     b.shape.color(b.over and "btnHot" or "btn")
@@ -281,8 +279,8 @@ local function fill(p, list)   -- a row of arrows, as wide as the page (a few: n
 end
 -- p: a frame as wide as a page, 62 high. p.draw() fills it, p.tick() only what moves by the second.
 function HB.buildLow(p)
-  p.label = text(p, 12)
-  p.label:SetPoint("TOPLEFT", 1, 0)
+  p.label = text(p, 15)
+  p.label:SetPoint("TOPLEFT", 1, 5)
   p.arrows = {}
   for j = 1, MOST do p.arrows[j] = buildArrow(p) p.arrows[j]:Hide() end
   function p.worth(b, x)
@@ -304,7 +302,7 @@ function HB.buildLow(p)
   s.got = HB.button(s, "Got it", function() HOME.startGot() HB.refresh() end)
   s.got:SetPoint("LEFT", s.chips[3], "RIGHT", 16, 0)
   s.got:SetHeight(s.chips[3]:GetHeight())
-  s.t, s.t2 = text(s, 12), text(s, 12)
+  s.t, s.t2 = text(s, 13), text(s, 13)
   s.t:SetPoint("LEFT", s.got, "RIGHT", 20, 9)
   s.t2:SetPoint("LEFT", s.got, "RIGHT", 20, -9)
   s.t2:SetText("Click a name to go in. /margin opens this window any time.")
@@ -317,7 +315,7 @@ function HB.buildLow(p)
   c.x:SetPoint("RIGHT", 2, 0)
   c.how = HB.link(c, "How to enter", function() HOME.compRules() end)
   c.how:SetPoint("RIGHT", c.x, "LEFT", -10, 0)
-  c.t = text(c, 12, nil, "RIGHT")
+  c.t = text(c, 13, nil, "RIGHT")
   c.t:SetPoint("RIGHT", c.how, "LEFT", -10, 0)
   function p.draw()
     local starting, comp = HOME.startShown(), HOME.competition()
@@ -330,7 +328,7 @@ function HB.buildLow(p)
       set(p.label, S("white") .. "Start here: what do you do for gold?|r Pick any that fit.")
     else
       if not HB.house() then
-        list[1] = { key = "none", name = "Pick your auction house", value = "", note = "one click", line = "Then every section here shows the best it has there.", go = function() HB.go("house") end }
+        list[1] = { key = "none", name = "Your auction house", value = "", note = "one click", line = "Then every section here shows the best it has there.", go = function() HB.go("house") end }
       elseif not HB.best() then
         list[1] = { key = "none", name = "No prices for it yet", value = "", note = "update the addon", line = "Update Margin Tools, and what pays most at " .. HB.market() .. " shows here." }
       end
@@ -346,7 +344,7 @@ function HB.buildLow(p)
       for _, x in ipairs(yours(had, MOST - #list)) do list[#list + 1] = x end
       local sum = total > 0 and ns.MarginGold.coins(total, true) or nil
       if comp then
-        local most = PW - c.how:GetWidth() - 60 - HB.wide("Ready for you, 1,234 56 in all", 12)
+        local most = PW - c.how:GetWidth() - 60 - HB.wide("Ready for you, 1,234 56 in all", 15)
         local prize = S("goldHi") .. comp.prize .. "|r"
         local name = comp.dungeon:gsub("^Stratholme", "Strat")
         set(c.t, HB.firstFit(most, "Fastest full party in " .. comp.dungeon .. " wins " .. prize .. grey(" \194\183 " .. HOME.compEnds(comp)), "Fastest full party in " .. comp.dungeon .. " wins " .. prize, name .. ": win " .. prize))

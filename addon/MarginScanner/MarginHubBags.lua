@@ -65,7 +65,7 @@ local function slot(b)
   s.hot:SetColorTexture(1, 1, 1, 0.14)
   s.hot:Hide()
   s.n = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  if ns.MARGIN_TEXT_FONT then s.n:SetFont(ns.MARGIN_TEXT_FONT, 11, "OUTLINE") end
+  if ns.MARGIN_TEXT_FONT then s.n:SetFont(ns.MARGIN_TEXT_FONT, 12, "OUTLINE") end
   s.n:SetPoint("BOTTOMRIGHT", -2, 2)
   s.entry = false
   s:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -117,20 +117,20 @@ HB.add("trade", { key = "bags", tab = "trade", pick = true, label = "Your bags",
     b.name = text(b, 15, "white")
     b.name:SetPoint("TOPLEFT", 13, -11)
     b.name:SetText(g[2])
-    b.sub = text(b, 11, "grey")
+    b.sub = text(b, 12, "grey")
     b.sub:SetWidth(LEFT - 24)
     b.sub:SetWordWrap(true)
     b.sub:SetPoint("TOPLEFT", 13, -31)
-    b.sum = text(b, 14, "white", "RIGHT")
+    b.sum = text(b, 15, "white", "RIGHT")
     b.sum:SetPoint("TOPRIGHT", -13, -12)
-    b.more = text(b, 11, "grey", "RIGHT")
+    b.more = text(b, 12, "grey", "RIGHT")
     b.more:SetPoint("TOPRIGHT", -13, -32)
     b.cols = math.floor((PW - LEFT - RIGHT + STEP - ICON) / STEP)
     if g[4] then
       b.go = HB.link(b, g[4], function() press(g[1]) end)
       b.go:SetPoint("BOTTOMRIGHT", -13, 10)
     else
-      b.hint = text(b, 11, "grey", "RIGHT")
+      b.hint = text(b, 12, "grey", "RIGHT")
       b.hint:SetPoint("BOTTOMRIGHT", -13, 11)
     end
     p.g[i] = b
@@ -178,7 +178,7 @@ HB.add("trade", { key = "bagsell", tab = "bags", hidden = true, feature = "ah", 
   p.h = HB.head(p)
   p.box = HB.panel(p, 0, p.top + 56, PW, PH - p.top - 56 - 26, "What each would go for")
   p.L = HB.rows(p.box, { valueW = 100, midW = 130, more = p.box.note, empty = "Nothing in your bags sells for more at the auction house than at a vendor." })
-  p.hint = text(p, 12, "grey")
+  p.hint = text(p, 13, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 3, 3)
   p.hint:SetText("At the auction house, Sell posts them one click each.")
 end, refresh = function(p, _, fresh)

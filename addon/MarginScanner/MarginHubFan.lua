@@ -322,8 +322,8 @@ local function stripButton(f, key)
   b.shape = arrow(b, NOTCH)
   b.a, b.b = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "BORDER")   -- its picture: the upper and the lower half
   b.art, b.tiles = false, false
-  b.name = text(b, 12)
-  b.note = text(b, 12)
+  b.name = text(b, 13)
+  b.note = text(b, 13)
   for _, t in ipairs({ b.name, b.note }) do
     if t.SetShadowOffset then t:SetShadowOffset(1, -1) t:SetShadowColor(0, 0, 0, 0.9) end
   end
@@ -524,9 +524,9 @@ function HB.notes()
 end
 
 -- ---------------------------------------------------------------- the fan
-local K, FH, LY = 44, 478, 206   -- how far a panel leans, how high it is, where its pages start
+local K, FH, LY = 44, 478, 224   -- how far a panel leans, how high it is, where its pages start
 local LOW = 410                  -- where the row along the bottom is
-local NY, VY = 128, 158           -- where its name is, and what it has for you: with its pages in the middle between the header and the bottom row (they stood low, with "a lot of negative space above": Zach, 01/01/2027)
+local NY, VY = 146, 176           -- where its name is, and what it has for you: with its pages a little under the middle between the header and the bottom row, because most have only one to three (they stood low, with "a lot of negative space above": Zach, 01/01/2027)
 local WIDER, CLOSER = 90, 0.07   -- the one under the mouse: how much wider at the most, how much closer its picture comes
 local function part(b)   -- the part of its picture a panel shows right now
   local a = ART[b.key]
@@ -634,7 +634,7 @@ function HB.landed(words)
     g:EnableMouse(false)
     g:SetFrameLevel(b:GetFrameLevel() + 3)
     g.shape = arrow(g, NOTCH)
-    g.text = text(g, 12, "onGold", "CENTER")
+    g.text = text(g, 13, "onGold", "CENTER")
     g.text:SetPoint("CENTER", 2, 0)
     f.gold = g
   end
@@ -689,7 +689,7 @@ local function rooms(p)   -- what their words get is the least they'll ever have
       local spare = all - c.spare
       if c ~= b and spare > 0 then least = math.min(least, p.w - math.min(WIDER, spare) * b.spare / spare) end
     end
-    local w = floor(least) - K - 16
+    local w = floor(least) - K - 16 + b.more
     if b.room ~= w then
       b.room = w
       for _, x in ipairs(b.all) do x:SetWidth(w) end
@@ -777,12 +777,13 @@ local function buildFan(p)
   p.low:SetSize(HB.PW, FH - LOW)
   p.low:SetFrameLevel(p.back:GetFrameLevel() + 6)
   HB.buildLow(p.low)
-  for _, z in ipairs({ { 0, 0.27, 0, 0.58 }, { 0.27, 0.66, 0.58, 0.62 }, { 0.66, 1, 0.62, 1 } }) do   -- dark under the words: soft steps down to the window's own colour
+  p.dark = false
+  for _, z in ipairs({ { 130, 0, 0.58 }, { 186, 0.58, 0.62 }, { FH - 316, 0.62, 1 } }) do   -- dark under the words: soft steps down to the window's own colour
     local t = p.seams:CreateTexture(nil, "BACKGROUND")
-    t:SetPoint("TOPLEFT", 0, -FH * z[1])
-    t:SetPoint("TOPRIGHT", 0, -FH * z[1])
-    t:SetHeight(FH * (z[2] - z[1]))
-    fade(t, "VERTICAL", "navy", z[4], z[3])
+    if p.dark then t:SetPoint("TOPLEFT", p.dark, "BOTTOMLEFT") t:SetPoint("TOPRIGHT", p.dark, "BOTTOMRIGHT") else t:SetPoint("TOPLEFT") t:SetPoint("TOPRIGHT") end   -- (each starts where the one before ends: no line between them)
+    p.dark = t
+    t:SetHeight(z[1])
+    fade(t, "VERTICAL", "navy", z[3], z[2])
   end
   p.panels, p.lines, p.sig, p.on, p.w, p.near, p.over, p.away, p.dot = {}, {}, "", {}, 0, false, false, 0, 1
   p.move = { step = function(dt) return step(p, dt) end, finish = function() stand(p) end }
@@ -803,7 +804,7 @@ local function buildFan(p)
     b:SetScript("OnLeave", function() b.lit(false) end)
     local function open() HB.grow(b, function() HB.section(key) end) end
     b.x, b.w, b.to, b.near, b.back, b.spare, b.file, b.first, b.last = 0, 0, 0, 0, 0, 0, false, false, false
-    b.vw, b.vn, b.vb, b.room, b.says = 0, 0, 0, false, false
+    b.vw, b.vn, b.vb, b.room, b.says, b.more = 0, 0, 0, false, false, 0
     b:SetHeight(FH)
     b.art:SetHeight(FH)
     b:SetScript("OnClick", function() UI.click() open() end)
@@ -839,6 +840,7 @@ local function layoutFan(p)
   for i, b in ipairs(on) do   -- (the files a dungeon's picture is in can come late: looked at every time)
     b.file = ART[b.key] and IT.art(ART[b.key][1]) or false
     b.first, b.last = i == 1, i == n
+    b.more = i == n and floor(K * NY / FH) or 0   -- (its right edge is the window's: it doesn't lean away)
     b.art:SetShown(b.file ~= false)
     if b.file then b.art:SetTexture(b.file) end
     if b.art.SetVertexOffset then   -- (its corners: upper left and lower right)
@@ -892,7 +894,7 @@ local function drawFan(p)
           widest = math.max(widest, HB.wide(r[1], 13))
         end
       end
-      b.spare = math.max(0, p.w - K - 16 - widest - 2)   -- (a word too long for it anyway: it gives nothing)
+      b.spare = math.max(0, p.w - K - 16 + b.more - widest - 2)   -- (a word too long for it anyway: it gives nothing)
     end
   end
   p.low.draw()
@@ -935,7 +937,7 @@ function HB.buildBar(f)
   b.key = false
   b.name = text(b, 15, "white")
   b.name:SetPoint("TOPLEFT", 49, -7)
-  b.line = text(b, 11)
+  b.line = text(b, 12)
   b.line:SetPoint("TOPLEFT", 49, -26)
   b.unfold = HB.link(b, "Unfold", function() HB.fold(false) end)
   b.unfold:SetPoint("RIGHT", -40, 0)
@@ -944,7 +946,7 @@ function HB.buildBar(f)
   UI.before(b.go, b.unfold)
   b.unit = text(b, 12)
   b.unit:SetPoint("RIGHT", b.go, "LEFT", -14, -1)
-  b.value = text(b, 17, nil, "RIGHT")
+  b.value = text(b, 18, nil, "RIGHT")
   b.value:SetPoint("RIGHT", b.unit, "LEFT", -6, 1)
   b.gear = HB.iconButton(b, "NavSettings", function() HB.fold(false) HB.go("settings") end, "")
   b.gear:SetPoint("RIGHT", f, "TOPRIGHT", -14, -HEAD - 1 - SH / 2)

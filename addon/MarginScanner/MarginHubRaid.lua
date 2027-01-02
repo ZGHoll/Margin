@@ -199,7 +199,7 @@ HR.tickBox = tickBox   -- (also on a farm route's page)
 local function set(f, t) ns.MarginUI.setText(f, t) end
 local draw
 -- what's kept free at the right of a name: "need 16", its number and its price; or a rank's price and "Use this"
-local ITEM_R, RANK_R = 99 + 34 + 7 + 46 + 13, 82 + 82 + 6
+local ITEM_R, RANK_R = 106 + 34 + 7 + 46 + 13, 82 + 82 + 6
 
 -- What a list was before Reset or a friend's list replaced it (HR.undo). Any change made after that keeps itself: the
 -- step back is gone, so Undo can never throw newer work away.
@@ -291,7 +291,7 @@ local function numberBox(p, b)
   e:SetSize(34, 20)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   e:SetJustifyH("CENTER")
   e:SetNumeric(true)
   e:SetMaxLetters(3)
@@ -344,7 +344,7 @@ local function smaller(fs, on)
   on = on and true or false
   if fs.small == on then return end
   fs.small = on
-  if ns.MARGIN_TEXT_FONT then fs:SetFont(ns.MARGIN_TEXT_FONT, on and 11 or 12, "") end
+  if ns.MARGIN_TEXT_FONT then fs:SetFont(ns.MARGIN_TEXT_FONT, on and 12 or 13, "") end
 end
 local GRID = { { 12, 3, 51, 6 }, { 24, 4, 36, 7 }, { 48, 6, 23, 5 } }   -- up to how many, in a row, their size, the gap
 local function lightSlot(p, x)   -- the one that belongs to the row under the mouse
@@ -361,7 +361,7 @@ local function buildBag(p)
   p.over = false
   p.bag = HB.panel(p, LIST_W + HB.GAP, 124, BAG_W, PH - 124, "Your bag")
   p.slots = {}
-  p.bag.hint = text(p.bag, 11, "grey")   -- (a small place has no room for the word)
+  p.bag.hint = text(p.bag, 12, "grey")   -- (a small place has no room for the word)
   p.bag.hint:SetPoint("BOTTOMLEFT", 13, 13)
   p.bag.hint:SetText("Red: how many you still need")
 end
@@ -378,7 +378,7 @@ local function newSlot(p)
   s.tag:SetPoint("TOPLEFT")
   s.tag:SetPoint("TOPRIGHT")
   s.tag:SetColorTexture(1, 0.482, 0.482, 1)
-  s.need = text(s, 11)
+  s.need = text(s, 12)
   s.need:SetPoint("CENTER", s.tag, "CENTER", 0, 0)
   s.shade = s:CreateTexture(nil, "ARTWORK", nil, 3)
   s.shade:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -490,22 +490,22 @@ local function buildRows(p)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(18, 18)
     b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.name = text(b, 12)
-    b.value = text(b, 12, nil, "RIGHT")
+    b.name = text(b, 13)
+    b.value = text(b, 13, nil, "RIGHT")
     b.value:SetPoint("RIGHT", -9, 0)
     b.num = numberBox(p, b)
-    b.num:SetPoint("RIGHT", -99, 0)
-    b.mid = text(b, 12, nil, "RIGHT")       -- "4 of", "have 6" before the number; a rank's price
+    b.num:SetPoint("RIGHT", -106, 0)
+    b.mid = text(b, 13, nil, "RIGHT")       -- "4 of", "have 6" before the number; a rank's price
     b.sep = b:CreateTexture(nil, "ARTWORK") -- "Left out"
     b.sep:SetHeight(1)
     b.sep:SetPoint("TOPLEFT", 9, -3)
     b.sep:SetPoint("TOPRIGHT", -9, -3)
     ns.MarginUI.onTheme(function() b.sep:SetColorTexture(ns.MarginUI.rgb("btnHot", 0.7)) end)
-    b.head = text(b, 10, "grey")
+    b.head = text(b, 12, "grey")
     b.head:SetPoint("LEFT", 9, -3)
-    ns.MarginUI.sectionLabel(b.head, 10)
+    ns.MarginUI.sectionLabel(b.head, 12)
     b.head:SetText("Left out")
-    b.more = text(b, 12, "grey")            -- there are ranks under it
+    b.more = text(b, 13, "grey")            -- there are ranks under it
     b.use = HB.link(b, "Use this", function() if b.x and b.rank then ns.MarginUI.click() useRank(p, b.x, b.rank) end end)
     b.use:SetPoint("RIGHT", -9, 0)
     b.out = HB.link(b, "Remove from this list", function()   -- the last line of an open item of your own
@@ -688,18 +688,18 @@ HB.add("raid", { key = "raid", label = "Raid supplies", feature = "raid", build 
   p.another = HB.link(p, "Another class", function() finish(p) p.choosing = not p.choosing HB.refresh() end)
   p.another:SetPoint("TOPRIGHT", 0, -3)
   p.h = HB.head(p, 40)
-  p.hint = text(p, 12, "grey")   -- beside the spec's name, on its line (Zach, 12/22/2026)
+  p.hint = text(p, 13, "grey")   -- beside the spec's name, on its line (Zach, 12/22/2026)
   p.box = HB.panel(p, 0, 124, LIST_W, PH - 124, "What to bring")
   buildBag(p)
-  p.scroll = text(p.box, 11, "grey")
+  p.scroll = text(p.box, 12, "grey")
   p.scroll:SetPoint("LEFT", p.box.label, "RIGHT", 12, 0)
   -- raid length, at the panel's right
-  p.len = text(p.box, 12, "white", "RIGHT")
+  p.len = text(p.box, 13, "white", "RIGHT")
   p.len:SetWidth(62)
   p.len:SetPoint("TOPRIGHT", -12, -10)
   p.slide = slider(p.box)
   p.slide:SetPoint("RIGHT", p.len, "LEFT", -6, 0)
-  p.lenLabel = text(p.box, 12, "grey", "RIGHT")
+  p.lenLabel = text(p.box, 13, "grey", "RIGHT")
   p.lenLabel:SetPoint("RIGHT", p.slide, "LEFT", -11, 0)
   p.lenLabel:SetText("Raid length")
   buildRows(p)
@@ -711,7 +711,7 @@ HB.add("raid", { key = "raid", label = "Raid supplies", feature = "raid", build 
   p.pick = HB.panel(p, 0, 124, PW, PH - 124, "Pick a class")
   p.K = HB.rows(p.pick, { valueW = 10, midW = 10 })
   p.pick:Hide()
-  p.none = text(p, 12, "grey")
+  p.none = text(p, 13, "grey")
   p.none:SetPoint("TOPLEFT", 1, -130)
   p.none:SetWidth(PW - 6)
   p.none:SetWordWrap(true)

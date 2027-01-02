@@ -36,7 +36,7 @@ local function names(list, room)
     local t = {}
     for i = 1, n do t[i] = list[i] end
     local line = table.concat(t, ", ") .. (#list > n and " and " .. (#list - n) .. " more" or "")
-    if best and HB.wide(line, 11) > room then break end
+    if best and HB.wide(line, 12) > room then break end
     best = line
   end
   return best or ""

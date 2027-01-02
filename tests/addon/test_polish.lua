@@ -72,7 +72,7 @@ do   -- no house, no prices
   local keep, P0 = d.house, P.best
   d.house, MarginHouse.detected = nil, nil
   HB.refresh(true)
-  check("no auction house yet: it says what to do, and no numbers that are somewhere else's", p.label:GetText() == "Start with this" and p.arrows[1].x.name == "Pick your auction house" and best("dungeons") == nil and best("gathering") == nil, p.arrows[1].x and p.arrows[1].x.name)
+  check("no auction house yet: it says what to do, and no numbers that are somewhere else's", p.label:GetText() == "Start with this" and p.arrows[1].x.name == "Your auction house" and best("dungeons") == nil and best("gathering") == nil, p.arrows[1].x and p.arrows[1].x.name)
   p.arrows[1].scripts.OnClick(p.arrows[1], "LeftButton")
   check("a click opens them", HB.current() == "house", HB.current())
   d.house, MarginHouse.detected = keep, "1:113"

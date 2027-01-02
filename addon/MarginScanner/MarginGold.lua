@@ -758,10 +758,12 @@ local function textButton(parent, label, width, onClick)
   return b
 end
 
--- Bottom-right grip that resizes the window by dragging, like most addons. Margin's windows have fixed layouts,
--- so dragging changes the size (scale) of every Margin Tools window at once, keeping this window's top-left corner put.
+-- Bottom-right grip that resizes the window by dragging, like most addons (Margin's windows have fixed layouts: dragging
+-- changes its scale), keeping its top-left corner put. Only this window: it was every Margin window at once until 01/01/2027
+-- (Zach: "Resizing the route runner resizes the entire Margin window. Needs to be unique."). key: what its size is kept
+-- under (nil: by its name). done: what keeps its place.
 local keepAnchor = {}
-local function sizeGrip(f, pinned)
+local function sizeGrip(f, pinned, key, done)
   if pinned then keepAnchor[f] = true end
   local g = CreateFrame("Button", nil, f)
   g:SetSize(16, 16)
@@ -776,18 +778,21 @@ local function sizeGrip(f, pinned)
     g:SetScript("OnUpdate", function()
       local cx = GetCursorPosition()
       local parent = UIParent:GetEffectiveScale()
-      local v = MT.setScale((cx - left) / f:GetWidth() / parent)
+      local v = MT.setSize(f, (cx - left) / f:GetWidth() / parent, key)
       if not keepAnchor[f] then   -- windows pinned to another frame (the auction house panel) keep their anchor
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / (v * parent), top / (v * parent))
       end
     end)
   end)
-  g:SetScript("OnMouseUp", function() g:SetScript("OnUpdate", nil) end)
+  g:SetScript("OnMouseUp", function()
+    if g:GetScript("OnUpdate") and done then done(f) end
+    g:SetScript("OnUpdate", nil)
+  end)
   g:SetScript("OnEnter", function()
     GameTooltip:SetOwner(g, "ANCHOR_RIGHT")
     GameTooltip:SetText("Drag to resize")
-    GameTooltip:AddLine(string.format("Size %d%% (also /margin size)", math.floor(MT.scale() * 100 + 0.5)), ns.MarginUI.rgb("grey"))
+    GameTooltip:AddLine(string.format("This window: %d%%. All of them: Settings > Look.", math.floor(MT.sizeOf(f, key) * 100 + 0.5)), ns.MarginUI.rgb("grey"))
     GameTooltip:Show()
   end)
   g:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -928,8 +933,11 @@ local function buildWindow()
     if elapsed >= 1 then elapsed = 0 MT.update() end
   end)
   f:SetScript("OnShow", function() MT.update() refreshItems() end)
-  f:SetScale((db and db.scale) or 1)
-  f.grip = sizeGrip(f)
+  f:SetScale(MT.sizeOf(f))
+  f.grip = sizeGrip(f, false, nil, function()
+    local point, _, rel, x, y = f:GetPoint()
+    if point then db.point = { point, rel, x, y } end
+  end)
   if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc closes it, like every Margin window
   f:Hide()
   return f
@@ -1114,15 +1122,41 @@ MT.houseShort = function(name) return (tostring(name or MT.houseLabel()):gsub(" 
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
 local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }
 MT.onScale = {}   -- windows with a size of their own on top of it (Real Quick): functions, called after a change
-MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
+MT.sizeGrip = function(f, ...) return sizeGrip(f, ...) end
 MT.scale = function() setup() return db.scale or 1 end
+-- A window's own size, as a share of the one they all have: the slider in Settings still makes all of them bigger or smaller.
+-- The profession window's panels are one.
+local function keyOf(f)
+  for _, name in ipairs(SCALED) do if _G[name] == f then return (name:gsub("^(MarginToolsProfession).*", "%1")) end end
+end
+function MT.sizeOf(f, key)
+  setup()
+  key = key or keyOf(f)
+  local s = type(db.sizes) == "table" and key and tonumber(db.sizes[key]) or 1
+  return math.floor(math.max(0.5, math.min(2.5, (db.scale or 1) * s)) * 100 + 0.5) / 100
+end
+function MT.setSize(f, v, key)
+  setup()
+  key = key or keyOf(f)
+  if not key then return MT.setScale(v) end
+  v = math.floor(math.max(0.5, math.min(2.5, v)) * 100 + 0.5) / 100
+  db.sizes = type(db.sizes) == "table" and db.sizes or {}
+  local share = v / (db.scale or 1)
+  db.sizes[key] = math.abs(share - 1) > 0.004 and share or nil
+  f:SetScale(v)
+  for _, name in ipairs(SCALED) do
+    local w = _G[name]
+    if w and w ~= f and w.SetScale and keyOf(w) == key then w:SetScale(v) end
+  end
+  return v
+end
 MT.setScale = function(v)
   setup()
   v = math.floor(math.max(0.7, math.min(2, v)) * 100 + 0.5) / 100   -- smooth: any size from 70% to 200%
   db.scale = v ~= 1 and v or nil
   for _, name in ipairs(SCALED) do
     local f = _G[name]
-    if f and f.SetScale then f:SetScale(v) end
+    if f and f.SetScale then f:SetScale(MT.sizeOf(f)) end
   end
   for _, fn in ipairs(MT.onScale) do pcall(fn, v) end
   return v
@@ -1290,7 +1324,7 @@ function MT.command(cmd, rest)
     local cur = db.scale or 1
     local v = a == "+" and cur + 0.1 or a == "-" and cur - 0.1 or (tonumber(a) and (tonumber(a) > 5 and tonumber(a) / 100 or tonumber(a)))
     if v then MT.setScale(v) end
-    say(string.format("window size %d%%. /margin size 120 (from 70 to 200), or drag the bottom-right corner of a window.",
+    say(string.format("window size %d%%. /margin size 120 (from 70 to 200), or drag the bottom-right corner of one window for just that one.",
       math.floor((db.scale or 1) * 100 + 0.5)))
     return true
   end

@@ -23,7 +23,7 @@ local function mats(s, room)
     local t = {}
     for i = 1, n do t[i] = s.need[i][2] .. " " .. IT.name(s.need[i][1]) end
     local line = table.concat(t, " \194\183 ") .. (n < #s.need and " and more" or "")
-    if HB.wide(line, 12) > room then break end
+    if HB.wide(line) > room then break end
     best = line
   end
   return best
@@ -41,7 +41,7 @@ local function bar(p, y, open)
     local b = CreateFrame("Button", nil, p)
     b:SetHeight(BAR_H)
     b.fill = ns.MarginUI.tab(b, false)
-    b.word = text(b, 11)
+    b.word = text(b, 12)
     b.word:SetPoint("LEFT", i == 1 and 7 or 13, 0)
     if i == 1 then b:SetPoint("TOPLEFT", 0, -y) else ns.MarginUI.after(b, B.list[i - 1]) end
     b:SetScript("OnClick", function() if b.s and b.s.r then ns.MarginUI.click() open(b.s) end end)
@@ -114,7 +114,7 @@ HB.add("crafting", { key = "level", label = "Level up", show = function() return
   p.bar = bar(p, p.top + 56, function(s) HB.open("levelstep", s.from) end)
   p.box = HB.panel(p, 0, p.top + 56 + BAR_H + GAP, PW, PH - p.top - 56 - BAR_H - GAP - 20, "Step by step")
   p.L = HB.rows(p.box, { valueW = 84, lead = 62, more = p.box.note })
-  p.hint = text(p, 11, "grey")
+  p.hint = text(p, 12, "grey")
   p.hint:SetPoint("BOTTOMLEFT", 1, 3)
   p.hint:SetPoint("RIGHT", -3, 0)
   p.buy = HB.button(p, "Add the first step", function()
@@ -164,11 +164,11 @@ end, refresh = function(p, _, fresh)
     if x.r then
       local name, pic = step(x)
       name = name .. " " .. grey("x" .. x.n)
-      local room = PW - 8 - 9 - 62 - 27 - HB.wide(name, 12) - 14 - 84 - 15 - 6
+      local room = PW - 8 - 9 - 62 - 27 - HB.wide(name) - 14 - 84 - 15 - 6
       local line = x.recipe and "its recipe" or ""
-      local rest = mats(x, room - (x.recipe and HB.wide("its recipe \194\183 ", 12) or 0))
+      local rest = mats(x, room - (x.recipe and HB.wide("its recipe \194\183 ") or 0))
       line = rest ~= "" and (line ~= "" and line .. " \194\183 " .. rest or rest) or line
-      rows[i] = { lead = lead, icon = pic, item = x.r.item > 0 and x.r.item or nil, name = name, mid = grey(line), midW = line ~= "" and math.ceil(HB.wide(line, 12)) + 2 or 0,
+      rows[i] = { lead = lead, icon = pic, item = x.r.item > 0 and x.r.item or nil, name = name, mid = grey(line), midW = line ~= "" and math.ceil(HB.wide(line)) + 2 or 0,
         value = net(x), go = function() HB.open("levelstep", x.from) end }
     else rows[i] = { lead = lead, name = grey("Nothing to make with prices we know") } end
   end

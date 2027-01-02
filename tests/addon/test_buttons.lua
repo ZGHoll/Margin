@@ -24,7 +24,7 @@ local function row(name, p, y, list, want)
   local last = s[#s]
   if not last then return end
   local a = last.point
-  check(name .. ": the last one at the page's edge, across from its name", a[1] == "BOTTOMRIGHT" and a[2] == p and a[3] == "TOPRIGHT" and a[4] == 0 and a[5] == -y - 78, table.concat({ tostring(a[1]), tostring(a[3]), tostring(a[4]), tostring(a[5]) }, " "))
+  check(name .. ": the last one at the page's edge, across from its name", a[1] == "BOTTOMRIGHT" and a[2] == p and a[3] == "TOPRIGHT" and a[4] == 0 and a[5] == -y - ((type(rawget(p, "h")) == "table" and not p.h.low) and 53 or 78), table.concat({ tostring(a[1]), tostring(a[3]), tostring(a[4]), tostring(a[5]) }, " "))
   for i = 1, #s - 1 do
     local b = s[i].point
     check(name .. ": " .. i .. " slots into the next", b[1] == "RIGHT" and b[2] == s[i + 1] and b[3] == "LEFT", b[1])

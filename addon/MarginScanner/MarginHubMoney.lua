@@ -43,7 +43,7 @@ HB.add("gold", { key = "money", label = "Today and week", show = function() retu
   for _, t in ipairs({ g.bar, g.done }) do t:SetPoint("TOPLEFT", 13, -38) t:SetHeight(8) end
   g.bar:SetWidth(PW - 2)
   ns.MarginUI.onTheme(function() g.bar:SetColorTexture(ns.MarginUI.rgb("btn", 1)) g.done:SetColorTexture(ns.MarginUI.rgb("btnMain", 1)) end)
-  g.say = text(g, 12, "grey")
+  g.say = text(g, 13, "grey")
   g.say:SetPoint("BOTTOMLEFT", 13, 13)
   g.say:SetText("Saving for something? Give it a name and an amount, and see how far you are.")
   g.open = corner(g, "Set a goal", function() HB.go("goal") end, function() return HB.pageSays("goal") end)
@@ -62,7 +62,7 @@ HB.add("gold", { key = "money", label = "Today and week", show = function() retu
   p.w.note:SetPoint("RIGHT", all, "LEFT", -12, 0)
   p.w.note:SetText("click a day for everything in and out")
   p.W = HB.dayBars(p.w, function(day) HB.go("ledger", day) end)
-  p.off = text(p, 12, "grey")
+  p.off = text(p, 13, "grey")
   p.off:SetText("Your day and your week show here with the gold ledger on: Settings > Gold.")
 end, tick = session, refresh = function(p, _, fresh)
   local led, ses = ledgerOn(), ns.MarginUI.on("gold")

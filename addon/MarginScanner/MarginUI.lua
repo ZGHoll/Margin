@@ -1022,7 +1022,8 @@ end
 function UI.resetWindows()
   local d = gdb()
   UI.dock()
-  if d then d.pos, d.point, d.arrowPoint = nil, nil, nil end
+  if d then d.pos, d.point, d.arrowPoint, d.sizes = nil, nil, nil, nil end
+  if ns.MarginGold and ns.MarginGold.setScale then ns.MarginGold.setScale(ns.MarginGold.scale()) end   -- (and all the same size again)
   for name, f in pairs(_G) do
     if type(name) == "string" and name:find("^MarginTools") and type(f) == "table" then
       pcall(function() if f:IsMovable() then f:SetUserPlaced(false) end end)   -- (the game's own memory of it)

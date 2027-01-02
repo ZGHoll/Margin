@@ -179,7 +179,7 @@ MS.GROUPS = {
     { kind = "slider", label = "Window size", hint = "Every Margin window at once. Applied when you let go", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(ns.MarginGold and ns.MarginGold.setScale, v / 100) end },
-    { kind = "button", label = "Window positions", hint = "Every Margin window back where it started", text = "Reset positions",
+    { kind = "button", label = "Window positions", hint = "Every Margin window back where it started, all at that size", text = "Reset positions",
       run = function()
         if not (ns.MarginUI and ns.MarginUI.resetWindows) then return end
         ns.MarginUI.resetWindows()
@@ -667,16 +667,16 @@ local function build()
       local h = (hasHint and hintH or plainH) + (hasHint and twoLines(spec) and 14 or 0)
       local mid = y - h / 2   -- the row's middle, where its control sits
       r.label = fs(pg, 11)
-      local tight = hub and hintH < 36   -- (twelve switches: smaller names, so the rows keep some air)
-      ns.MarginUI.menuFont(r.label, hub and (tight and 12 or 13) or 11)
+      local tight = hub and hintH < 36   -- (twelve switches: closer together)
+      ns.MarginUI.menuFont(r.label, hub and 13 or 11)
       r.label:SetTextColor(0.92, 0.91, 0.87)
       r.label:SetWordWrap(false)
-      r.label:SetPoint("TOPLEFT", PAD, y - (hub and (hasHint and (h - (tight and 25 or 28) - (twoLines(spec) and 14 or 0)) / 2 or (h - 14) / 2) or (hasHint and 6 or 7)))
+      r.label:SetPoint("TOPLEFT", PAD, y - (hub and (hasHint and (h - (tight and 27 or 29) - (twoLines(spec) and 14 or 0)) / 2 or (h - 14) / 2) or (hasHint and 6 or 7)))
       r.label:SetText(spec.label)
       if hasHint then
         r.hint = CreateFrame("Frame", nil, pg)
         r.hint.text = fs(r.hint, 10, GREY)
-        ns.MarginUI.menuFont(r.hint.text, hub and 11 or 10)
+        ns.MarginUI.menuFont(r.hint.text, hub and 12 or 10)
         r.hint.text:SetTextColor(GREY[1], GREY[2], GREY[3])
         r.hint.text:SetWordWrap(false)
         r.hint.text:SetText(spec.hint)

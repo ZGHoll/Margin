@@ -90,7 +90,7 @@ function HB.dayBars(panel, pick)
   zero:SetPoint("LEFT", 13, 0)
   zero:SetPoint("RIGHT", -13, 0)
   for i = 1, 7 do
-    local c = { bar = panel:CreateTexture(nil, "ARTWORK"), sum = text(panel, 11, nil, "CENTER"), day = text(panel, 11, "grey", "CENTER") }
+    local c = { bar = panel:CreateTexture(nil, "ARTWORK"), sum = text(panel, 12, nil, "CENTER"), day = text(panel, 12, "grey", "CENTER") }
     c.x = 13 + (i - 0.5) * w
     c.bar:SetWidth(w - 14)
     c.day:SetPoint("BOTTOM", panel, "BOTTOMLEFT", c.x, 9)
@@ -179,7 +179,7 @@ HB.add("gold", { key = "goal", tab = "money", hidden = true, label = "Goal", sho
   p.bar:SetPoint("TOPLEFT", 0, -p.top - 54)
   p.bar.all, p.bar.done = arrow(p.bar, 0), arrow(p.bar, 1)
   p.bar.all.width(PW)
-  p.bar.pct, p.bar.left = text(p.bar, 15), text(p.bar, 12, "grey", "RIGHT")
+  p.bar.pct, p.bar.left = text(p.bar, 15), text(p.bar, 13, "grey", "RIGHT")
   p.bar.pct:SetPoint("LEFT", 13, 0)
   p.bar.left:SetPoint("RIGHT", -TIP - 13, 0)
   ns.MarginUI.onTheme(function()
@@ -210,10 +210,10 @@ HB.add("gold", { key = "goal", tab = "money", hidden = true, label = "Goal", sho
   p.much = field(p.form, 120, "1000")
   p.much:SetPoint("LEFT", p.name, "RIGHT", 10, 0)
   p.much:SetMaxLetters(10)
-  local g = text(p.form, 12, "grey")
+  local g = text(p.form, 13, "grey")
   g:SetPoint("LEFT", p.much, "RIGHT", 8, 0)
   g:SetText("gold")
-  p.wrong = text(p.form, 11, "grey")
+  p.wrong = text(p.form, 12, "grey")
   p.wrong:SetPoint("BOTTOMLEFT", 14, 12)
   p.editing = false
   local function save()

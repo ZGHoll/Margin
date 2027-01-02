@@ -197,4 +197,18 @@ do   -- the logo goes with the theme (Zach, 01/01/2027: "Have the Margin logo ma
   for name, text in pairs(files) do if name ~= "MarginUI" and (text:find('Media\\\\Logo"', 1, true) or text:find('Media\\\\Icon"', 1, true) or text:find('MEDIA .. "Logo"', 1, true) or text:find('MEDIA .. "Icon"', 1, true)) then typed[#typed + 1] = name end end
   check("nobody draws it without", #typed == 0, table.concat(typed, ","))
 end
+-- One size for each kind of text in the window's pages: 24, 18, 15, 13, 12 (Zach, 01/01/2027: "make sure text size is consistent")
+do
+  local OK, bad, seen = { ["24"] = true, ["18"] = true, ["15"] = true, ["13"] = true, ["12"] = true }, {}, 0
+  for _, f in ipairs({ "MarginHub", "MarginHubBags", "MarginHubCrates", "MarginHubFan", "MarginHubFarms", "MarginHubGoal", "MarginHubLevel", "MarginHubMoney", "MarginHubNext", "MarginHubPages", "MarginHubPlan", "MarginHubRaid", "MarginHubTrade", "MarginHubWhere", "MarginWatch" }) do
+    local h = assert(io.open("addon/MarginScanner/" .. f .. ".lua")) local n = 0
+    for line in h:lines() do
+      n = n + 1
+      for size in line:gmatch("%f[%w]text%([%w_%.]+, *(%d+)") do seen = seen + 1 if not OK[size] then bad[#bad + 1] = f .. ":" .. n .. " " .. size end end
+      for size in line:gmatch("sectionLabel%([%w_%.]+, *(%d+)") do if not OK[size] then bad[#bad + 1] = f .. ":" .. n .. " " .. size end end
+    end
+    h:close()
+  end
+  check("the window's pages: five sizes of text", seen > 120 and #bad == 0, table.concat(bad, ", "))
+end
 done()

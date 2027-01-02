@@ -98,11 +98,11 @@ HB.add("dungeons", { key = "farms", tab = "where", pick = true, label = "Alone",
   for i = 1, math.floor((PH - low - 20) / (ROW + 4)) do
     local b = HB.runCard(p, PW, ROW, ART)
     b:SetPoint("TOPLEFT", -13, -low - (i - 1) * (ROW + 4))
-    b.name, b.how = text(b, 13, "white"), text(b, 11, "grey")
+    b.name, b.how = text(b, 13, "white"), text(b, 12, "grey")
     b.name:SetPoint("TOPLEFT", 14, -11)
     b.how:SetPoint("TOPLEFT", 14, -30)
     b.mins = text(b, 13, "white", "RIGHT")
-    b.rate, b.you = text(b, 13, "white", "RIGHT"), text(b, 11, "grey", "RIGHT")
+    b.rate, b.you = text(b, 13, "white", "RIGHT"), text(b, 12, "grey", "RIGHT")
     b.rate:SetPoint("TOPRIGHT", -14, -11)
     b.you:SetPoint("TOPRIGHT", -14, -30)
     b.mins:SetPoint("RIGHT", -170, 0)
@@ -113,7 +113,7 @@ HB.add("dungeons", { key = "farms", tab = "where", pick = true, label = "Alone",
     local to = math.max(1, math.min(p.first - d, (p.n or 0) - #p.rows + 1))
     if to ~= p.first then p.first = to HB.refresh() end
   end)
-  p.note, p.more = text(p, 12, "grey"), text(p, 11, "grey", "RIGHT")
+  p.note, p.more = text(p, 13, "grey"), text(p, 12, "grey", "RIGHT")
   p.note:SetPoint("TOPLEFT", 1, -p.top - 6)
   p.more:SetPoint("BOTTOMRIGHT", -3, 6)
 end, refresh = function(p, _, fresh)
@@ -160,7 +160,7 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
   p.kills = HB.panel(p, 0, p.top + 56, PW, 100, "What players kill")
   p.k = {}
   for i = 1, KILLS do
-    local r = { text(p.kills, 12, "white"), p.kills:CreateTexture(nil, "ARTWORK"), p.kills:CreateTexture(nil, "OVERLAY"), text(p.kills, 12, "grey", "RIGHT") }
+    local r = { text(p.kills, 13, "white"), p.kills:CreateTexture(nil, "ARTWORK"), p.kills:CreateTexture(nil, "OVERLAY"), text(p.kills, 13, "grey", "RIGHT") }
     local y = -34 - (i - 1) * KROW
     r[1]:SetPoint("TOPLEFT", 13, y)
     r[2]:SetPoint("TOPLEFT", 200, y - 5)
@@ -171,20 +171,20 @@ HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dung
     p.k[i] = r
   end
   ns.MarginUI.onTheme(function() for _, r in ipairs(p.k) do r[2]:SetColorTexture(ns.MarginUI.rgb("line", 1)) end end)
-  p.no = text(p.kills, 12, "grey")
+  p.no = text(p.kills, 13, "grey")
   p.no:SetPoint("TOPLEFT", 13, -34)
   p.yours = HB.panel(p, 0, p.top + 220, PW, 100, "Your sessions")
   p.s = {}
   for i = 1, 6 do
     local y = -34 - (i - 1) * SROW
-    local r = { text(p.yours, 12, "white"), text(p.yours, 12, "grey"), text(p.yours, 12, "grey", "RIGHT"), text(p.yours, 12, "white", "RIGHT") }
+    local r = { text(p.yours, 13, "white"), text(p.yours, 13, "grey"), text(p.yours, 13, "grey", "RIGHT"), text(p.yours, 13, "white", "RIGHT") }
     r[1]:SetPoint("TOPLEFT", 13, y)
     r[2]:SetPoint("TOPLEFT", 200, y)
     r[3]:SetPoint("TOPRIGHT", -130, y)
     r[4]:SetPoint("TOPRIGHT", -13, y)
     p.s[i] = r
   end
-  p.none = text(p.yours, 12, "grey")
+  p.none = text(p.yours, 13, "grey")
   p.none:SetPoint("TOPLEFT", 13, -34)
   p.none:SetText("None yet. Go in alone: the tracker times each run and counts what you loot.")
   p.win = HB.button(p, "Small window", function()

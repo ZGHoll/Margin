@@ -329,7 +329,7 @@ do
   check("the one under the mouse is wider, its picture closer", wide > half and wide <= rest + 90.01 and b.near == 1, wide - rest)
   check("the others gave way, never into their own words", edge() and fits() and P[1].back == 1)
   local least = true
-  for _, x in ipairs(P) do if x.name:GetWidth() > x.w - 60 + 0.01 or x.name:GetWidth() < x.name.text:GetStringWidth() then least = false end end
+  for _, x in ipairs(P) do if x.name:GetWidth() > x.w - 60 + (x == P[n] and 14 or 0) + 0.01 or x.name:GetWidth() < x.name.text:GetStringWidth() then least = false end end
   check("every word has its room, also in those that gave way", least)
   HB.refresh()
   check("a redraw leaves it as it stands", b.w == w and b.x == x and p.near == b)

@@ -111,7 +111,7 @@ HB.add("crafting", { key = "crates", label = "Crates", after = "level", build = 
   end, true)
   p.mine = HB.button(p, "Only the crates I have", function() p.only = not p.only HB.refresh(true) end)
   p.add:Show()
-  p.where = text(p, 12)   -- (the third line: no number on this page)
+  p.where = text(p, 13)   -- (the third line: no number on this page)
   p.where:SetPoint("TOPLEFT", 1, -p.h.top - 57)
   p.where:SetText("Hand in: " .. (UnitFactionGroup and UnitFactionGroup("player") == "Alliance" and "Three Corners, Redridge" or "west of the Crossroads"))
 end, refresh = function(p, _, fresh)

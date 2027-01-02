@@ -34,7 +34,7 @@ local function column(p, i, x, y, w, h)
   b.name:SetPoint("TOPLEFT", 13, -11)
   b.name:SetText(c[1])
   b.sum:SetPoint("TOPRIGHT", -13, -11)
-  b.sub, b.more = text(b.top, 12, "grey"), text(b.top, 11, "grey", "RIGHT")
+  b.sub, b.more = text(b.top, 13, "grey"), text(b.top, 12, "grey", "RIGHT")
   b.more:SetPoint("TOPRIGHT", -13, -33)
   b.sub:SetPoint("TOPLEFT", 13, -32)
   b.sub:SetPoint("RIGHT", b.more, "LEFT", -6, 0)
@@ -95,6 +95,7 @@ HB.add("trade", { key = "trade", first = true, label = "List and auctions", feat
   p.paste:Show()
   p.de = HB.button(p, "Disenchant", function() ns.MarginDEQueue.open() end)
   p.count = 0
+  local GAP = -6   -- (each column has its own edge of 13 inside: 20 between what they say)
   local w, y = (PW - 2 * GAP) / 3, p.top + 56
   p.c = {}
   for i in ipairs(COLUMNS) do p.c[i] = column(p, i, (i - 1) * (w + GAP), y, w, PH - y) end

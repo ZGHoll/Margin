@@ -430,8 +430,8 @@ local function buildStrip()
   s.bagUnhide:SetScript("OnClick", function() MA.bagsUnhide() MA.redraw() end)
   if ns.MarginUI then ns.MarginUI.press(s.bagUnhide, s.bagUnhide.text) ns.MarginUI.pad(s.bagUnhide, 3) end
   s.bagUnhide:Hide()
-  -- Same size as the other Margin Tools windows; drag the corner to resize (it stays pinned to the auction house).
-  if G() and G().scale then s:SetScale(G().scale()) end
+  -- Drag the corner to resize it (it stays pinned to the auction house).
+  if G() and G().sizeOf then s:SetScale(G().sizeOf(s)) end
   if G() and G().sizeGrip then s.grip = G().sizeGrip(s, true) end
   s:Hide()
   strip = s

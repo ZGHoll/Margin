@@ -373,8 +373,8 @@ local function build(which)
     p.add:SetHeight(20)
     p.add:SetPoint("LEFT", p.make, "RIGHT", 10, 0)
   end
-  if ns.MarginGold and ns.MarginGold.scale then p:SetScale(ns.MarginGold.scale()) end
-  -- drag the corner to resize (it sizes all Margin Tools windows together, like the others); stays pinned to the window
+  if ns.MarginGold and ns.MarginGold.sizeOf then p:SetScale(ns.MarginGold.sizeOf(p)) end
+  -- drag the corner to resize it; stays pinned to the window
   if ns.MarginGold and ns.MarginGold.sizeGrip then ns.MarginGold.sizeGrip(p, true) end
   -- Redraws come from events (recipe list, bags) and from picking another recipe; this only looks, 4 times a
   -- second, whether the selected recipe changed (one cheap call) and redraws at once when it did.
