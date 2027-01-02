@@ -12,7 +12,6 @@ local MA = {}
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 ns.MarginAuction = MA
 
-local MEDIA = "Interface\\AddOns\\MarginScanner\\Media\\"
 local GOLD = ns.MarginUI.C.gold
 local GOLDC, GREYC, GREENC, ORANGEC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978", "|cffe0a060"
 ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
@@ -301,7 +300,7 @@ local function buildStrip()
   if ns.MarginUI and ns.MarginUI.roundTexture(edge, 6, ns.MarginUI.rgb("line", 1)) then ns.MarginUI.roundTexture(bg, 6, ns.MarginUI.rgb("navy", 1)) end
   local icon = s:CreateTexture(nil, "ARTWORK")
   s.icon = icon
-  icon:SetTexture(MEDIA .. "Icon")
+  ns.MarginUI.logo(icon, true)
   icon:SetSize(24, 24)
   icon:SetPoint("TOPLEFT", PAD - 2, -8)
   s.title = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")

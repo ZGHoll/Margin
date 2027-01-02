@@ -183,4 +183,18 @@ do
   end
   check("the button corner is the windows' art", files.MarginUI:find('button = { MEDIA .. "Round6", MEDIA .. "RoundEdge6"', 1, true) ~= nil)
 end
+do   -- the logo goes with the theme (Zach, 01/01/2027: "Have the Margin logo match the theme being used")
+  local t, grey, v = CreateFrame("Frame"):CreateTexture(), nil, nil
+  t.SetDesaturated = function(_, on) grey = on end
+  t.SetVertexColor = function(_, r) v = r end
+  MarginUI.applyTheme("margin") MarginUI.logo(t)
+  check("navy: the gold logo", grey == false and v == 1)
+  MarginUI.applyTheme("graphite")
+  check("Graphite: a dim grey one", grey == true and v < 1, v)
+  MarginUI.applyTheme("margin")
+  check("and back", grey == false and v == 1)
+  local typed = {}
+  for name, text in pairs(files) do if name ~= "MarginUI" and (text:find('Media\\\\Logo"', 1, true) or text:find('Media\\\\Icon"', 1, true) or text:find('MEDIA .. "Logo"', 1, true) or text:find('MEDIA .. "Icon"', 1, true)) then typed[#typed + 1] = name end end
+  check("nobody draws it without", #typed == 0, table.concat(typed, ","))
+end
 done()

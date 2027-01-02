@@ -150,7 +150,7 @@ do
   HB.refresh()
   check("a redraw keeps it, with its new number", plain(h.name:GetText()) == "Third" and plain(h.value:GetText()):find("2", 1, true) ~= nil, h.value:GetText())
   MarginShop.clear()
-  check("its button is on its row, in front of its number", h.also:IsShown() and h.also.word == "Add to list" and h.row == three and h.also.point[2] == three.value, h.also.word)
+  check("its button is at the end of its bar", h.also:IsShown() and h.also.word == "Add to list" and h.row == three and h.also.point[2] == three.list.hi, h.also.word)
   h.also.scripts.OnClick(h.also) h.also.scripts.OnClick(h.also)
   check("it puts the materials on the list, once a click", h.also.word == "Added 2" and MarginShop.list().buy[1][2] == 8, h.also.word)
   check("the strip counts what's to buy", F.nav.trade.note:GetText() == "1", F.nav.trade.note:GetText())

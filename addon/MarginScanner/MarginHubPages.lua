@@ -403,9 +403,9 @@ HB.add("crafting", { key = "crafts", label = "Crafts", hero = true, build = func
   local top = HB.hero(p, { unit = "profit each" })
   p.added = {}
   p.mine = HB.panel(p, 0, p.top, PW, LIST_H(MINE), "You can make, all your characters")
-  p.M = top.add(HB.rows(p.mine, { valueW = 100, n = MINE, more = p.mine.note, tall = true }))
+  p.M = top.add(HB.rows(p.mine, { valueW = 100, n = MINE, more = p.mine.note, tall = true, tail = true }))
   p.box = HB.panel(p, 0, p.top + LIST_H(1) + GAP, PW, PH - p.top - LIST_H(1) - GAP, "Best of every profession, by profit and how many sell")
-  p.L = top.add(HB.rows(p.box, { valueW = 100, empty = "No craft prices for this market yet.", more = p.box.note, tall = true }))
+  p.L = top.add(HB.rows(p.box, { valueW = 100, empty = "No craft prices for this market yet.", more = p.box.note, tall = true, tail = true }))
 end, refresh = function(p, _, fresh)
   if fresh then p.added = {} end
   local mine, known = yourCrafts()
@@ -705,7 +705,7 @@ HB.add("gathering", { key = "routes", label = "Farm routes", hero = true, featur
   c.sub = text(c, 12)
   c.sub:SetPoint("TOPLEFT", 13, -57)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Farm routes, best first")
-  p.L = top.add(HB.rows(p.box, { valueW = 110, midW = 90, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." }))
+  p.L = top.add(HB.rows(p.box, { valueW = 110, midW = 90, tail = true, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." }))
   p.all = #p.L.rows
 end, refresh = function(p, _, fresh)
   local rows = {}

@@ -693,7 +693,7 @@ local function buildPicker()
     return fs
   end
   local logo = f:CreateTexture(nil, "ARTWORK")
-  logo:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\Logo")
+  ns.MarginUI.logo(logo)
   logo:SetSize(46, 46)
   logo:SetPoint("TOP", 0, -20)
   local kick = text(11, "gold", ns.MARGIN_TITLE_FONT)

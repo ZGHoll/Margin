@@ -89,8 +89,8 @@ function HB.button(parent, label, onClick, main)
   return b
 end
 -- A smaller one, 20 high, for inside panels and rows (gold words until 12/23/2026).
-function HB.link(parent, label, onClick)
-  local b = ns.MarginAuction.goldButton(parent, label, onClick)
+function HB.link(parent, label, onClick, main)
+  local b = ns.MarginAuction.goldButton(parent, label, onClick, nil, main)
   b:SetHeight(20)
   ns.MarginUI.buttonFont(b.text, 10)
   ns.MarginUI.fit(b, b.text, 24, 34)
@@ -295,6 +295,7 @@ local function markColumn(L, ruler)   -- where the pictures go: past the longest
   L.markKey, L.markAt = key, 9 + math.ceil(wide) + 14
   return L.markAt
 end
+local TAIL = 92   -- the room a list leaves at the end of its rows for the one thing you can do with them
 local function tallRow(L, b, r)
   local pic = r.art or r.icon
   b.icon:SetShown(pic ~= nil)
@@ -302,7 +303,7 @@ local function tallRow(L, b, r)
     b.icon:SetTexture(pic)
     if r.art and ns.MarginItems and ns.MarginItems.artCrop then ns.MarginItems.artCrop(b.icon, r.art, 1, 0.42, 0.45) else b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
   end
-  local x, right = pic and 46 or 11, 16
+  local x, right = pic and 46 or 11, 16 + L.tail
   if L.act then
     b.act:SetShown(r.act ~= nil)
     b.side:SetShown(r.act == nil)
@@ -318,11 +319,8 @@ local function tallRow(L, b, r)
   local room = -right - ((r.value or "") ~= "" and L.valueW + 8 or 0)
   b.name:SetPoint("LEFT", x, low ~= "" and 8 or 0)
   b.low:SetPoint("LEFT", x, -8)
-  function b.leave(w)   -- room for a button in front of its number
-    b.name:SetPoint("RIGHT", room - w, low ~= "" and 8 or 0)
-    b.low:SetPoint("RIGHT", room - w, -8)
-  end
-  b.leave(0)
+  b.name:SetPoint("RIGHT", room, low ~= "" and 8 or 0)
+  b.low:SetPoint("RIGHT", room, -8)
   ns.MarginUI.setText(b.name, r.name or "")
   ns.MarginUI.setText(b.low, low)
   b.soft:SetShown(r.part ~= nil or r.on == true)
@@ -340,7 +338,7 @@ local function drawRow(L, b, r)
   ns.MarginUI.setText(b.mid, r.mid)
   ns.MarginUI.setText(b.value, r.value)
   -- the name gets whatever the columns in use leave
-  local right = 9 + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and (r.midW or L.midW) + 6 or 0)
+  local right = 9 + L.tail + ((r.value or "") ~= "" and L.valueW + 6 or 0) + ((r.mid or "") ~= "" and (r.midW or L.midW) + 6 or 0)
   if L.spark then
     if not b.spark and r.line10 then b.spark = HB.spark(b, L.spark, 18) b.spark:SetPoint("RIGHT", -right - 8, 0) end
     if b.spark then b.spark.draw(r.line10) end
@@ -370,23 +368,40 @@ local function drawRow(L, b, r)
   if L.whole and sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, L.subFirst and S("grey") .. sub .. "|r " .. (r.name or "") or r.name or "") end
   ns.MarginUI.setText(b.name, full)
 end
--- The arrow goes to the row under the mouse, else to the picked one. Coming from another row it glides there.
+-- The arrow goes to the row under the mouse, else to the picked one. On the way it's under the mouse itself and settles on a row as
+-- you slow down: one even move. (It went row by row at first, starting over at each, and looked like hitching: Zach's recording,
+-- 01/01/2027. On that recording this changes its speed a fifth as often and is half as far behind.)
+local function glide(L, dt)
+  local hi, to = L.hi, L.hiTo
+  local _, cy = GetCursorPosition()
+  cy = (cy or 0) / (L.panel:GetEffectiveScale() or 1) - (L.panel:GetTop() or 0)
+  local fast = L.cy and dt > 0 and math.abs(cy - L.cy) / dt or 0
+  L.cy = cy
+  L.pull = L.pull + ((L.under and math.max(0, math.min(1, (fast - 60) / 160)) or 0) - L.pull) * math.min(1, dt * 20)
+  local want = to + L.pull * math.max(-L.high / 2, math.min(L.high / 2, cy - to + L.high / 2))
+  local y = want + (L.hiY - want) * math.exp(-55 * dt)
+  if math.abs(y - to) < 0.3 and L.pull < 0.02 then y = to end
+  L.stand(ns.MarginUI.motion() and y or to)
+  if L.hero then L.hero.look() end
+  if y == to and not L.under then hi:SetScript("OnUpdate", nil) end
+end
 local function light(L)
   if L.moving then return end   -- (a list on the move: once it stands)
   local to
   for i, b in ipairs(L.rows) do if b.hot.on and b.over then to = i end end
+  L.under = to ~= nil
   if not to then for i, b in ipairs(L.rows) do if b.hot.on then to = i break end end end
   local near = L.lit or GetTime() - L.gone < 0.05   -- (from row to row the mouse leaves one before it's on the next)
   if L.lit and not to then L.gone = GetTime() end
   L.lit = to or false
   L.hi:SetShown(to ~= nil)
-  if not to then return end
-  local y = -L.top - (to - 1) * L.high
-  ns.MarginUI.tween(L.hi, near and L.hiY or y, y, 0.11, function(v)
-    L.hiY = v
-    L.hi:SetPoint("TOPLEFT", 4, v)
-    L.hi:SetPoint("TOPRIGHT", -4, v)
-  end)
+  if not to then L.hi:SetScript("OnUpdate", nil) return end
+  L.hiTo = -L.top - (to - 1) * L.high
+  if not near or not L.hiY or not ns.MarginUI.motion() then
+    L.cy, L.pull = nil, 0
+    L.stand(L.hiTo)
+  end
+  L.hi:SetScript("OnUpdate", (L.hiY ~= L.hiTo or L.under and (L.tail > 0 or ns.MarginUI.motion())) and L.glide or nil)
 end
 -- Every row off px from its own place, and the thin gold line that says where you are in the list.
 local function place(L, off)
@@ -436,7 +451,6 @@ local function makeRow(L)
   local opts, b = L.opts, CreateFrame("Button", nil, L.clip)
   b.over, b.slot, b.r, b.tipped, b.mark, b.spark, b.lit = false, false, false, false, false, false, false
   b.list = L
-  function b.leave(w) b.mid:SetAlpha(w > 0 and 0 or 1) end   -- a button on the row stands where its middle words are (a "p" of "min loop" stuck out beside it; the page's top has them)
   b:SetFrameLevel(L.clip:GetFrameLevel() + 1)   -- (over the arrow)
   b:SetHeight(L.high)
   b.hot = setmetatable({ on = false }, Flag)
@@ -462,22 +476,23 @@ local function makeRow(L)
     b.side = text(b, 11, "grey", "RIGHT")
     b.side:SetPoint("RIGHT", -16, 0)
   end
-  b.value:SetPoint("RIGHT", -9, 0)
+  b.value:SetPoint("RIGHT", -9 - L.tail, 0)
   b.mid = text(b, 12, nil, "RIGHT")
-  b.mid:SetPoint("RIGHT", -9 - L.valueW - 6, 0)
+  b.mid:SetPoint("RIGHT", -9 - L.tail - L.valueW - 6, 0)
   b:SetScript("OnEnter", function(self)
     local r = self.r
     if not r then return end
     self.over = true
     if r.go then self.hot:Show() end
     light(L)
-    if L.hero and r.go then L.hero.point(L, self) end
+    if L.hero then L.hero.seat() if r.go then L.hero.point(L, self) end end
     if not L.moving then rowTip(self) end
   end)
   b:SetScript("OnLeave", function(self)
     self.over = false
     self.hot:SetShown(L.hero and self.r and L.hero.is(L, self.r) or false)
     light(L)
+    if L.hero then L.hero.seat() end
     GameTooltip:Hide()
   end)
   b:SetScript("OnHide", function(self)
@@ -487,8 +502,11 @@ local function makeRow(L)
   if opts.right then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
   b:SetScript("OnClick", function(self, button)
     if button == "RightButton" and opts.right then if self.r then opts.right(self.r) end return end
+    if self.r and L.hero and L.hero.onto(self) then ns.MarginUI.click() L.hero.act() return end
     if self.r and self.r.go then ns.MarginUI.click() self.r.go() end
   end)
+  b:SetScript("OnMouseDown", function(self, button) if button == "LeftButton" and L.hero and L.hero.onto(self) then ns.MarginUI.hold(L.hero.also, true) end end)
+  b:SetScript("OnMouseUp", function() if L.hero then ns.MarginUI.hold(L.hero.also, false) end end)
   b:Hide()
   return b
 end
@@ -523,11 +541,12 @@ end
 function HB.rows(panel, opts)
   opts = opts or {}
   local top = opts.top or (panel.label and 32 or 8)
-  local L = { panel = panel, opts = opts, hero = false, rows = {}, spare = {}, data = {}, first = 1, off = 0, lit = false, hiY = false, gone = 0, moving = false,
+  local L = { panel = panel, opts = opts, hero = false, rows = {}, spare = {}, data = {}, first = 1, off = 0, lit = false, hiY = false, hiTo = 0, pull = 0, under = false, gone = 0, moving = false,
     valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty, whole = opts.whole and panel.w or nil, spark = opts.spark or nil }
   L.subFirst = opts.whole == "sub" or nil
   L.top, L.high = top, opts.tall and HIGH or ROW
   L.tall, L.act, L.w, L.lead = opts.tall and true or nil, opts.act, panel.w, opts.lead
+  L.tail = opts.tail and TAIL or 0   -- (tail: room at the end of its rows for the button that goes with the bar)
   local n = opts.n or math.floor((panel.h - top - 6) / L.high)
   L.clip = CreateFrame("Frame", nil, panel)   -- (rows on the move are cut off at the list's own ends)
   L.clip:SetPoint("TOPLEFT", 0, -top)
@@ -558,6 +577,13 @@ function HB.rows(panel, opts)
   L.track:Hide()
   L.thumb:Hide()
   L.light = function() light(L) end
+  function L.glide(_, dt) glide(L, dt) end
+  function L.stand(y)   -- the arrow at y, and the button with it
+    if y == L.hiY then return end
+    L.hiY = y
+    L.hi:SetPoint("TOPLEFT", 4, y)
+    L.hi:SetPoint("TOPRIGHT", -4, y)
+  end
   ns.MarginController.list(L.rows, function() return L.rows end, function(d) return scroll(L, d) end)   -- (L.rows: fewer after L.show)
   panel:EnableMouseWheel(true)
   panel:SetScript("OnMouseWheel", function(_, d) if #L.data > #L.rows then scroll(L, -d * 3) end end)
@@ -644,8 +670,9 @@ end
 
 -- What a list's row says, big, over the picture at the top of its page (the website's "one answer"): its name, its number, one
 -- line. The first row to start with, then whichever one the mouse rests on. A click on a row opens it; the one thing you can do
--- with it right there (r.also: { word, what it does }) is a button on the row itself, where your mouse is, in the colour of the
--- main buttons (Zach, 01/01/2027: "on the line of the item it'll need to stand out a bit more"). opts: unit (what the number
+-- with it right there (r.also: { word, what it does }) is a small button at the end of the bar, in the colour of the main
+-- buttons (Zach, 01/01/2027: "on the line of the item it'll need to stand out a bit more"); it's fastened to the bar, so the two
+-- move as one (in the middle of the row, and a moment behind, it was "in an awkward spot"). opts: unit (what the number
 -- is), open (the folded bar's word for it; r.open: that row's). r.unit and r.line are the row's own; r.art a dungeon, r.route
 -- a farm route: its picture.
 local REST = 0.13   -- this long on a row before it goes on top
@@ -661,38 +688,48 @@ function HB.hero(p, opts)
   h.unit:SetPoint("BOTTOMLEFT", h.value, "BOTTOMRIGHT", 7, 1)
   h.line = text(p, 12)
   h.line:SetPoint("TOPLEFT", 1, -y - 57)
-  h.also = HB.button(p, "", function() if h.r and h.r.also then h.r.also[2]() end end, true)
+  function h.act() if h.row and h.row.r and h.row.r.also then h.row.r.also[2]() end end
+  h.also = HB.link(p, "", h.act, true)
+  h.also:SetHeight(18)
+  h.also:EnableMouse(false)   -- (its row takes the click: with the mouse on the button itself the rows under it wouldn't know you've moved on)
   h.also.word, h.also.over, h.row = "", false, false
-  h.also:HookScript("OnEnter", function(self) self.over = true end)
-  h.also:HookScript("OnLeave", function(self) self.over = false end)
-  h.also:HookScript("OnHide", function(self) self.over = false end)
   h.also:Hide()
-  function h.seat()   -- onto the picked row, wherever in its list that is now; its words stop before it
-    local also, row = h.r and h.r.also, nil
-    if also then for _, l in ipairs(h.lists) do for _, b in ipairs(l.rows) do if b.r and b:IsShown() and h.is(l, b.r) then row = row or b end end end end
-    if h.row and h.row ~= row then h.row.leave(0) end
-    h.also:SetShown(row ~= nil)
-    if not row then h.row = false return end
-    if h.also.word ~= also[1] then
-      local least = h.also.over and h.also:GetWidth() or 60
-      h.also.word = also[1]
-      h.also:SetLabel(also[1])
-      ns.MarginUI.fit(h.also, h.also.text, 34, least)   -- ("Added 1" under your mouse: it doesn't shrink away from it)
-    end
-    if h.row ~= row then
-      h.row = row
-      h.also:SetParent(row)
-      h.also:SetFrameLevel(row:GetFrameLevel() + 2)
-      h.also:ClearAllPoints()
-      if row.list.tall then
-        h.also:SetHeight(24)
-        h.also:SetPoint("RIGHT", row.value, "RIGHT", -row.list.valueW - 12, 0)
-      else   -- its point ends where the column of middle words does, in the middle of its row (Zach: "It's not matched with anything and feels off center")
-        h.also:SetHeight(20)
-        h.also:SetPoint("RIGHT", row.mid, "RIGHT", 0, 0)
+  function h.onto(b) return h.row == b and h.also:IsShown() and h.also:IsMouseOver() == true end
+  function h.look()   -- lit while the mouse is within it
+    local on = h.row and h.row.over and h.onto(h.row) or false
+    if on == h.also.over then return end
+    h.also.over = on
+    if on then h.also:LockHighlight() else h.also:UnlockHighlight() ns.MarginUI.hold(h.also, false) end
+  end
+  function h.seat()   -- at the end of the bar, for the row it's on: the one under the mouse, else the picked one
+    local under, picked
+    for _, l in ipairs(h.lists) do
+      for _, b in ipairs(l.rows) do
+        if b.r and b:IsShown() then
+          if b.over and b.r.go then under = under or b end
+          if h.is(l, b.r) then picked = picked or b end
+        end
       end
     end
-    row.leave(h.also:GetWidth() + 14)
+    local row = under or picked
+    local also = row and row.list.tail > 0 and row.r.also or nil
+    h.row = also and row or false
+    h.also:SetShown(also ~= nil)
+    h.look()
+    if not also then return end
+    if h.also.word ~= also[1] then
+      local least = math.max(TAIL - 14, h.also.over and h.also:GetWidth() or 0)   -- (one width, whatever it says, and nothing shrinks away from your mouse)
+      h.also.word = also[1]
+      h.also:SetLabel(also[1])
+      ns.MarginUI.fit(h.also, h.also.text, 20, least)
+    end
+    local l = row.list
+    if h.list ~= l then   -- (fastened to the bar, over the rows: it moves with it and never on its own)
+      h.list = l
+      h.also:SetFrameLevel(l.clip:GetFrameLevel() + 4)
+      h.also:ClearAllPoints()
+      h.also:SetPoint("RIGHT", l.hi, "RIGHT", l.tall and -17 or -13, 0)
+    end
   end
   function h.add(L) L.hero = h h.lists[#h.lists + 1] = L return L end
   function h.is(L, r) return h.r and h.L == L and r ~= nil and h.r.name == r.name and h.r.item == r.item and r.go ~= nil end
@@ -933,7 +970,7 @@ local function build()
   over:SetHeight(HEAD)
   over:SetFrameLevel(f:GetFrameLevel() + 6)
   f.logo = over:CreateTexture(nil, "ARTWORK")
-  f.logo:SetTexture(ns.MarginUI.MEDIA .. "Logo")
+  ns.MarginUI.logo(f.logo)
   f.logo:SetSize(26, 26)
   f.logo:SetPoint("TOPLEFT", 14, -9)
   f.close = ns.MarginUI.close(over, function() HB.shut() end)

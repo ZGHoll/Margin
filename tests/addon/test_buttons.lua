@@ -65,31 +65,86 @@ local h = p.hero
 local one, two, three = p.L.rows[1], p.L.rows[2], p.L.rows[3]
 check("the first row has it to begin with", h.row == one and h.also:IsShown() and h.also.word == "Add to list", h.also.word)
 check("nothing at the top any more: a click on the row opens it", rawget(h, "go") == nil and one.r.go ~= nil)
-check("in front of the row's number, and its words stop before it", h.also.point[1] == "RIGHT" and h.also.point[2] == one.value and h.also.point[4] < 0 and one.name.point[2] < two.name.point[2], one.name.point[2])
-two.scripts.OnEnter(two) rest()
-check("it goes with your mouse", h.row == two and h.also.point[2] == two.value and one.name.point[2] == three.name.point[2])
-two.scripts.OnLeave(two) fire(h.also, "OnEnter")
+check("at the end of the bar, and it goes with it", h.also.point[1] == "RIGHT" and h.also.point[2] == p.L.hi and h.also.point[4] < 0 and h.also:GetHeight() ~= nil)
+check("every row leaves it room, so it never covers a word", p.L.tail >= 78 + 14 and one.value.point[2] == -16 - p.L.tail and two.value.point[2] == one.value.point[2] and one.name.point[2] == two.name.point[2], p.L.tail)
+two.scripts.OnEnter(two)
+check("it's on the row under your mouse at once", h.row == two and h.also:IsShown() and p.L.hiTo == -p.L.top - p.L.high, p.L.hiTo)
+check("what's big at the top waits until you rest there", h.r.name == one.r.name)
+rest()
+check("...then it's that one", h.r.name == two.r.name)
+local lit = false
+h.also.LockHighlight, h.also.UnlockHighlight = function() lit = true end, function() lit = false end
+h.also.IsMouseOver = function() return true end
+p.L.glide(p.L.hi, 0.01)
+check("your mouse on it: it lights up, and the row is still the one", lit and h.row == two and two.hot:IsShown())
 HB.refresh()
-check("your mouse on it: the row stays the one", h.row == two and two.hot:IsShown())
+check("...also after a redraw", lit and h.row == two)
 local wide = h.also:GetWidth()
 MarginShop.clear()
-h.also.scripts.OnClick(h.also)
+two.scripts.OnMouseDown(two, "LeftButton")
+check("held: it sinks", UI.isHeld(h.also))
+two.scripts.OnMouseUp(two, "LeftButton")
+check("...and comes back", not UI.isHeld(h.also))
+two.scripts.OnClick(two, "LeftButton")
 check("it puts that row's materials on the list, and never gets smaller under your mouse", h.also.word == "Added 1" and h.also:GetWidth() >= wide and MarginShop.list().buy[1][2] == 4 and HB.current() == "crafts", h.also.word)
-fire(h.also, "OnLeave")
+two.scripts.OnLeave(two) three.scripts.OnEnter(three)
+check("on to the next row while still on the button's place: it's that row's now", h.row == three and p.L.hiTo == -p.L.top - 2 * p.L.high)
+three.scripts.OnLeave(three)
+check("off the list: bar and button are the picked row's again, so a click can't hit the one you left", h.row == two and p.L.hiTo == -p.L.top - p.L.high and not lit)
+h.also.IsMouseOver = function() return false end
+wait = {}
+two.scripts.OnEnter(two)
 two.scripts.OnClick(two)
 check("the row itself opens the craft", HB.current() == "craft" and select(2, HB.current()) == "Second", tostring(select(2, HB.current())))
 MarginShop.clear()
 MarginPrices.best[house] = was
 C_Timer.After = after
 errs("a list's row")
-do   -- a low row: its middle words go while its button is on it, and come back (01/01/2027)
+do   -- a low row: the button has its own place at the end, and the words in the middle stay (01/01/2027)
   HB.open("routes")
-  local L, al = HB.pages.routes.frame.L, {}
-  for i, b in ipairs(L.rows) do b.mid.SetAlpha = function(_, v) al[i] = v end end
-  L.rows[1].leave(70)
-  local off = al[1]
-  L.rows[1].leave(0)
-  check("a button on a low row: nothing sticks out beside it", off == 0 and al[1] == 1, tostring(off) .. " " .. tostring(al[1]))
+  local L = HB.pages.routes.frame.L
+  check("a low row: number, then room for the button", L.tail > 0 and L.rows[1].value.point[2] == -9 - L.tail and L.rows[1].mid.point[2] == -9 - L.tail - L.valueW - 6, L.rows[1].value.point[2])
+end
+do   -- the bar on its way: under the mouse itself, then onto the row, in one even move (Zach's recording, 01/01/2027: "Lots of hitching")
+  HB.open("routes") UI.finishTweens()
+  local L = HB.pages.routes.frame.L
+  check("rows to move over", #L.data >= 6 and L.rows[6]:IsShown(), #L.data)
+  local R, at, real = L.high, 0, GetCursorPosition
+  L.panel.GetEffectiveScale, L.panel.GetTop = function() return 1 end, function() return 1000 end
+  GetCursorPosition = function() return 0, 1000 - L.top - at end
+  local function move() L.hi.scripts.OnUpdate(L.hi, 1 / 60) end
+  at = R * 0.5
+  local on = 1
+  L.rows[1].scripts.OnEnter(L.rows[1]) for _ = 1, 60 do move() end
+  check("resting: exactly on its row", L.hiY == -L.top, L.hiY)
+  local speeds, behind, was = {}, 0, L.hiY
+  for f = 1, 30 do   -- five rows down in half a second, at one speed
+    at = at + R / 6
+    local now = math.min(6, math.floor(at / R) + 1)
+    if now ~= on then L.rows[on].scripts.OnLeave(L.rows[on]) L.rows[now].scripts.OnEnter(L.rows[now]) on = now end
+    move()
+    if f > 12 and f < 30 then speeds[#speeds + 1] = was - L.hiY end
+    was = L.hiY
+    behind = math.max(behind, math.abs((-L.top - at + R / 2) - L.hiY))
+  end
+  local lo, hi = math.huge, 0
+  for _, v in ipairs(speeds) do lo, hi = math.min(lo, v), math.max(hi, v) end
+  check("at one speed while your hand is", hi < lo * 1.15, lo .. " to " .. hi)
+  check("never more than half a row behind", behind < R * 0.55, behind / R)
+  for _ = 1, 30 do move() end
+  check("and it stands on the row you stopped at", L.hiY == -L.top - (on - 1) * R, L.hiY)
+  L.rows[on].scripts.OnLeave(L.rows[on])
+  for _ = 1, 60 do if L.hi.scripts.OnUpdate then move() end end
+  check("off the list: back on the picked row, and then it rests", L.hi.scripts.OnUpdate == nil and L.hiY == L.hiTo, L.hiY)
+  d.fade = false
+  L.rows[3].scripts.OnEnter(L.rows[3])
+  check("animations off: there at once", L.hiY == -L.top - 2 * R, L.hiY)
+  at = at + R * 0.4 move()
+  check("...and it stays there while your mouse moves on the row", L.hiY == -L.top - 2 * R, L.hiY)
+  L.rows[3].scripts.OnLeave(L.rows[3]) d.fade = nil
+  GetCursorPosition = real
+  L.panel.GetEffectiveScale, L.panel.GetTop = nil, nil
+  errs("the bar on its way")
 end
 -- the light behind the picked row is behind it: under the list, and the list under its rows (it covered the price, 01/01/2027)
 local seen, low = 0, nil

@@ -6,7 +6,6 @@ local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so
 local MM = {}
 ns.MarginMinimap = MM
 
-local ICON = "Interface\\AddOns\\MarginScanner\\Media\\Icon"
 local button
 
 local function db() return MarginScannerDB and MarginScannerDB.gold end
@@ -149,7 +148,7 @@ local function build()
   bg:SetSize(20, 20)
   bg:SetPoint("CENTER", 0, 1)
   local icon = b:CreateTexture(nil, "ARTWORK")
-  icon:SetTexture(ICON)
+  ns.MarginUI.logo(icon, true)
   icon:SetSize(20, 20)
   icon:SetPoint("CENTER", 0, 1)
   b.icon = icon

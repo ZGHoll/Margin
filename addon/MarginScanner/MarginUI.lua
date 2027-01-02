@@ -190,6 +190,16 @@ function UI.applyTheme(name)
   copyTheme(themeName)
   for _, fn in ipairs(themeFns) do pcall(fn, UI.S) end
 end
+-- Margin's logo on t, as the theme has it: gold on navy, a dim grey in Graphite (Zach, 01/01/2027). round: on its own dark disc.
+function UI.logo(t, round)
+  t:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\" .. (round and "Icon" or "Logo"))
+  UI.onTheme(function()
+    local grey = themeName == "graphite"
+    local v = grey and 0.78 or 1
+    t:SetDesaturated(grey)
+    t:SetVertexColor(v, v, v, 1)
+  end)
+end
 function UI.themeName() return themeName end
 -- The theme saved in your settings, applied as soon as they load (before Margin builds any window).
 local themeEv = CreateFrame("Frame")
@@ -431,6 +441,7 @@ function UI.dipAs(b, move, dark, word)
   UI.dips(b)
 end
 function UI.isHeld(b) return held[b] == true end
+UI.hold = hold   -- (for a button that doesn't take the mouse itself)
 local function rejoin(b) join(b, front[b] ~= nil and front[b]:IsShown()) end
 local watched = setmetatable({}, { __mode = "k" })
 local function pair(b, prev)   -- b's notch follows whether the button in front of it is showing

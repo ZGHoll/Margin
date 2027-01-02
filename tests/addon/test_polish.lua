@@ -117,7 +117,7 @@ local L = M.L
 local many = {}
 for i = 1, 40 do many[i] = { icon = 1, item = i, name = "Thing " .. i, value = "1", go = function() end } end
 L.set(many)
-L.rows[3].scripts.OnEnter(L.rows[3]) UI.finishTweens()
+L.rows[3].scripts.OnEnter(L.rows[3]) for _ = 1, 60 do L.hi.scripts.OnUpdate(L.hi, 1 / 60) end
 check("the bar is on the row under the mouse", L.lit == 3 and L.hi:IsShown() and L.hiY == -L.top - 2 * L.high, tostring(L.hiY))
 L.rows[3].scripts.OnLeave(L.rows[3])
 do   -- the bar runs into its point: no hole at the corners, no step in shade (Zach's screenshot, 01/01/2027: "Weird break in the arrow?")

@@ -1675,7 +1675,7 @@ build = function()
   titleFont(f.title, 16)
   -- the logo (the site's mark, no background) left of the name
   f.logo = f:CreateTexture(nil, "ARTWORK")
-  f.logo:SetTexture("Interface\\AddOns\\MarginScanner\\Media\\Logo")
+  ns.MarginUI.logo(f.logo)
   f.logo:SetSize(24, 24)
   f.title:SetPoint("TOPLEFT", 40, -12)
   f.logo:SetPoint("RIGHT", f.title, "LEFT", -6, 2)   -- +2: level with the capitals, like the chip
