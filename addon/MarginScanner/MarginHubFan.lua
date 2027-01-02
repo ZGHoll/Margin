@@ -105,6 +105,7 @@ local function arrow(b, point)
   UI.onTheme(function() o.color(o.key or "btn") end)
   return o
 end
+HB.arrow = arrow
 -- A small square button with one of the sections' icons.
 function HB.iconButton(parent, media, onClick, says)
   local b = CreateFrame("Button", nil, parent)
@@ -170,81 +171,120 @@ local function sectionSays(key)
 end
 HB.pageSays, HB.sectionSays = pageSays, sectionSays
 
--- ---------------------------------------------------------------- the picture behind the top of a page
--- Its section's, or the dungeon or zone of the row that's on top; dark where the words are, gone by where the list starts.
+-- ---------------------------------------------------------------- the picture behind a page
+-- Its section's, or the dungeon or zone of the row that's on top, behind the whole page: clear at the top right, dark where the
+-- words are and under the list (Zach, 01/01/2027, "polished"). A page that's one big answer (spec.whole) leaves more of it to see.
+-- Another picture fades in over the one before.
+local BAND = 8 + HB.PH
+local function flat(t, a) UI.onTheme(function() local r, g, b = UI.rgb("navy") t:SetColorTexture(r, g, b, a) end) end
 function HB.buildBand(f)
   local b = CreateFrame("Frame", nil, f)
   b:SetPoint("TOPLEFT", 1, -TOP)
   b:SetPoint("TOPRIGHT", -1, -TOP)
-  b:SetHeight(100)
-  b.art = b:CreateTexture(nil, "BACKGROUND")
-  b.art:SetAllPoints()
-  b.left = b:CreateTexture(nil, "ARTWORK")
-  b.left:SetPoint("TOPLEFT")
-  b.left:SetPoint("BOTTOMLEFT")
-  b.left:SetWidth(W * 0.7)
-  fade(b.left, "HORIZONTAL", "navy", 0.94, 0)
-  b.all = b:CreateTexture(nil, "ARTWORK")
-  b.all:SetAllPoints()
-  UI.onTheme(function() local r, g, bl = UI.rgb("navy") b.all:SetColorTexture(r, g, bl, 0.28) end)
-  b.right = b:CreateTexture(nil, "ARTWORK")   -- (under a page's number, at the right)
-  b.right:SetPoint("TOPRIGHT")
-  b.right:SetPoint("BOTTOMRIGHT")
-  b.right:SetWidth(W * 0.4)
-  fade(b.right, "HORIZONTAL", "navy", 0, 0.66)
-  b.low = b:CreateTexture(nil, "ARTWORK", nil, 1)
+  b:SetHeight(BAND)
+  local level = f:GetFrameLevel()
+  b.pics = {}
+  for i = 1, 2 do
+    local p = CreateFrame("Frame", nil, b)
+    p:SetAllPoints()
+    p:SetFrameLevel(level + i)
+    p.art = p:CreateTexture(nil, "BACKGROUND")
+    p.art:SetAllPoints()
+    p.zone = HB.zoneArt and HB.zoneArt(p, 0, W - 2, nil, BAND, "BACKGROUND") or false
+    p:Hide()
+    b.pics[i] = p
+  end
+  local s = CreateFrame("Frame", nil, b)   -- the dark over it
+  s:SetAllPoints()
+  s:SetFrameLevel(level + 3)
+  local function side(parent, x, w, a0, a1)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetPoint("TOPLEFT", x, 0)
+    t:SetPoint("BOTTOMLEFT", x, 0)
+    t:SetWidth(w)
+    fade(t, "HORIZONTAL", "navy", a0, a1)
+    return t
+  end
+  b.list = CreateFrame("Frame", nil, s)
+  b.list:SetAllPoints()
+  side(b.list, 0, W * 0.7, 0.94, 0)
+  local all = b.list:CreateTexture(nil, "ARTWORK")
+  all:SetAllPoints()
+  flat(all, 0.28)
+  b.right = side(b.list, W * 0.6 - 2, W * 0.4, 0, 0.66)   -- (under a page's number, at the right)
+  b.whole = CreateFrame("Frame", nil, s)
+  b.whole:SetAllPoints()
+  side(b.whole, 0, W * 0.34, 0.96, 0.74)
+  side(b.whole, W * 0.34, W * 0.42, 0.74, 0.03)
+  b.veil, b.deep, b.low = s:CreateTexture(nil, "ARTWORK", nil, 2), s:CreateTexture(nil, "ARTWORK", nil, 2), s:CreateTexture(nil, "ARTWORK", nil, 3)
+  fade(b.veil, "VERTICAL", "navy", 0.9, 0)
+  flat(b.deep, 0.9)
+  b.deep:SetPoint("BOTTOMRIGHT")
   b.low:SetPoint("BOTTOMLEFT")
   b.low:SetPoint("BOTTOMRIGHT")
+  b.low:SetHeight(90)
   fade(b.low, "VERTICAL", "navy", 1, 0)
-  b.high, b.key, b.zone, b.veil, b.clear = 0, false, false, false, false
-  if HB.LOOK == "open" then   -- the picture runs on behind the page, and melts under the list
-    b.veil, b.deep = b:CreateTexture(nil, "ARTWORK", nil, 2), b:CreateTexture(nil, "ARTWORK", nil, 2)
-    fade(b.veil, "VERTICAL", "navy", 0.9, 0)
-    UI.onTheme(function() local r, g, bl = UI.rgb("navy") b.deep:SetColorTexture(r, g, bl, 0.9) end)
-  end
+  b.cur, b.key, b.at = 1, false, false
   f.band = b
 end
-local function bandHeight(spec)
-  local top = spec.frame and spec.frame.top or 0
-  local own = spec.frame and rawget(spec.frame, "bandHigh")
-  if own then return own end
-  return spec.hero and top + 12 or math.max(64, top + 44)
+local function dark(b, from, tall)   -- where it goes from see-through to dark
+  local at = from .. " " .. tall
+  if b.at == at then return end
+  b.at = at
+  b.veil:SetPoint("TOPLEFT", 0, -from)
+  b.veil:SetPoint("TOPRIGHT", 0, -from)
+  b.veil:SetHeight(tall)
+  b.deep:SetPoint("TOPLEFT", 0, -from - tall)
 end
 function HB.band(art, route)
   local f = HB.window()
   if not f then return end
   local b, key = f.band, HB.current()
   local spec = key and pages[key]
-  if not spec or spec.section == "all" or spec.frame and rawget(spec.frame, "bare") then b:Hide() return end
-  if spec.frame and not art and not route then art, route = rawget(spec.frame, "bandArt") or nil, rawget(spec.frame, "bandRoute") or nil end   -- (a page about one of them)
-  local h = bandHeight(spec)
-  if b.veil then
-    local clear, all = h, 8 + HB.PH
-    if b.clear ~= clear then
-      b.clear = clear
-      b.veil:SetPoint("TOPLEFT", 0, -math.max(0, clear - 74)) b.veil:SetPoint("TOPRIGHT", 0, -math.max(0, clear - 74)) b.veil:SetHeight(math.min(clear, 74) + 26)
-      b.deep:SetPoint("TOPLEFT", 0, -clear - 26) b.deep:SetPoint("BOTTOMRIGHT")
-    end
-    h = all
-  end
-  if b.high ~= h then b.high = h b:SetHeight(h) b.low:SetHeight(b.veil and 90 or h * 0.62) end
-  local a = ART[HB.tabOf(key).section]
-  local map = not art and route or nil
-  if map and HB.zoneArt then
-    b.zone = b.zone or HB.zoneArt(b, 0, W - 2, nil, h, "BACKGROUND")
-    map = b.zone(map.map, map, 1.2, 0, W - 2, h) and map or nil
-  end
-  if not map and b.zone then b.zone() end
-  local file = not map and (art or a and IT.art(a[1])) or nil
-  b.art:SetShown(file ~= nil)
-  local is = (file or "") .. "|" .. h
-  if file and b.key ~= is then
-    b.art:SetTexture(file)
-    b.art:SetTexCoord(crop(file, (W - 2) / h, 0.5, not art and a and a[3] or 0.42))
-  end
-  b.key = is
+  if not spec or spec.section == "all" or f.folded then b:Hide() return end
+  local p = spec.frame
+  if p and not art and not route then art, route = rawget(p, "bandArt") or nil, rawget(p, "bandRoute") or nil end   -- (a page about one of them)
+  local whole = spec.whole or p and rawget(p, "bandWhole") or false
+  b.list:SetShown(not whole)
+  b.whole:SetShown(whole and true or false)
   b.right:SetShown(not spec.hero)
-  b:SetShown(file ~= nil or map ~= nil)
+  if whole then dark(b, 150, 150)
+  else   -- the list starts here
+    local top = p and p.top or 0
+    local clear = p and rawget(p, "bandHigh") or spec.hero and top + 12 or math.max(64, top + 44)
+    dark(b, math.max(0, clear - 74), math.min(clear, 74) + 26)
+  end
+  local was = b:IsShown()
+  b:Show()
+  local a = ART[HB.tabOf(key).section]
+  local map = not art and route and "map " .. tostring(route.id or route.map) or nil
+  if map and b.key == map then return end
+  local other = b.cur == 1 and 2 or 1
+  local pic = b.pics[other]
+  if map then UI.land("band") end
+  if not (map and pic.zone and pic.zone(route.map, route, 1.25)) then   -- (no map of it, or not there yet: asked again at the next redraw)
+    map = nil
+    local file = art or a and IT.art(a[1]) or nil
+    local is = file and tostring(file) or "none"
+    if b.key == is then return end
+    UI.land("band")
+    if pic.zone then pic.zone() end
+    pic.art:SetShown(file ~= nil)
+    if file then
+      pic.art:SetTexture(file)
+      pic.art:SetTexCoord(crop(file, (W - 2) / BAND, 0.5, not art and a and a[3] or 0.42))
+    end
+    b.key = is
+  else
+    pic.art:Hide()
+    b.key = map
+  end
+  local old, level = b.pics[b.cur], f:GetFrameLevel()
+  b.cur = other
+  old:SetFrameLevel(level + 1)
+  pic:SetFrameLevel(level + 2)
+  pic:Show()
+  UI.tween("band", was and f:IsShown() and not HB.cover and 0 or 1, 1, 0.24, function(v) pic:SetAlpha(v) end, function() old:Hide() end)
 end
 
 -- ---------------------------------------------------------------- the strip
@@ -278,7 +318,7 @@ function HB.buildStrip(f)
   local s = CreateFrame("Frame", nil, f)
   s:SetPoint("TOPLEFT", 18, -HEAD - 1)
   s:SetSize(HB.PW, SH)
-  f.strip, f.nav, f.sig = s, { all = stripButton(s, "all") }, ""
+  f.strip, f.nav, f.sig, f.addedAt, f.gold, f.grow = s, { all = stripButton(s, "all") }, "", false, false, false
   for _, key in ipairs(FAN) do f.nav[key] = stripButton(s, key) end
 end
 local function face(b, w, joined)   -- the picture, cut to the button's own arrow
@@ -365,6 +405,11 @@ function HB.notes()
   for _, key in ipairs({ "trade", "crafting" }) do f.nav[key].note:SetTextColor(UI.rgb("goldHi")) end
   f.todo, f.under, f.asks = todo, under, asks
   HB.layoutStrip()
+  local at = ns.MarginShop and ns.MarginShop.addedAt
+  if at and at ~= f.addedAt then
+    f.addedAt = at
+    if GetTime() - at < 1 then HB.landed(todo > 0 and todo .. " to buy" or "You have it all") end
+  end
 end
 
 -- ---------------------------------------------------------------- the fan
@@ -400,6 +445,81 @@ function LIVE.gold()
 end
 HB.LIVE = LIVE   -- (for tests)
 local function live(key) local ok, t = pcall(LIVE[key]) return ok and t or "" end
+
+-- ---------------------------------------------------------------- going in
+-- A section opens out of its own slanted picture (Zach, 01/01/2027): it grows over the window, then the page comes through it.
+-- The picture is the page's own one too, so nothing jumps. go: what opens the page, once it's covered.
+function HB.grow(b, go)
+  local f, a = HB.window(), ART[b.key]
+  local file = a and IT.art(a[1])
+  HB.settleGrow()
+  if not (UI.motion() and file and f:IsShown() and b.w) then go() return end
+  local g = f.grow
+  if not g then
+    g = CreateFrame("Frame", nil, f)
+    g:SetPoint("TOPLEFT", 1, -HEAD)
+    g:SetSize(W - 2, FH)
+    g:SetFrameLevel(f:GetFrameLevel() + 30)
+    g.art = g:CreateTexture(nil, "ARTWORK")
+    g.art:SetVertexColor(0.9, 0.9, 0.9)
+    f.grow = g
+  end
+  g.art:SetTexture(file)
+  g:SetAlpha(1)
+  g:Show()
+  local x, w, ul, lr = b.x, b.w, b.first and 0 or K, b.last and 0 or K
+  local l0, r0, u0, d0 = crop(file, w / FH, a[2], a[3])
+  local l1, r1, u1, d1 = crop(file, (W - 2) / FH, 0.5, a[3])
+  HB.growing = true
+  UI.tween("grow", 0, 1, 0.18, function(k)
+    local m = 1 - k
+    cut(g.art, g, x * m, 0, w * m + (W - 2) * k, FH, ul * m, 0, 0, lr * m, l0 * m + l1 * k, r0 * m + r1 * k, u0 * m + u1 * k, d0 * m + d1 * k)
+  end, function()
+    HB.growing, HB.cover = false, true
+    pcall(go)
+    HB.cover = false
+    UI.tween("grow", 1, 0, 0.2, function(v) g:SetAlpha(v) end, function() g:Hide() end)
+  end)
+end
+function HB.settleGrow()   -- (you went somewhere else meanwhile, or closed the window)
+  if not HB.growing then return end
+  HB.growing = false
+  UI.drop("grow")
+  HB.window().grow:Hide()
+end
+-- What you put on the shopping list shows where it landed: Buy & sell turns gold for a second and says what's left to buy.
+local landing = 0
+function HB.landed(words)
+  local f = HB.window()
+  local b = f and f.nav.trade
+  if not (b and b:IsShown() and f.strip:IsShown() and not f.folded) then return end
+  local g = f.gold
+  if not g then
+    g = CreateFrame("Button", nil, f.strip)
+    g:EnableMouse(false)
+    g:SetFrameLevel(b:GetFrameLevel() + 3)
+    g.shape = arrow(g, NOTCH)
+    g.text = text(g, 12, "onGold", "CENTER")
+    g.text:SetPoint("CENTER", 2, 0)
+    f.gold = g
+  end
+  g:SetAllPoints(b)
+  g.shape.join(b.shape.joined)
+  g.shape.color("btnMain")
+  setText(g.text, words)
+  g:Show()
+  landing = landing + 1
+  local mine = landing
+  if not UI.motion() then
+    g:SetAlpha(1)
+    C_Timer.After(1, function() if mine == landing then g:Hide() end end)
+    return
+  end
+  UI.tween("landed", 0, 1, 1.1, function(e)
+    local k = 1 - (1 - e) ^ (1 / 3)   -- (the time itself: in quickly, there for a moment, out)
+    g:SetAlpha(k < 0.08 and k / 0.08 or k < 0.74 and 1 or math.max(0, 1 - (k - 0.74) / 0.26))
+  end, function() g:Hide() end)
+end
 
 local function word(parent, size)   -- a word that's a button, at the left of its own room
   local b = CreateFrame("Button", nil, parent)
@@ -444,11 +564,13 @@ local function buildFan(p)
     b:SetScript("OnEnter", function() b.lit(true) end)
     b:SetScript("OnLeave", function() b.lit(false) end)
     b:SetScript("OnHide", function() b.lit(false) end)
-    b:SetScript("OnClick", function() UI.click() HB.section(key) end)
+    local function open() HB.grow(b, function() HB.section(key) end) end
+    b.x, b.w, b.first, b.last = 0, false, false, false
+    b:SetScript("OnClick", function() UI.click() open() end)
     HB.says(b, function() return sectionSays(key) end)
     b.name = word(b, 21)
     b.name:SetHeight(28)
-    b.name.go = function() HB.section(key) end
+    b.name.go = open
     b.now = text(b, 13)
     b.pages = {}
     for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) end
@@ -475,7 +597,7 @@ local function layoutFan(p)
     local a = ART[b.key]
     local file = a and IT.art(a[1])
     b.art:SetShown(file ~= nil)
-    b.x, b.w, b.first = (i - 1) * (w - K + GAP), w, i == 1
+    b.x, b.w, b.first, b.last = (i - 1) * (w - K + GAP), w, i == 1, i == n
     if file then
       b.art:SetTexture(file)
       cut(b.art, p.back, b.x, 0, w, FH, i > 1 and K or 0, 0, 0, i < n and K or 0, crop(file, w / FH, a[2], a[3]))
@@ -527,8 +649,9 @@ local function refreshFan(p)
         if #rows == 0 then rows[1] = { "What pays now", function() HB.go("home") end, pageSays("home") } end
       else
         local t = HB.tabsOf(b.key)
-        for _, x in ipairs(#t > 1 and t or {}) do rows[#rows + 1] = { x.label, function() HB.go(x.key) end, pageSays(x.key) } end
-        if #rows == 0 and t[1] then rows[1] = { t[1].label, function() HB.go(t[1].key) end, pageSays(t[1].key) } end
+        local function into(k) return function() HB.grow(b, function() HB.go(k) end) end end
+        for _, x in ipairs(#t > 1 and t or {}) do rows[#rows + 1] = { x.label, into(x.key), pageSays(x.key) } end
+        if #rows == 0 and t[1] then rows[1] = { t[1].label, into(t[1].key), pageSays(t[1].key) } end
       end
       for j, l in ipairs(b.pages) do
         local r = rows[j]
@@ -633,7 +756,7 @@ local function dress(on)   -- what shows as a bar and what as a window
   f:SetFrameStrata(on and "MEDIUM" or "FULLSCREEN")
   UI.escape(f, not on)
   ns.MarginController.rest(f, on)
-  if on then f.band:Hide() if UI.homeClosed then UI.homeClosed() end else HB.band() end
+  if on then HB.band() if UI.homeClosed then UI.homeClosed() end else HB.band() end
   HB.layoutStrip()
 end
 local FULL

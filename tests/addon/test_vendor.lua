@@ -91,7 +91,7 @@ local HB = MarginHub
 HB.open("list")
 local p = HB.pages.list.frame
 check("page: opens without errors", HB.lastError == nil, HB.lastError)
-check("page: vendor items in their own part", p.shop.shown and p.buy.label:GetText() == "AT THE AUCTION HOUSE" and #p.V.data == 3 and #p.B.data == 3, p.shop.shown and #p.V.data)
+check("page: vendor items in their own part", p.shop.shown and p.buy.label:GetText() == "At the auction house" and #p.V.data == 3 and #p.B.data == 3, p.shop.shown and #p.V.data)
 p.offer.scripts.OnClick(p.offer)
 check("unticked: no bar, and the auction house buys them", d.vendorBuy == false and #MarginBuyQueue.queue() == 6 and not p.offer.on)
 fireAll("MERCHANT_SHOW")
@@ -102,7 +102,7 @@ fireAll("MERCHANT_CLOSED")
 S.clear()
 S.addTable({ make = {}, buy = { { LINEN, 10 } } })
 HB.refresh()
-check("page: nothing from a vendor: as before", p.buy.label:GetText() == "TO BUY" and not p.shop.shown and #p.B.data == 1)
+check("page: nothing from a vendor: as before", p.buy.label:GetText() == "To buy" and not p.shop.shown and #p.B.data == 1)
 -- only vendor items left at the auction house
 S.clear()
 S.addTable({ make = {}, buy = { { FLUX, 5 } } })

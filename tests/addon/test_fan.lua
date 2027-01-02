@@ -29,7 +29,7 @@ do   -- every page there is: its section, its name, its pick. Two clicks from th
     if b:IsShown() then
       for _, l in ipairs(b.pages) do
         if l:IsShown() and l.go then
-          l.scripts.OnClick(l)
+          l.scripts.OnClick(l) UI.finishTweens()
           local page = HB.current()
           goes[page] = true
           for i = 1, #F.picks do   -- (each from its tab's own page, as you'd click it)
@@ -40,7 +40,7 @@ do   -- every page there is: its section, its name, its pick. Two clicks from th
           HB.go("all")
         end
       end
-      b.scripts.OnClick(b) goes[HB.current()] = true HB.go("all")
+      b.scripts.OnClick(b) UI.finishTweens() goes[HB.current()] = true HB.go("all")
     end
   end
   for key, s in pairs(HB.pages) do

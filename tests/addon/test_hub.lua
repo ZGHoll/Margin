@@ -980,7 +980,7 @@ do
   deals = { { id = 702, low = 100000, usual = 200000, gain = 90000 }, { id = 701, low = 20000, usual = 41000, gain = 18950 }, { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
   check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 5, #f.E.rows)
-  check("flips: when it was", f.daily.label:GetText() == "SELLS EVERY DAY \194\183 YOUR SCAN, 4 MIN AGO", f.daily.label:GetText())
+  check("flips: when it was", f.daily.label:GetText() == "Sells every day \194\183 your scan, 4 min ago", f.daily.label:GetText())
   check("flips: how many sell, how far under", plain(f.D.data[1].sub) == "~64 a day" and plain(f.D.data[1].mid):find("51%% under"), plain(f.D.data[1].mid))
   check("flips: nothing made up for the rest", f.E.data[1].sub == nil and f.E.data[1].item == 702)
   f.D.data[1].go()
@@ -1002,10 +1002,10 @@ do
   SC.still, B.flips, MarginPrices.time = wasStill, {}, nil
   deals = { { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
-  check("flips: only one kind: one list, named for it", f.box:IsShown() and not f.daily:IsShown() and f.box.label:GetText():find("^SELLS LESS OFTEN") and #f.L.data == 1, f.box.label:GetText())
+  check("flips: only one kind: one list, named for it", f.box:IsShown() and not f.daily:IsShown() and f.box.label:GetText():find("^Sells less often") and #f.L.data == 1, f.box.label:GetText())
   deals = {}
   HB.open("flips")
-  check("flips: a scan that found none says so", #f.L.data == 0 and f.L.empty:GetText():find("No good flips", 1, true) and f.box.label:GetText():find("YOUR SCAN", 1, true), f.box.label:GetText())
+  check("flips: a scan that found none says so", #f.L.data == 0 and f.L.empty:GetText():find("No good flips", 1, true) and f.box.label:GetText():find("your scan", 1, true), f.box.label:GetText())
   HB.open("flip", 701)
   check("flips: one that's gone by now says so", HB.pages.flip.frame.h.name:GetText() == "Thing 701" and HB.pages.flip.frame.h.sub:GetText():find("Not among", 1, true), HB.pages.flip.frame.h.name:GetText())
   errs("flips from your scan")
@@ -1196,7 +1196,7 @@ do
   one.scripts.OnClick(one)
   check("two levels short is close enough, as on the site", big() == "Long Spire" and names() == "Long Spire,Tiny Hall", names())
   level = 10 HB.refresh()
-  check("no dungeon for the level: all of them, and it says so", #rowsOf("dungeons") == 5 and p.box.label:GetText():find("NOTHING AT YOUR LEVEL", 1, true) ~= nil, p.box.label:GetText())
+  check("no dungeon for the level: all of them, and it says so", #rowsOf("dungeons") == 5 and p.box.label:GetText():find("Nothing at your level", 1, true) ~= nil, p.box.label:GetText())
   level = 60
   MarginPrices.dungeons = { [h] = { row("Long Spire", 595000, 60, "55-60", 1) } } HB.refresh()
   check("one that fits and nothing else", big() == "Long Spire" and names() == "Long Spire", names())

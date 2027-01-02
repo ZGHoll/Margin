@@ -233,7 +233,7 @@ end, refresh = function(p, name)
       return a[1] < b[1]
     end)
   end
-  set(p.kills.label, own and "WHAT YOU KILL" or "WHAT PLAYERS KILL")
+  set(p.kills.label, own and "What you kill" or "What players kill")
   local n = math.min(#kills, KILLS)
   for i, r in ipairs(p.k) do
     local k = kills[i]

@@ -147,6 +147,7 @@ function MS.addTable(p)
     end
   end
   if ns.MarginAuction and ns.MarginAuction.redraw then ns.MarginAuction.redraw() end
+  MS.addedAt = GetTime and GetTime() or nil   -- (the main window says it landed: MarginHubFan.lua)
   return #p.buy
 end
 
@@ -175,6 +176,7 @@ function MS.setPart(name, wants)
   end
   l.parts[name] = next(new) and new or nil
   d.shop = #l.buy > 0 and l or nil
+  if next(new) then MS.addedAt = GetTime and GetTime() or nil end
   if ns.MarginAuction and ns.MarginAuction.redraw then ns.MarginAuction.redraw() end
 end
 -- Whether the list already holds exactly this part.

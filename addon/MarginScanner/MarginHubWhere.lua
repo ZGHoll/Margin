@@ -105,6 +105,6 @@ end, refresh = function(p, _, fresh)
     r.value, r.big, r.part = coins(x.pay), coins(x.pay), (x.pay / most) ^ 0.6 * 0.96
     rows[i] = r
   end
-  ns.MarginUI.setText(p.box.label, ns.MarginHub.title(any and "Nothing for your level and skills yet, so here's everything" or "For your level and skills, best gold an hour first"))
+  ns.MarginUI.setText(p.box.label, any and "Nothing for your level and skills yet, so here's everything" or "For your level and skills, best gold an hour first")
   p.L.set(rows, not fresh)
 end })

@@ -495,7 +495,7 @@ local function buildRows(p)
     b.head = text(b, 10, "grey")
     b.head:SetPoint("LEFT", 9, -3)
     ns.MarginUI.sectionLabel(b.head, 10)
-    b.head:SetText("LEFT OUT")
+    b.head:SetText("Left out")
     b.more = text(b, 12, "grey")            -- there are ranks under it
     b.use = HB.link(b, "Use this", function() if b.x and b.rank then ns.MarginUI.click() useRank(p, b.x, b.rank) end end)
     b.use:SetPoint("RIGHT", -9, 0)

@@ -257,7 +257,7 @@ check("a click opens that farm", HB.current() == "farm" and q.big.name.text == "
 check("what players kill", strip(q.k[1][1].text) == "Antu'sul" and q.k[1][4].text == "97% of runs" and q.k[2][1].shown and not q.k[3][1].shown, q.k[1][4].text)
 check("your sessions", q.s[1][2].text == "2 runs in 22 min" and not q.s[2][1].shown, q.s[1][2].text)
 HB.open("farm", "The Stockade")
-check("a farm nobody else has: what you kill", q.kills.label.text == "WHAT YOU KILL" and q.k[1][4].text == "every run")
+check("a farm nobody else has: what you kill", q.kills.label.text == "What you kill" and q.k[1][4].text == "every run")
 HB.open("farm", "Somewhere New")
 check("a dungeon nobody has farmed", q.no.shown and q.none.shown and q.big.sub.text:find("no players' runs yet") ~= nil)
 MarginPrices.solo, MarginPrices.soloKills = nil, nil

@@ -39,7 +39,7 @@ local function share(p, top, T, under, U, n, most)
   top:SetHeight(LIST_H(n))
   T.show(n)
   local tall = PH - p.top - LIST_H(n) - GAP
-  under:SetPoint("TOPLEFT", HB.LOOK == "open" and -12 or 0, -p.top - LIST_H(n) - GAP)
+  under:SetPoint("TOPLEFT", 0, -p.top - LIST_H(n) - GAP)
   under:SetHeight(tall)
   U.show(math.floor((tall - 32 - 6) / HB.TALL))
 end
@@ -872,7 +872,7 @@ end, refresh = function(p, name, fresh)
   local sold = soldText(c)
   p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), GREEN .. "+" .. coins(c[2]) .. "|r", "profit each")
   set(p.box.note, "prices at " .. market())
-  set(p.box.label, n > 1 and "MATERIALS FOR " .. n * many .. (p.many and "" or " CRAFTS") or "MATERIALS")
+  set(p.box.label, n > 1 and "Materials for " .. n * many .. (p.many and "" or " crafts") or "Materials")
   local rows = {}
   for _, m in ipairs(c[9] or {}) do
     rows[#rows + 1] = { icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]), sub = "x" .. m[3] * n, value = (m[4] or 0) > 0 and coins(m[4] * n) or grey(IT.own(m[1]) and "can't be traded" or "no price"),
@@ -1085,7 +1085,7 @@ HB.add("farm", { key = "routes", tab = "where", pick = true, label = "Routes", h
   p.next = c
   c.zone = zoneArt(c, PW - PIC_W, PIC_W, false, NEXT_H, "BORDER")
   c.ask:SetPoint("TOPLEFT", 13, -13)
-  c.ask:SetText("NEXT UP")
+  c.ask:SetText("Next up")
   c.mark = c:CreateTexture(nil, "OVERLAY")
   c.mark:SetSize(18, 18)
   c.mark:SetPoint("TOPLEFT", 13, -31)
@@ -1117,7 +1117,7 @@ end, refresh = function(p, _, fresh)
     c.shade:SetShown(c.zone(r.map, r, 1.6))
   end
   local list = can and #can > 0 and can or nil
-  set(p.box.label, ns.MarginHub.title(list and "What you can farm now, best first" or "Farm routes, best first"))
+  set(p.box.label, list and "What you can farm now, best first" or "Farm routes, best first")
   for _, x in ipairs(list or all) do if wanted(x.route, kind) then rows[#rows + 1] = routeRow(x) end end
   p.L.set(rows, not fresh)
 end })
@@ -1744,7 +1744,7 @@ end, refresh = function(p, _, fresh)
   p.daily:SetShown(both)
   p.less:SetShown(both)
   local from = daily and ("your scan, " .. (ns.MarginAuction.ago(at) or "today")) or nil
-  local function label(f, t) set(f.label, ns.MarginHub.title(t)) end
+  local function label(f, t) set(f.label, t) end
   local function rowsOf(list) local r = {} for i, x in ipairs(list) do r[i] = liveRow(x) end return parts(r, function(i) return asFlip(list[i])[2] end) end
   if both then
     share(p, p.daily, p.D, p.less, p.E, #daily, DEALS)
@@ -2184,7 +2184,7 @@ end, refresh = function(p, _, fresh)
   end
   local pay = {}   -- (each row's gold, for its bar)
   local label = not t and "Gold per hour, for one player" or top and "What fits, most gold first" or #over > 0 and "Nothing fits, but these are close" or "Gold per hour, for one player"
-  set(p.box.label, ns.MarginHub.title(label))
+  set(p.box.label, label)
   if not t or not top and #over == 0 then
     for _, d in ipairs(dungeonList()) do
       pay[#rows + 1] = d[2]
@@ -2192,7 +2192,7 @@ end, refresh = function(p, _, fresh)
       rows[#rows + 1] = { art = art, name = WHITE .. d[1] .. "|r", sub = "level " .. d[5], mid = d[4] .. " min" .. grey(" \194\183 ") .. coins(d[3]) .. grey(" a run"),
         value = perHour(d[2]), big = coins(d[2]), go = function() HB.open("dungeon", d[1]) end }
     end
-    if t and #rows > 0 then set(p.box.label, ns.MarginHub.title("Nothing at your level fits, so here are all of them")) end
+    if t and #rows > 0 then set(p.box.label, "Nothing at your level fits, so here are all of them") end
   end
   for _, f in ipairs(top and fits or {}) do
     local d, n, sum = f[1], f[2], f[3]
@@ -2707,7 +2707,7 @@ end, refresh = function(p, _, fresh)
     panel:SetHeight(tall)
     y = y + tall + 10
   end
-  set(p.buy.label, HB.title(#shop > 0 and "At the auction house" or "To buy"))
+  set(p.buy.label, #shop > 0 and "At the auction house" or "To buy")
   p.B.show(n[1])
   put(p.buy, 40 + n[1] * HB.ROW)
   p.shop:SetShown(#shop > 0)
@@ -2907,7 +2907,7 @@ HB.add("gold", { key = "ahday", tab = "money", hidden = true, label = "AH today"
   w.a, w.b = text(w, 10, "label"), text(w, 10, "label", "RIGHT")
   ns.MarginUI.sectionLabel(w.a, 10) ns.MarginUI.sectionLabel(w.b, 10)
   w.a:SetPoint("TOPLEFT", 13, -12) w.b:SetPoint("TOPRIGHT", -13, -12)
-  w.a:SetText("EARNED") w.b:SetText("SPENT")
+  w.a:SetText("Earned") w.b:SetText("Spent")
   w.up, w.down = text(w, 20), text(w, 20, nil, "RIGHT")
   w.up:SetPoint("TOPLEFT", 13, -27) w.down:SetPoint("TOPRIGHT", -13, -27)
   w.bar = pushBar(w, 92 - 13 - BAR_H)

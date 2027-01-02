@@ -100,10 +100,10 @@ do
   check("the route where you are says so", plain(p.L.data[5].sub):find("you're here", 1, true) == 1, plain(p.L.data[5].sub))
   C_Map.GetBestMapForUnit = GM
   farms, herb, mine, level = {}, nil, nil, 5 HB.refresh(true)
-  check("a new character: everything, and it says so", names(p.L) == "High Hall,Zone a,Zone b,Mid Hall,Zone c,Zone x,Low Hall" and p.box.label:GetText():find("NOTHING FOR YOUR LEVEL", 1, true) == 1, names(p.L) .. " " .. p.box.label:GetText())
+  check("a new character: everything, and it says so", names(p.L) == "High Hall,Zone a,Zone b,Mid Hall,Zone c,Zone x,Low Hall" and p.box.label:GetText():find("Nothing for your level", 1, true) == 1, names(p.L) .. " " .. p.box.label:GetText())
   check("Farm on the opening screen says the best of it", HB.topFarm() == 900000, HB.topFarm())
   level = 20 HB.refresh(true)
-  check("level 20, no professions: its own dungeon", names(p.L) == "Low Hall" and p.box.label:GetText():find("FOR YOUR LEVEL", 1, true) == 1, names(p.L))
+  check("level 20, no professions: its own dungeon", names(p.L) == "Low Hall" and p.box.label:GetText():find("For your level", 1, true) == 1, names(p.L))
   for _, x in ipairs(HB.farmList()) do check("every kind has its row: " .. x.kind, HB.farmRow[x.kind] ~= nil) end
   MarginPrices.dungeons, routes = { ["1:113"] = {} }, {} HB.refresh(true)
   check("no prices: said so", #p.L.data == 0 and p.L.empty:GetText():find("No prices for this market", 1, true) == 1, p.L.empty:GetText())
@@ -191,7 +191,7 @@ do
   d.goal = { "Epic mount", 10000000 }
   T = { bySource = { ah = 500000, loot = 20000, quest = 30000, vendor = 1000, ahbuy = -200000, spent = -17000 }, total = 334000, chars = 2, days = {} }
   HB.refresh(true)
-  check("a goal: its name, how far, and its page", p.goal.label:GetText() == "EPIC MOUNT" and p.goal.bar:IsShown() and not p.goal.say:IsShown() and p.goal.open.text:GetText() == "Your goal", p.goal.label:GetText())
+  check("a goal: its name, how far, and its page", p.goal.label:GetText() == "Epic mount" and p.goal.bar:IsShown() and not p.goal.say:IsShown() and p.goal.open.text:GetText() == "Your goal", p.goal.label:GetText())
   check("today: four lines at most, what came in first", #p.A.data <= 4 and #p.A.data > 0 and plain(p.A.data[1].value):find("+", 1, true) == 1, names(p.A))
   check("the biggest three, and the rest added up", names(p.A) == "Auction sales,Quests,Auction buys and fees,Everything else" and plain(p.A.data[4].value):find("40", 1, true) ~= nil, names(p.A) .. " " .. plain(p.A.data[4].value))
   check("the opening screen says the same number", plain(HB.LIVE.gold()) == plain(p.h.big:GetText()) .. " today", plain(HB.LIVE.gold()) .. " / " .. plain(p.h.big:GetText()))
@@ -200,9 +200,9 @@ do
   d.goalOn = false HB.go("money") HB.refresh(true)
   check("goal hidden: the page moves up", not p.goal:IsShown() and p.a:IsShown())
   off("ledger") HB.go("money") HB.refresh(true)
-  check("ledger off: the session has the width, and it says how to get the rest", not p.a:IsShown() and p.b:IsShown() and p.b:GetWidth() == HB.PW and not p.w:IsShown() and p.off:IsShown(), p.b:GetWidth())
+  check("ledger off: the session has the width, and it says how to get the rest", not p.a:IsShown() and p.b:IsShown() and p.b:GetWidth() == HB.PW + 24 and not p.w:IsShown() and p.off:IsShown(), p.b:GetWidth())
   on("ledger") off("gold") HB.go("money") HB.refresh(true)
-  check("gold per hour off: today has the width", p.a:IsShown() and not p.b:IsShown() and p.a:GetWidth() == HB.PW and p.w:IsShown(), p.a:GetWidth())
+  check("gold per hour off: today has the width", p.a:IsShown() and not p.b:IsShown() and p.a:GetWidth() == HB.PW + 24 and p.w:IsShown(), p.a:GetWidth())
   off("ledger")
   check("all three off: no Gold", #HB.tabsOf("gold") == 0 and not F.nav.gold:IsShown())
   on("ledger", "gold")

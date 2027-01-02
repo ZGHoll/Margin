@@ -46,11 +46,11 @@ local p = HB.pages.craft.frame
 check("no page error", HB.lastError == nil, HB.lastError)
 if not p.craft then print("no craft: " .. plain(p.h.title and p.h.title:GetText())) end
 local function sum(i) return plain(p.T.data[i].value) end
-check("it starts at one", p.step.n == 1 and p.step.box:GetText() == "1" and p.add.text:GetText() == "Add to shopping list" and p.box.label:GetText() == "MATERIALS", p.add.text:GetText())
+check("it starts at one", p.step.n == 1 and p.step.box:GetText() == "1" and p.add.text:GetText() == "Add to shopping list" and p.box.label:GetText() == "Materials", p.add.text:GetText())
 check("fewer than one can't be picked", rawget(p.step.less, "off_") == true and p.step.less.text:GetText() == "\226\128\147")
 local one = { plain(p.L.data[1].value), sum(1), sum(2), sum(3) }
 for _ = 1, 4 do click(p.step.more) end
-check("plus: five", p.step.n == 5 and p.step.box:GetText() == "5" and p.add.text:GetText() == "Add 5 to shopping list" and p.box.label:GetText() == "MATERIALS FOR 5 CRAFTS", p.add.text:GetText())
+check("plus: five", p.step.n == 5 and p.step.box:GetText() == "5" and p.add.text:GetText() == "Add 5 to shopping list" and p.box.label:GetText() == "Materials for 5 crafts", p.add.text:GetText())
 check("the materials, their cost and what you make are for all five", plain(p.L.data[1].sub) == "x25" and plain(p.L.data[3].sub) == "x10"
   and plain(p.L.data[1].value) == plain(HB.coins(75000)) and sum(1) == plain(HB.coins(135000)) and sum(2) == plain(HB.coins(195000)) and sum(3) == "+" .. plain(HB.coins(60000)), sum(3))
 check("the big number stays for one", plain(p.h.value and p.h.value:GetText() or p.h.big and p.h.big:GetText() or "+" .. plain(HB.coins(12000))) == "+" .. plain(HB.coins(12000)))
@@ -77,9 +77,9 @@ check("...and fits its words again after", p.add:GetWidth() <= wide)
 check("another number: it's Add again", p.add.text:GetText() == "Add 4 to shopping list")
 check("a recipe none of yours has keeps what it takes, for the list", RQ.matsOf(1) == nil and line("Herb Bag").mats and line("Herb Bag").mats[1][2] == 50)
 HB.open("craft", "Potion")
-check("another craft starts at one again, here two at a time", p.n == 1 and p.step.n == 2 and p.step.step == 2 and p.box.label:GetText() == "MATERIALS" and p.add.text:GetText() == "Add 2 to shopping list", p.add.text:GetText())
+check("another craft starts at one again, here two at a time", p.n == 1 and p.step.n == 2 and p.step.step == 2 and p.box.label:GetText() == "Materials" and p.add.text:GetText() == "Add 2 to shopping list", p.add.text:GetText())
 click(p.step.more)
-check("two crafts make four", p.step.n == 4 and p.box.label:GetText() == "MATERIALS FOR 4" and plain(p.L.data[1].sub) == "x6")
+check("two crafts make four", p.step.n == 4 and p.box.label:GetText() == "Materials for 4" and plain(p.L.data[1].sub) == "x6")
 type_(p.step.box, "5")
 p.step.box.scripts.OnEnterPressed(p.step.box)
 check("five potions take three crafts, which make six", p.n == 3 and p.step.box:GetText() == "6" and plain(p.L.data[1].sub) == "x9", p.step.box:GetText())

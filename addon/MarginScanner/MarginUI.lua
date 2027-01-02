@@ -1088,15 +1088,16 @@ end
 -- the value is already final; only what's drawn catches up.
 local tweens, twFrame = {}, CreateFrame("Frame")
 local function twStep(_, dt)
-  local any = false
+  local ended
   for key, t in pairs(tweens) do
     t.k = t.k + dt / t.dur
     local k = t.k >= 1 and 1 or t.k
     local e = 1 - (1 - k) * (1 - k) * (1 - k)   -- ease out: quick start, soft landing
     pcall(t.apply, t.from + (t.to - t.from) * e)
-    if k >= 1 then tweens[key] = nil if t.done then pcall(t.done) end else any = true end
+    if k >= 1 then tweens[key] = nil if t.done then ended = ended or {} ended[#ended + 1] = t.done end end
   end
-  if not any then twFrame:SetScript("OnUpdate", nil) end
+  for _, done in ipairs(ended or {}) do pcall(done) end   -- (after the loop: one may start the next move)
+  if not next(tweens) then twFrame:SetScript("OnUpdate", nil) end
 end
 function UI.motion()
   local d = gdb()
@@ -1115,12 +1116,21 @@ function UI.tween(key, from, to, dur, apply, done)
   twFrame:SetScript("OnUpdate", twStep)
 end
 UI.tweenFrame = twFrame   -- (tests drive it frame by frame)
--- Land every move at once (a window closing; tests).
+-- Land one move now (the next one is about to start from where it ends).
+function UI.land(key)
+  local t = tweens[key]
+  if not t then return end
+  tweens[key] = nil
+  pcall(t.apply, t.to)
+  if t.done then pcall(t.done) end
+end
+function UI.drop(key) tweens[key] = nil end   -- (called off: neither its end nor what came after it)
+-- Land every move at once, and those they start (a window closing; tests).
 function UI.finishTweens()
-  for key, t in pairs(tweens) do
-    tweens[key] = nil
-    pcall(t.apply, t.to)
-    if t.done then pcall(t.done) end
+  for _ = 1, 500 do
+    local key = next(tweens)
+    if not key then break end
+    UI.land(key)
   end
   twFrame:SetScript("OnUpdate", nil)
 end
