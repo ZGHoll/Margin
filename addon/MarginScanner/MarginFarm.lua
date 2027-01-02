@@ -470,7 +470,7 @@ end
 function MF.switched(r) return farm() ~= nil and r ~= nil and r.inAt ~= nil and MF.solo(r) end
 
 local V   -- the view's own frame, inside the tracker's window
-local W, PAD = 236, 10
+local PAD = 10
 local function build(win)
   local HB = ns.MarginHub
   local f = CreateFrame("Frame", nil, win)

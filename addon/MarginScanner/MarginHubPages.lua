@@ -1648,13 +1648,12 @@ local function say(b, words, keep)
   ns.MarginUI.fit(b, b.text, 34, keep and b:GetWidth() or 60)
 end
 local function itemHead(p, name, value, unit, wide)   -- wide: what the buttons at the right take
-  local plain = HB.wide(name, 28)
   if ns.MARGIN_TEXT_FONT then
     local size = 28
     while size > 15 and HB.wide(name, size) > PW - 63 - wide - 16 do size = size - 1 end
     p.name:SetFont(ns.MARGIN_TEXT_FONT, size, "")
   end
-  p.name:SetWidth(math.max(120, PW - 63 - (plain > 0 and wide or 0) - 10))
+  p.name:SetWidth(math.max(120, PW - 63 - wide - 10))
   set(p.name, name)
   set(p.value, value)
   set(p.unit, unit)
@@ -1722,6 +1721,8 @@ local function refreshItem(p, id, fresh, deal)
   local cut = ns.MarginGold.cutFor(house() or "")
   if deal then fact("Profit" .. ((deal[9] or 1) > 1 and " on all " .. commas(deal[9]) or "") .. ", after the " .. math.floor(cut * 100 + 0.5) .. "% cut", GREEN .. "+" .. coins(deal[2]) .. "|r") end
   if deal and deal[10] then fact("All the cheap ones", (deal[9] > 1 and (commas(deal[9]) .. grey(" for ")) or "") .. coins(deal[10])) end
+  local function sells() if h and h.sold then fact("Sold a day", "about " .. commas(h.sold)) end end
+  if deal then sells() end   -- (a flip: how fast it goes again comes right after what it makes)
   if all then
     local since = all.from and " since " .. all.from:gsub("^(%d+)-(%d+)-(%d+)$", "%2/%3/%1") or ""
     if all[1] > 0 then fact("You bought" .. since, commas(all[1]) .. grey(" for ") .. coins(all[2])) end
@@ -1737,7 +1738,7 @@ local function refreshItem(p, id, fresh, deal)
     fact("Lowest in " .. #h.line .. " days", coins(math.min(lo, today or at)))
     fact("Highest in " .. #h.line .. " days", coins(math.max(hi, today or at)))
   end
-  if h and h.sold then fact("Sold a day", "about " .. commas(h.sold)) end
+  if not deal then sells() end
   if h and h.sold and shown then fact("Gold traded a day", ns.MarginGold.coinsRound(h.sold * shown)) end
   if h then fact("Listed here, and in all", commas(h.here) .. grey(" of ") .. commas(h.all))
   elseif deal and deal[8] then fact("Usually listed here", "about " .. deal[8]) end
@@ -1760,8 +1761,8 @@ local function refreshItem(p, id, fresh, deal)
     end
   end
 end
-HB.add("prices", { key = "item", tab = "market", hidden = true, build = buildItem, refresh = refreshItem })
-HB.add("prices", { key = "flip", tab = "flips", hidden = true, feature = "ah", build = buildItem, refresh = function(p, name, fresh)
+HB.add("prices", { key = "item", tab = "market", hidden = true, still = true, build = buildItem, refresh = refreshItem })
+HB.add("prices", { key = "flip", tab = "flips", hidden = true, still = true, feature = "ah", build = buildItem, refresh = function(p, name, fresh)
   local f
   if type(name) == "number" then   -- one from your scan
     for _, l in ipairs({ liveFlips() }) do if type(l) == "table" then for _, x in ipairs(l) do if x.id == name then f = asFlip(x) end end end end

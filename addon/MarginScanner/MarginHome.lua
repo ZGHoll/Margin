@@ -615,7 +615,6 @@ local function buildCard(c, w, h)
     end
   end)
 end
-HOME.buildCard, HOME.cardArt = buildCard, cardArt   -- 2.0
 
 local function buildBest(parent)
   local t = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)

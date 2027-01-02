@@ -1021,7 +1021,7 @@ local function slide(spec, dir)
   local p = spec.frame
   ns.MarginUI.land("page")
   if dir == 0 or not frame:IsShown() then return end
-  local fan = spec.section == "all"   -- (it has the whole window: it only fades in)
+  local fan = spec.section == "all" or spec.still   -- (it has the whole window, side to side: it only fades in)
   ns.MarginUI.tween("page", 1, 0, 0.16, function(v)
     if not fan then
       p:SetPoint("TOPLEFT", v * 14 * dir, 0)
