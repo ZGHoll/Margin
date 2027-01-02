@@ -114,6 +114,15 @@ W.size.scripts.OnClick(W.size)
 check("compact: boss count, both numbers, no names and no loot", plain(W.bossLine.text) == "2 of 6 bosses" and W.time.shown and W.tot.shown and not W.bossRows[1].l.shown and not W.itemRows[1].l.shown and not W.cut[1].shown and W.over.shown, W.bossLine.text)
 W.size.scripts.OnClick(W.size)
 check("back to full", d.runCompact == nil and W.cut[1].shown)
+do   -- your best time: across from the clock, and under it at the left in the small size (01/01/2027: it slid over to the items)
+  local side
+  W.best.SetJustifyH = function(_, j) side = j end
+  MarginRun.refresh()
+  local full = side
+  d.runCompact = true MarginRun.refresh()
+  check("the best time: right in full, left in small", full == "RIGHT" and side == "LEFT", tostring(full) .. " " .. tostring(side))
+  d.runCompact = nil MarginRun.refresh()
+end
 -- closed: stays closed for this run, even after a zone change inside
 W.close.scripts.OnClick(W.close)
 fireAll("ZONE_CHANGED_NEW_AREA")

@@ -920,6 +920,7 @@ end
 local function header(r, w, bosses, dead, total, small, y)
   at(win.time, false, y, MR.timeText(r))
   local best = S.soft .. MR.bestText(r):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", "") .. "|r"
+  win.best:SetJustifyH(small and "LEFT" or "RIGHT")   -- (under the clock, or across from it)
   if small then
     at(win.tot, true, y, coins(w.total))
     at(win.best, false, y - 24, best)
