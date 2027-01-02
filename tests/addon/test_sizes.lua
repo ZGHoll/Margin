@@ -10,7 +10,7 @@ MarginHub.toggle()
 local hub, run = keeps(MarginToolsHome), nil
 G.show() run = keeps(MarginToolsGold)
 G.setScale(0.9)
-check("the slider: both", hub.size == 0.9 and run.size == 0.9, tostring(hub.size) .. " " .. tostring(run.size))
+check("the slider: both", hub.size == 0.9 and run.size == 1.08, tostring(hub.size) .. " " .. tostring(run.size))
 -- the runner (it stands in the gold per hour window) by its corner
 local real = GetCursorPosition
 UIParent.GetEffectiveScale = function() return 1 end
@@ -28,13 +28,17 @@ check("Margin's window stays as it is", hub.size == 0.9 and G.sizeOf(hub) == 0.9
 drag(hub, 1.1)
 check("and the other way round", hub.size == 1.1 and run.size == 1.35 and G.scale() == 0.9, run.size)
 G.setScale(1.8)
-check("the slider: both twice as big, each at its own", math.abs(run.size - 2.5) < 0.01 and math.abs(hub.size - 2.2) < 0.01, run.size .. " " .. hub.size)
+check("the slider: both twice as big, each at its own", run.size == 2.5 and math.abs(hub.size - 2.2) < 0.01, run.size .. " " .. hub.size)
 G.setScale(0.9)
 check("and back", run.size == 1.35 and hub.size == 1.1, run.size .. " " .. hub.size)
-drag(run, 0.9)
-check("dragged to the size of the others: nothing kept", d.sizes.MarginToolsGold == nil and run.size == 0.9)
+drag(run, 1.08)
+check("dragged to the size of the others: nothing kept", d.sizes.MarginToolsGold == nil and run.size == 1.08, run.size)
 drag(run, 9) check("never off the screen", run.size == 2.5, run.size)
 MarginUI.resetWindows()
-check("Reset: all at one size", d.sizes == nil and run.size == 0.9 and hub.size == 0.9, tostring(run.size))
+check("Reset: all at one size", d.sizes == nil and run.size == 1.08 and hub.size == 0.9, tostring(run.size))
 G.setScale(1)
+-- places saved before the small windows grew: the same spot, once
+d.biggerAt, d.point, d.pos = nil, { "TOPRIGHT", "TOPRIGHT", -240, -120 }, { ledger = { "TOPLEFT", "BOTTOMLEFT", 600, 480 }, hub = { "TOPLEFT", "BOTTOMLEFT", 600, 480 } }
+G.samePlaces() G.samePlaces()
+check("the small windows stay where they were", d.point[3] == -200 and d.point[4] == -100 and d.pos.ledger[3] == 500 and d.pos.hub[3] == 600, d.point[3])
 done()

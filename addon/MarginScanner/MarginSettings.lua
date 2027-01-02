@@ -176,7 +176,7 @@ MS.GROUPS = {
           ns.MarginUI.reloadPromptHide()
         end
       end },
-    { kind = "slider", label = "Window size", hint = "Every Margin window at once. Applied when you let go", min = 70, max = 200, step = 10, unit = "%",
+    { kind = "slider", label = "Window size", hint = "All of Margin's at once. Drag a window's corner for just that one", min = 70, max = 200, step = 10, unit = "%",
       get = function(d) return math.floor((d.scale or 1) * 100 + 0.5) end,
       set = function(_, v) quiet(ns.MarginGold and ns.MarginGold.setScale, v / 100) end },
     { kind = "button", label = "Window positions", hint = "Every Margin window back where it started, all at that size", text = "Reset positions",
@@ -424,7 +424,7 @@ local function makeChip(parent, text)
   local b = CreateFrame("Button", nil, parent)
   b.fill = ns.MarginUI.tab(b, false)
   b.text = fs(b, 10)
-  ns.MarginUI.buttonFont(b.text, 9)
+  ns.MarginUI.buttonFont(b.text, 11)
   ns.MarginUI.word(b, b.text)
   b.text:SetText(text)
   b:SetHeight(20)
@@ -847,7 +847,7 @@ local function build()
   f.change = CreateFrame("Button", nil, f)
   f.change:SetSize(60, 14)
   f.change.text = fs(f.change, 10, GOLD)
-  ns.MarginUI.buttonFont(f.change.text, 10)
+  ns.MarginUI.buttonFont(f.change.text, 11)
   f.change.text:SetPoint("RIGHT")
   f.change.text:SetText("Change")
   f.change:SetScript("OnClick", function() if ns.MarginHome and ns.MarginHome.pickHouse then quiet(ns.MarginHome.pickHouse) end end)
@@ -1033,7 +1033,7 @@ local function registerOptions()
   p.title:SetPoint("TOPLEFT", 16, -16)
   p.title:SetText("Margin Tools")
   p.text = fs(p, 11, GREY)
-  ns.MarginUI.menuFont(p.text, 11)
+  ns.MarginUI.menuFont(p.text, 13)
   p.text:SetPoint("TOPLEFT", 16, -42)
   local version = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("MarginScanner", "Version"))
     or (GetAddOnMetadata and GetAddOnMetadata("MarginScanner", "Version")) or ""
@@ -1043,7 +1043,7 @@ local function registerOptions()
   p.button = CreateFrame("Button", nil, p)
   p.button:SetHeight(22)
   p.button.text = fs(p.button, 10)
-  ns.MarginUI.buttonFont(p.button.text, 10)
+  ns.MarginUI.buttonFont(p.button.text, 11)
   p.button.text:SetPoint("CENTER", 0, 0)
   p.button.text:SetText("Open Margin settings")
   ns.MarginUI.primaryButton(p.button, p.button.text)
@@ -1056,7 +1056,7 @@ local function registerOptions()
     MS.open()
   end)
   p.more = fs(p, 11, GREY)
-  ns.MarginUI.menuFont(p.more, 11)
+  ns.MarginUI.menuFont(p.more, 12)
   p.more:SetPoint("TOPLEFT", 16, -98)
   p.more:SetText("Or type /margin for the home window, /margin settings for this.")
   MS.optionsPage = p

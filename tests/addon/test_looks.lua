@@ -57,7 +57,7 @@ do
     check("an auction house window to test", false)
   end
 end
--- buttons: 20 high (the welcome screen's Get started is the one bigger), links in the button font at 10
+-- buttons: 20 high, their words at 12 (buttonFont adds one): 11, or 9 in the windows that are a fifth bigger (01/01/2027)
 do
   local bad = {}
   for _, name in ipairs({ "MarginProfession", "MarginBuyQueue", "MarginMail", "MarginShop" }) do
@@ -67,11 +67,11 @@ do
   local small = {}
   for name, src in pairs(files) do
     for n in src:gmatch("buttonFont%([%w_.]-%.text, *(%d+)%)") do
-      if n ~= "10" and n ~= "11" and n ~= "9" then small[#small + 1] = name .. ":" .. n end
+      if n ~= "11" and n ~= "9" then small[#small + 1] = name .. ":" .. n end
     end
   end
   check("link and button text sizes from one set", #small == 0, table.concat(small, " "))
-  check("profession Clear at 10", files.MarginProfession:find("buttonFont(p.clear.text, 10)", 1, true) ~= nil)
+  check("profession Clear at 9, in its bigger window", files.MarginProfession:find("buttonFont(p.clear.text, 9)", 1, true) ~= nil and files.MarginGold:find("MarginToolsProfession = true", 1, true) ~= nil)
   check("no Blizzard yellow for the recipe name", not files.MarginProfession:find('p.name:SetText(r.name', 1, true))
 end
 -- 1.9: buttons turn the same corner as the windows (Zach, 12/19/2026), and so do their hover highlights
@@ -210,5 +210,16 @@ do
     h:close()
   end
   check("the window's pages: five sizes of text", seen > 120 and #bad == 0, table.concat(bad, ", "))
+end
+-- and nothing under 12 in the small windows (the ones that are a fifth bigger, MarginGold.lua's COMPACT, have theirs at 10 and 11)
+do
+  local bad, seen = {}, 0
+  for _, f in ipairs({ "MarginAuction", "MarginBank", "MarginCooldowns", "MarginCraftTime", "MarginDEQueue", "MarginMail", "MarginRaidList", "MarginReport", "MarginRequests", "MarginRun", "MarginScan", "MarginSellQueue", "MarginShare", "MarginVendor" }) do
+    local h = assert(io.open("addon/MarginScanner/" .. f .. ".lua")) local src = h:read("a") h:close()
+    for _, pat in ipairs({ "%f[%w]fs%([%w_%.]+, *([%d%.]+)", "%f[%w]text%([%w_%.]+, *([%d%.]+)", "%f[%w]words%([%w_%.]+, *([%d%.]+)", "SetFont%([^%)\n]-, *([%d%.]+), *[%w\"]", "sized%(.-, *(%d+)%)\n", "menuFont%([%w_%.]+, *(%d+)%)" }) do
+      for n in src:gmatch(pat) do seen = seen + 1 if tonumber(n) < 12 then bad[#bad + 1] = f .. " " .. n end end
+    end
+  end
+  check("the small windows: nothing under 12", seen > 60 and #bad == 0, seen .. ": " .. table.concat(bad, ", "))
 end
 done()

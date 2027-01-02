@@ -1967,7 +1967,8 @@ local function showCode(all)
     f.hint:SetJustifyH("RIGHT")
     f.hint:SetText("Ctrl+X: copy and clear")
     if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end
-    if G() and G().scale then f:SetScale(G().scale()) end
+    ns.MarginUI.small(f.all)
+    if G() and G().sizeOf then f:SetScale(G().sizeOf(f)) end
     codeWin = f
   end
   local f = codeWin

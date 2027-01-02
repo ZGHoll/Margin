@@ -494,7 +494,7 @@ local function buildWelcome()
     f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
   UI.round(f, 6)
-  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.sizeOf then f:SetScale(ns.MarginGold.sizeOf(f, "MarginScannerWelcome")) end
   if ns.MarginUI and ns.MarginUI.escapable then ns.MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginScannerWelcome") end  -- Esc closes it
   UI.fade(f)
   f.close = UI.close(f)
@@ -668,7 +668,7 @@ local function buildPicker()
     f:SetBackdropBorderColor(UI.rgb("line", 1))
   end
   UI.round(f, 6)
-  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.sizeOf then f:SetScale(ns.MarginGold.sizeOf(f)) end
   if UI.escapable then UI.escapable(f) end
   UI.fade(f)
   -- a soft glow from the top, so it reads as a welcome, not a settings panel

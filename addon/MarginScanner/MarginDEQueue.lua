@@ -108,7 +108,7 @@ local function bound(f, combo, before)
 end
 local function buildPrompt()
   local f = CreateFrame("Frame", "MarginToolsKeyPrompt", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(300, 150)
+  f:SetSize(340, 166)
   f:SetPoint("CENTER", 0, 140)
   f:SetFrameStrata("FULLSCREEN_DIALOG")
   f:SetToplevel(true)
@@ -121,13 +121,14 @@ local function buildPrompt()
   ns.MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.title:SetText("MARGIN TOOLS  " .. S.grey .. "\194\183 DISENCHANT KEY|r")
-  ns.MarginUI.titleBand(f, f.title, 10, 11)
+  ns.MarginUI.titleBand(f, f.title, 10)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   f.text:SetPoint("TOPLEFT", 12, -32)
-  f.text:SetWidth(276)
+  f.text:SetWidth(316)
+  if ns.MARGIN_TEXT_FONT then f.text:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   f.text:SetJustifyH("LEFT")
   f.big = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  f.big:SetPoint("TOP", 0, -76)
+  f.big:SetPoint("TOP", 0, -88)
   local G = ns.MarginAuction and ns.MarginAuction.goldButton
   f.done = G(f, "Close", function() if f.listening then idle(f) else f:Hide() end end, true)
   f.change = G(f, "Bind a key", function() listen(f) end)
@@ -351,9 +352,9 @@ end
 
 local function textButton(parent, label, onClick)
   local b = CreateFrame("Button", nil, parent)   -- a small arrow, like every button (gold words until 12/23/2026)
-  b:SetHeight(17)
-  b.text = fs(b, 11)
-  ns.MarginUI.buttonFont(b.text, 9)
+  b:SetHeight(18)
+  b.text = fs(b, 12)
+  ns.MarginUI.buttonFont(b.text, 11)
   ns.MarginUI.solidButton(b, b.text)
   ns.MarginUI.word(b, b.text)
   b.text:SetText(label)
@@ -363,7 +364,7 @@ local function textButton(parent, label, onClick)
   return b
 end
 
-local CHIP_X = 84   -- where the chips start, after "Better sold"
+local CHIP_X = 98   -- where the chips start, after "Better sold"
 local function buildMore()
   local f = CreateFrame("Frame", "MarginToolsDisenchantMore", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(W, 300)
@@ -377,7 +378,7 @@ local function buildMore()
   end
   ns.MarginUI.round(f, 6)
   -- 2.0 (12/22): a title like every window, two rows of chips, then one line each; what's empty isn't there
-  f.title = fs(f, 10, "GameFontNormal")
+  f.title = fs(f, 12, "GameFontNormal")
   f.title:SetText("RULES")
   ns.MarginUI.titleBand(f, f.title)
   f.close = ns.MarginUI.close(f)
@@ -388,12 +389,12 @@ local function buildMore()
     f.lines[i]:SetHeight(1)
   end
   local function row()
-    local r = { l = fs(f, 11), v = fs(f, 11) }
+    local r = { l = fs(f, 13), v = fs(f, 13) }
     r.v:SetJustifyH("RIGHT")
     r.l:SetWordWrap(false)
     return r
   end
-  f.soldHead = fs(f, 10)
+  f.soldHead = fs(f, 12)
   f.soldRows = {}
   for i = 1, MAX_SOLD do f.soldRows[i] = row() end
 
@@ -404,8 +405,8 @@ local function buildMore()
     c:SetSize(56, 20)
     c.fill = ns.MarginUI.pill(c, false, true)   -- arrows, joined (Zach, 12/22/2026)
     if ns.MarginUI.pad then ns.MarginUI.pad(c, 3) end
-    c.text = fs(c, 10)
-    ns.MarginUI.buttonFont(c.text, 9)
+    c.text = fs(c, 12)
+    ns.MarginUI.buttonFont(c.text, 11)
     ns.MarginUI.word(c, c.text)
     c.text:SetText(({ "", "Green", "Blue", "Purple" })[q])
     c:SetScript("OnClick", function() Q.setQuality(q, not Q.qualities()[q]) end)
@@ -419,8 +420,8 @@ local function buildMore()
     c:SetSize(w, 20)
     c.fill = ns.MarginUI.pill(c, false, true)
     if ns.MarginUI.pad then ns.MarginUI.pad(c, 3) end
-    c.text = fs(c, 10)
-    ns.MarginUI.buttonFont(c.text, 9)
+    c.text = fs(c, 12)
+    ns.MarginUI.buttonFont(c.text, 11)
     ns.MarginUI.word(c, c.text)
     c.text:SetText(label)
     c:SetScript("OnClick", onClick)
@@ -429,12 +430,12 @@ local function buildMore()
   end
   f.soldChips = { chip("Keep out", 78, function() Q.setIgnoreSold(false) end),
     chip("Disenchant", 78, function() Q.setIgnoreSold(true) end) }
-  f.soldLabel, f.rulesLabel = fs(f, 11), fs(f, 11)
+  f.soldLabel, f.rulesLabel = fs(f, 13), fs(f, 13)
   f.rulesLabel:SetText("Qualities")
   f.soldLabel:SetText("Better sold")
-  f.rulesNote = fs(f, 10)
+  f.rulesNote = fs(f, 12)
   f.rulesNote:SetText(S.grey .. "Skips equipped items, equipment sets and Never.|r")
-  f.sessLine, f.sessMats, f.oddsLine = row(), fs(f, 10), row()
+  f.sessLine, f.sessMats, f.oddsLine = row(), fs(f, 12), row()
   if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
   f:HookScript("OnShow", function() Q.refresh() end)
   f:Hide()
@@ -483,7 +484,7 @@ local function placeText(t, y, w)
   t:SetWidth(w or ((pw > 2 * PAD + 40) and (pw - 2 * PAD) or (W - 2 * PAD)))
   if t.SetWordWrap then t:SetWordWrap(true) end
   t:Show()
-  return y - math.max(12, t:GetStringHeight() or 12) - 4
+  return y - math.max(14, t:GetStringHeight() or 14) - 4
 end
 
 -- "Set a key binding" until there's a key, then "Key: F7" (click either to change it)
@@ -550,12 +551,12 @@ local function layout(f, message, better)
   if f.laid == sig then return end
   f.laid = sig
   f.info:SetShown(message ~= nil)
-  local y = message and -42 or -26
+  local y = message and -44 or -26
   f.sep:ClearAllPoints()
   f.sep:SetPoint("TOPLEFT", f.button, "BOTTOMLEFT", -8, y)
   f.sep:SetPoint("TOPRIGHT", f.button, "BOTTOMRIGHT", 8, y)
   f.better:SetShown(better)
-  f.fixed = f.fixedAll - (message and 0 or 16) + (better and 22 or 0)
+  f.fixed = f.fixedAll - (message and 0 or 18) + (better and 22 or 0)
 end
 
 local function build()
@@ -564,7 +565,7 @@ local function build()
     secure = true, movable = true, close = true, footer = true, strata = "MEDIUM",
     rowClick = rowClick, rowEnter = rowEnter, tick = function() end, refresh = function() Q.refresh() end,
     header = { text = "Rules", onClick = function() Q.toggleMore() end } })
-  f:SetWidth(260)
+  f:SetWidth(310)
   -- 2.0 (12/22, Zach: "a little crowded"): the count beside the title, Rules by the x, no line that repeats the row
   f.left:ClearAllPoints()
   f.left:SetPoint("LEFT", f.title, "RIGHT", 8, 0)
@@ -587,8 +588,8 @@ local function build()
   f.go.text:SetPoint("RIGHT", -10, 0)
   -- under the button: your key (click to set or change it), Skip, Never
   f.keyBtn = CreateFrame("Button", nil, f)
-  f.keyBtn:SetHeight(14)
-  f.key = fs(f.keyBtn, 10)
+  f.keyBtn:SetHeight(16)
+  f.key = fs(f.keyBtn, 12)
   f.key:SetPoint("LEFT")
   f.keyBtn:SetPoint("TOPLEFT", f.footerTop or f.button, "BOTTOMLEFT", 0, -4)
   f.keyBtn:SetScript("OnClick", function() Q.openKeySetting() end)
@@ -692,7 +693,7 @@ function Q.refreshMore()
     for i = 1, math.min(#sold, MAX_SOLD) do
       local e = sold[i]
       placeRow(more.soldRows[i], y, qualityText(e.quality, nameOf(e)), coins(e.sell) .. S.grey .. " vs |r" .. coins(e.de))
-      y = y - 17
+      y = y - 19
     end
     y = placeLine(2, y - 5)
   else
@@ -702,7 +703,7 @@ function Q.refreshMore()
   local s = Q.session
   placeRow(more.sessLine, y, S.grey .. "This session|r", s.n .. (s.n == 1 and " item" or " items")
     .. ((s.n > 0 and s.value > 0) and (S.grey .. " \194\183 |r|cff6bd978+" .. coins(s.value) .. "|r") or ""))
-  y = y - 17
+  y = y - 20
   local mats = {}
   for mid, n in pairs(s.mats) do mats[#mats + 1] = { n = n, name = (getInfo(mid)) or ("Item " .. mid) } end
   table.sort(mats, function(a, b) return a.n > b.n end)
@@ -714,7 +715,7 @@ function Q.refreshMore()
     y = placeText(more.sessMats, y) - 2
   end
   placeRow(more.oddsLine, y, S.grey .. "Results saved for the site|r", tostring(Q.logCount()))
-  more:SetHeight(-(y - 17) + 7)
+  more:SetHeight(-(y - 19) + 7)
 end
 
 function Q.open()

@@ -276,7 +276,7 @@ local function box(parent, w)
   b:SetSize(w, 22)
   b:SetAutoFocus(false)
   b:SetFontObject(ChatFontNormal or GameFontHighlight)
-  UI.menuFont(b, 11)   -- the menu font, like the rest of the page (not the chat font)
+  UI.menuFont(b, 13)   -- the menu font, like the rest of the page (not the chat font)
   b:SetTextInsets(6, 6, 0, 0)
   if b.SetBackdrop then
     b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -287,20 +287,20 @@ local function box(parent, w)
   return b
 end
 local function label(parent, fs, text)
-  local l = fs(parent, 10)
-  UI.sectionLabel(l, 10)
+  local l = fs(parent, 13)
+  UI.sectionLabel(l, 13)
   l:SetText(text)
   return l
 end
 local function grey(parent, fs, w, lines)
-  local t = fs(parent, 10)
-  UI.menuFont(t, 10)
+  local t = fs(parent, 12)
+  UI.menuFont(t, 12)
   t:SetTextColor(UI.rgb("grey"))
   -- 12/19: one line has no set width and no wrap; a longer one gets its width and its height (see SH.freshText)
   t:SetWordWrap(lines and true or false)
   if lines then
     t:SetWidth(w)
-    t:SetHeight(lines * 13)
+    t:SetHeight(lines * 15)
     if t.SetJustifyV then t:SetJustifyV("TOP") end
   end
   return t
@@ -383,8 +383,8 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   -- the one solid button on this page: it's the click that changes things
   p.go = CreateFrame("Button", nil, pg)
   p.go:SetHeight(20)
-  p.go.text = fs(p.go, 10)
-  UI.buttonFont(p.go.text, 9)
+  p.go.text = fs(p.go, 12)
+  UI.buttonFont(p.go.text, 11)
   p.go.text:SetPoint("CENTER", 0, 0)
   p.go.text:SetText("Use these settings")
   UI.primaryButton(p.go, p.go.text)
@@ -411,8 +411,8 @@ function SH.buildPage(pg, W, PAD, chip, fs)
   y = y - 58
   p.undo = CreateFrame("Button", nil, pg)
   p.undo:SetSize(130, 14)
-  p.undo.text = fs(p.undo, 10)
-  UI.buttonFont(p.undo.text, 10)
+  p.undo.text = fs(p.undo, 12)
+  UI.buttonFont(p.undo.text, 11)
   p.undo.text:SetTextColor(UI.rgb("gold"))
   p.undo.text:SetPoint("LEFT")
   p.undo.text:SetText("Undo new settings")

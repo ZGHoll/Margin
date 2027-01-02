@@ -297,7 +297,7 @@ local function build(which)
   p.title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if ns.MARGIN_TITLE_FONT then p.title:SetFont(ns.MARGIN_TITLE_FONT, 9, "") end
   p.title:SetText("MARGIN TOOLS " .. GREYC .. "\194\183 SHOPPING LIST|r")
-  p.band = ns.MarginUI.titleBand(p, p.title, PAD)
+  p.band = ns.MarginUI.titleBand(p, p.title, PAD, 10)
   -- x: hidden until the profession window opens again (like the auction house panel); Clear sits left of it
   p.close = ns.MarginUI.close(p, function() MP.closed[which] = true p:Hide() if readyBoxes[which] then readyBoxes[which]:Hide() end end)
   -- Clear: empty the shopping list (only while there's one)
@@ -307,7 +307,7 @@ local function build(which)
   if not p.band then p.clear:ClearAllPoints() p.clear:SetPoint("TOPRIGHT", -PAD, -6) end
   p.clear:SetFrameLevel(p:GetFrameLevel() + 5)
   p.clear.text = p.clear:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(p.clear.text, 10)   -- (every title-bar link: the button font at 10)
+  ns.MarginUI.buttonFont(p.clear.text, 9)
   p.clear.text:SetPoint("RIGHT")
   p.clear.text:SetText("Clear")
   p.clear.text:SetTextColor(ns.MarginUI.rgb("gold"))
@@ -339,7 +339,7 @@ local function build(which)
   p.best:SetWordWrap(true)   -- long recipe names wrap to a second line instead of being cut off
   -- Show: the same gold pill as Ready to craft's (8 Dec: one kind of button)
   p.show = MA and MA.goldButton and MA.goldButton(p, "Show", function() showRecipe(which, state[which].best) end) or CreateFrame("Button", nil, p)
-  p.show:SetHeight(20)
+  if p.show.text then ns.MarginUI.small(p.show) end
   p.show:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, 0)
   p.show:SetPoint("TOP", p.best, "TOP", 0, 3)
   p.rows = {}
@@ -370,7 +370,7 @@ local function build(which)
   p.make:SetScript("OnTextChanged", function() state[which].sig = nil end)
   p.add = MA and MA.goldButton and MA.goldButton(p, "Add to shopping list", function() MP.add(which) end)
   if p.add then
-    p.add:SetHeight(20)
+    ns.MarginUI.small(p.add)
     p.add:SetPoint("LEFT", p.make, "RIGHT", 10, 0)
   end
   if ns.MarginGold and ns.MarginGold.sizeOf then p:SetScale(ns.MarginGold.sizeOf(p)) end
@@ -425,7 +425,7 @@ local function readyBox(which)
   if ns.MarginUI then ns.MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   if ns.MARGIN_TITLE_FONT then b.title:SetFont(ns.MARGIN_TITLE_FONT, 9, "") end
-  b.band = ns.MarginUI.titleBand(b, b.title, PAD)
+  b.band = ns.MarginUI.titleBand(b, b.title, PAD, 10)
   b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   b.name:SetPoint("TOPLEFT", b.title, "BOTTOMLEFT", 0, -10)
   b.name:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
@@ -439,7 +439,7 @@ local function readyBox(which)
   local G = ns.MarginAuction and ns.MarginAuction.goldButton
   -- Craft all now (8 Dec): makes as many as your materials allow, from this click, and opens the timer
   b.craft = G and G(b, "Craft all now", function() MP.craftAll(which, b.recipe) end, nil, true) or CreateFrame("Button", nil, b)
-  b.craft:SetHeight(20)
+  if b.craft.text then ns.MarginUI.small(b.craft) end
   b.craft:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -PAD, 8)
   b.show = G and G(b, "Show", function()
     if not b.recipe then return end
@@ -456,13 +456,13 @@ local function readyBox(which)
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.3, fill) else fill() end
   end, true) or CreateFrame("Button", nil, b)
-  b.show:SetHeight(20)
+  if b.show.text then ns.MarginUI.small(b.show) end
   ns.MarginUI.before(b.show, b.craft)   -- beside Craft all now, on the bottom row
   b.done = CreateFrame("Button", nil, b)
   b.done:SetSize(34, 14)
   b.done:SetPoint("RIGHT", b.band or b, "RIGHT", -PAD + 2, 0)   -- in the title bar, like Clear
   b.done.text = b.done:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(b.done.text, 10)
+  ns.MarginUI.buttonFont(b.done.text, 9)
   b.done.text:SetPoint("RIGHT")
   b.done.text:SetText("Done")
   b.done.text:SetTextColor(ns.MarginUI.rgb("gold"))
@@ -542,7 +542,7 @@ function MP.refreshReady(which)
   b.craftId = first.c.id
   local p = panels[which]
   -- Same window size as the profession panel, and as wide as it, right under it.
-  if ns.MarginGold and ns.MarginGold.scale then b:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.sizeOf then b:SetScale(ns.MarginGold.sizeOf(b, "MarginToolsProfession")) end
   b:ClearAllPoints()
   if p and p:IsShown() then
     b:SetPoint("TOPLEFT", p, "BOTTOMLEFT", 0, -6)
@@ -551,7 +551,7 @@ function MP.refreshReady(which)
     b:SetWidth(PANEL_W)
     b:SetPoint("TOPLEFT", host, "TOPRIGHT", APIS[which].offsetX or 6, -12)
   end
-  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 8 + 20 + 8)
+  b:SetHeight(7 + math.max(b.title:GetStringHeight(), 10) + 10 + b.name:GetStringHeight() + 2 + b.sub:GetStringHeight() + 8 + 17 + 8)
   if b.craft then b.craft:SetShown(APIS[which].modern or APIS[which].frame == "TradeSkillFrame") end
   b:Show()
 end

@@ -17,14 +17,15 @@ ns.MarginSellQueue = ns.MarginSellQueue or {}
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 local SQ = ns.MarginSellQueue
 
-local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
+-- (the main window's sizes of text: 13 for the rows, 12 for what's beside them; test_looks.lua)
+local W, ROW_H, ROWS, PAD = 286, 24, 7, 8
 local MAX_ROWS = 20         -- the most rows a resized window shows
 local WAIT_MAX = 4         -- the gold line on Buy and Post gives up after this many seconds
 local NEXT_H = ROW_H + 8    -- the item up next: a taller row on a navy bar with a gold tip (Zach, 01/01/2027: the main window's look)
-local TALL_H, TALL_NEXT = 30, 38   -- the same two with a grey line under the name (Buy: which crafts it's for, 12/27/2026)
-local MORE_H = 14           -- the "+N more" line above the rows
-local HINT_H = 14           -- the grey line at the bottom: what clicking a row does
-local FIXED = 50 + 3 + 1 + 5 + 14 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
+local TALL_H, TALL_NEXT = 34, 40   -- the same two with a grey line under the name (Buy: which crafts it's for, 12/27/2026)
+local MORE_H = 17           -- the "+N more" line above the rows
+local HINT_H = 17           -- the grey line at the bottom: what clicking a row does
+local FIXED = 52 + 3 + 1 + 5 + 16 + 5 + 26 + PAD + 2   -- everything but the rows: header, progress, info, button
 local DURATION = 2          -- 24 hours (1 = 12 h, 2 = 24 h, 3 = 48 h)
 local FRESH = 120           -- a lowest listing looked up within 2 minutes counts as current
 local KNOWN = 900           -- one from the last 15 minutes is good enough to post with straight away
@@ -469,10 +470,10 @@ local function wanted()
 end
 local function priceBox(parent, w, letters)
   local e = CreateFrame("EditBox", nil, parent)
-  e:SetSize(w, 17)
+  e:SetSize(w, 19)
   e:SetAutoFocus(false)
   e:SetFontObject(ChatFontNormal or GameFontHighlight)
-  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 11, "") end
+  if ns.MARGIN_TEXT_FONT then e:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   e:SetTextColor(1, 1, 1)
   e:SetJustifyH("RIGHT")
   if e.SetTextInsets then e:SetTextInsets(4, 4, 0, 0) end
@@ -498,9 +499,9 @@ local function priceBox(parent, w, letters)
 end
 local function smallArrow(parent, label, click)
   local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(17)
+  b:SetHeight(18)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(b.text, 9)
+  ns.MarginUI.buttonFont(b.text, 11)
   ns.MarginUI.solidButton(b, b.text)
   ns.MarginUI.word(b, b.text)
   function b:say(t)
@@ -511,7 +512,7 @@ local function smallArrow(parent, label, click)
   end
   b.said = false
   b:say(label)
-  -- (17 high is little to hit, and the line under it is a button too: over it, or that one takes the click. Zach, 12/30/2026)
+  -- (18 high is little to hit, and the line under it is a button too: over it, or that one takes the click. Zach, 12/30/2026)
   b:SetFrameLevel((parent:GetFrameLevel() or 1) + 4)
   b:SetHitRectInsets(-4, -4, -5, -5)
   b:SetScript("OnClick", click)
@@ -522,8 +523,8 @@ end
 local function ownLine(f)
   local info, o = f.info, { unit = 100 }
   info:ClearAllPoints()   -- a little more room round it than the other windows' line
-  info:SetPoint("TOPLEFT", f.button, "BOTTOMLEFT", 0, -8)
-  info:SetPoint("TOPRIGHT", f.button, "BOTTOMRIGHT", 0, -8)
+  info:SetPoint("TOPLEFT", f.button, "BOTTOMLEFT", 0, -9)
+  info:SetPoint("TOPRIGHT", f.button, "BOTTOMRIGHT", 0, -9)
   f.sep:ClearAllPoints()
   f.sep:SetPoint("TOPLEFT", info, "BOTTOMLEFT", -PAD, -7)
   f.sep:SetPoint("TOPRIGHT", info, "BOTTOMRIGHT", PAD, -7)
@@ -532,14 +533,14 @@ local function ownLine(f)
   o.row = CreateFrame("Frame", nil, f)
   o.row:SetPoint("LEFT", info, "LEFT", 0, 0)
   o.row:SetPoint("RIGHT", info, "RIGHT", 0, 0)
-  o.row:SetHeight(17)
+  o.row:SetHeight(19)
   o.word = o.row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   local font, _, flags = o.word:GetFont()
-  if font then o.word:SetFont(font, 10, flags) end
+  if font then o.word:SetFont(font, 12, flags) end
   o.word:SetPoint("LEFT", 0, 0)
   o.word:SetTextColor(ns.MarginUI.rgb("grey"))
   o.word:SetText("Each")
-  o.a, o.b = priceBox(o.row, 44, 5), priceBox(o.row, 26, 2)
+  o.a, o.b = priceBox(o.row, 50, 5), priceBox(o.row, 28, 2)
   o.a:SetPoint("LEFT", o.word, "RIGHT", 7, 0)
   o.b:SetPoint("LEFT", o.a.coin, "RIGHT", 6, 0)
   o.a:SetScript("OnTabPressed", function() o.b:SetFocus() end)
@@ -616,7 +617,7 @@ local function rowEnter(self) if ns.MarginItems then ns.MarginItems.card(self, c
 local function build(o)
   local f = CreateFrame("Frame", o.name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f.below, f.movable, f.secure, f.posKey = o.below, o.movable, o.secure, o.key
-  f.fixed = FIXED + (o.footer and 18 or 0) - (o.noButton and (1 + 5 + 14 + 5 + 26) or 0) - (o.noProgress and 22 or 0)
+  f.fixed = FIXED + (o.footer and 18 or 0) - (o.noButton and (1 + 5 + 16 + 5 + 26) or 0) - (o.noProgress and 24 or 0)
   f.noProgress = o.noProgress
   -- A window with a button has it at the top, under the title, with the list growing down below it (8 Dec): the
   -- window hangs from its top edge, so the button never moves as the list gets shorter, and there's no empty space.
@@ -640,10 +641,10 @@ local function build(o)
   f:EnableMouse(true)
   f:SetClampedToScreen(true)
 
-  f.title = fs(f, 10, "GameFontNormal")
+  f.title = fs(f, 12, "GameFontNormal")
   f.title:SetText(o.title)
   if ns.MarginUI.titleBand then ns.MarginUI.titleBand(f, f.title) else f.title:SetPoint("TOPLEFT", PAD, -6) end
-  f.left = fs(f, 10)
+  f.left = fs(f, 12)
   f.left:SetPoint("TOPRIGHT", -PAD, -7)
   if o.ahTab then   -- a tab of the auction house window (8 Dec): Sell · Buy · Auctions, and an x for this visit
     f.ahTab = o.ahTab
@@ -679,9 +680,9 @@ local function build(o)
   end
   if o.header then   -- a small button in the title bar (Disenchant: Rules)
     local hb = CreateFrame("Button", nil, f)
-    hb:SetHeight(17)
-    hb.text = fs(hb, 10)
-    ns.MarginUI.buttonFont(hb.text, 9)
+    hb:SetHeight(18)
+    hb.text = fs(hb, 12)
+    ns.MarginUI.buttonFont(hb.text, 11)
     ns.MarginUI.solidButton(hb, hb.text)
     ns.MarginUI.word(hb, hb.text)
     hb.text:SetText(o.header.text)
@@ -732,14 +733,14 @@ local function build(o)
   end
   f.left:SetTextColor(ns.MarginUI.rgb("grey"))
 
-  f.done = fs(f, 10)
+  f.done = fs(f, 12)
   f.done:SetPoint("TOPLEFT", PAD, -28)
   f.done:SetTextColor(ns.MarginUI.rgb("grey"))
-  f.total = fs(f, 10)
+  f.total = fs(f, 12)
   f.total:SetPoint("TOPRIGHT", -PAD, -28)
   f.bar = f:CreateTexture(nil, "ARTWORK")
-  f.bar:SetPoint("TOPLEFT", PAD, -42)
-  f.bar:SetPoint("TOPRIGHT", -PAD, -42)
+  f.bar:SetPoint("TOPLEFT", PAD, -44)
+  f.bar:SetPoint("TOPRIGHT", -PAD, -44)
   f.bar:SetHeight(3)
   f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1))
   f.fill = f:CreateTexture(nil, "OVERLAY")
@@ -751,7 +752,7 @@ local function build(o)
   -- the button, at the top under the title (and the progress line)
   local b = CreateFrame("Button", o.button, f, o.secure and "SecureActionButtonTemplate" or nil)
   b:SetHeight(24)
-  local by = o.noProgress and -28 or -50
+  local by = o.noProgress and -28 or -52
   b:SetPoint("TOPLEFT", PAD, by)
   b:SetPoint("TOPRIGHT", -PAD, by)
   f.footerTop = b   -- a footer (the disenchant queue: key, Skip, Never) goes right under the button
@@ -801,11 +802,11 @@ local function build(o)
 
   -- the info line under it (and under a footer): lowest listing, your price, deposit
   f.info = CreateFrame("Button", nil, f)
-  f.info:SetHeight(14)
+  f.info:SetHeight(16)
   local iy = -5 - (o.footer and 18 or 0)
   f.info:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, iy)
   f.info:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, iy)
-  f.info.text = fs(f.info, 10)
+  f.info.text = fs(f.info, 12)
   f.info.text:SetAllPoints()
   f.info.text:SetJustifyH("LEFT")
   f.info.text:SetTextColor(ns.MarginUI.rgb("grey"))
@@ -856,12 +857,12 @@ local function build(o)
     r.icon:SetSize(20, 20)
     r.icon:SetPoint("LEFT", 4, 0)
     r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    r.count = fs(r, 9, "NumberFontNormalSmall")
+    r.count = fs(r, 12, "NumberFontNormalSmall")
     r.count:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 2, -1)
-    r.value = fs(r, 10)
+    r.value = fs(r, 13)
     r.value:SetPoint("RIGHT", f.static and -14 or -5, 0)   -- (clear of the bar's tip, all of them in one column)
     r.value:SetJustifyH("RIGHT")
-    r.name = fs(r, 11)
+    r.name = fs(r, 13)
     r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
     r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     r.name:SetJustifyH("LEFT")
@@ -870,7 +871,6 @@ local function build(o)
       ns.MarginUI.onTheme(function() local cr, cg, cb = ns.MarginUI.rgb("btnHot") r.bar.color(cr, cg, cb, 0.95) end)
       r.bar.stretch(4)
       r.icon:SetSize(24, 24)
-      r.name:SetFont(r.name:GetFont(), 12, "")
     end
     if i > 1 or not f.static then   -- under the mouse: a soft navy light from the right (the first one has its bar)
       local hi = r:CreateTexture(nil, "HIGHLIGHT")
@@ -889,10 +889,10 @@ local function build(o)
     r:Hide()
     f.rows[i] = r
   end
-  f.more = fs(f, 10)
+  f.more = fs(f, 12)
   f.more:SetTextColor(ns.MarginUI.rgb("grey"))
   if o.hint then   -- along the bottom edge: what clicking a row does (o.hint is the text)
-    f.hint = fs(f, 9)
+    f.hint = fs(f, 12)
     f.hint:SetPoint("BOTTOMLEFT", PAD, 6)
     f.hint:SetPoint("BOTTOMRIGHT", -PAD - 10, 6)
     f.hint:SetTextColor(ns.MarginUI.rgb("grey"))
@@ -953,16 +953,16 @@ local function setTall(f, on)
     r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -r.baseY)
     r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -r.baseY)
     if on and not rawget(r, "under") then
-      r.under = fs(r, 10)
+      r.under = fs(r, 12)
       r.under:SetJustifyH("LEFT")
       r.under:SetWordWrap(false)
       r.under:SetTextColor(ns.MarginUI.rgb("grey"))
-      r.under:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 6, i == 1 and -2 or -3)
+      r.under:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 6, i == 1 and -3 or -5)
       r.under:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     end
     if rawget(r, "under") then r.under:SetShown(on) end
     r.name:ClearAllPoints()
-    if on then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 1 or 2)
+    if on then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 3 or 5)
     else r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0) end
     r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     r.sig = nil
@@ -1029,7 +1029,7 @@ local function drawRows(f, q, count, value)
       if rawget(r, "under") then
         setT(r.under, x.under or "")
         if rawget(f, "tall") then   -- (nothing to say under it: its name stands beside the middle of its icon)
-          if x.under then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 1 or 2) else r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and -5 or -4) end
+          if x.under then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 3 or 5) else r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and -4 or -2) end
         end
       end
       r:SetAlpha(x.alpha or 1)
@@ -1098,7 +1098,7 @@ SQ.ui = { build = build, place = place, drawRows = drawRows, progress = progress
 -- The window, made once (ahead of time by SQ.prebuild, so the first Sell tab doesn't stop to build it).
 function SQ.make()
   local f = build({ name = "MarginToolsSellQueue", title = "MARGIN", ahTab = "sell", key = "sellQueue",
-    hint = "Right-click: skip \194\183 Shift+right-click: never",
+    hint = "Right-click: skip \194\183 with Shift: never",
     button = "MarginToolsPostButton", click = function() SQ.post() end, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() SQ.tick() end, refresh = function() SQ.refresh() end })
   ownLine(f)
@@ -1128,7 +1128,7 @@ function SQ.fits(f, ...)
   for i = 1, select("#", ...) do
     local t = select(i, ...)
     if not wide[t] then
-      ruler = ruler or fs(f, 10)
+      ruler = ruler or fs(f, 12)
       ruler:Hide()
       ruler:SetText(t)
       if measured >= 60 then wide, measured = {}, 0 end

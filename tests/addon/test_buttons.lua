@@ -112,6 +112,9 @@ do   -- Gathering: Start route is up top, across from the zone's name, for the r
   MarginRoute.running = function() return started end
   MarginRoute.start = function(r) started = r end
   MarginRoute.stop = function() started = nil end
+  local word, press = MarginRoute.word, MarginRoute.press
+  MarginRoute.word = function(r) return started == r and "Stop route" or "Start route" end
+  MarginRoute.press = function(r) started = started ~= r and r or nil end
   local y, queue, after = 500, {}, C_Timer.After
   GetCursorPosition = function() return 400, y end
   C_Timer.After = function(_, fn) queue[#queue + 1] = fn end
@@ -133,6 +136,7 @@ do   -- Gathering: Start route is up top, across from the zone's name, for the r
   L.rows[2].scripts.OnClick(L.rows[2])
   check("a click on the row opens its loop, with the button in the same spot", HB.current() == "route" and HB.pages.route.frame.start.text:GetText() == "Start route", HB.current())
   off(2)
+  MarginRoute.word, MarginRoute.press = word, press
   MarginRoute.running, MarginRoute.start, MarginRoute.stop, GetCursorPosition, C_Timer.After = run, real, stop, at, after
   errs("the button up top")
 end

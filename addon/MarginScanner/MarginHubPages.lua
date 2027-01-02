@@ -605,7 +605,7 @@ local function routeRow(x)
     value = (x.est or 0) > 0 and perHour(x.est) or grey("no price yet"), go = function() HB.open("route", r.id) end,
     route = r, big = (x.est or 0) > 0 and coins(x.est) or nil, unit = (x.est or 0) > 0 and "an hour" or "",
     line = r.prof .. " " .. (r.skill or 1) .. "+ \194\183 a " .. math.floor((ns.MarginRoute.info(r) or 0) + 0.5) .. " minute loop",
-    also = { ns.MarginRoute.running() == r and "Stop route" or "Start route", function() if ns.MarginRoute.running() == r then ns.MarginRoute.stop() else ns.MarginRoute.start(r) end HB.refresh() end } }
+    also = { ns.MarginRoute.word(r), function() ns.MarginRoute.press(r) HB.refresh() end } }
 end
 -- Herbs / Ore / Both (Zach, 12/22/2026), remembered per character: on Your nodes, and what Farm routes' picks set.
 local function gatherKind()
@@ -964,7 +964,8 @@ HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "g
     changed()
   end)
   p.start = pageButton(p, "Start route", function()
-    if ns.MarginRoute.running() and p.route and ns.MarginRoute.running().id == p.route.id then ns.MarginRoute.stop() elseif p.route then ns.MarginRoute.start(p.route) end
+    local run = ns.MarginRoute.running()
+    if p.route then ns.MarginRoute.press(run and run.id == p.route.id and run or p.route) end
     HB.refresh()
   end, true)
   p.show = pageButton(p, "Show on map", function() if p.route then HB.showMap(p.route) end end)
@@ -1032,7 +1033,7 @@ end, refresh = function(p, id, fresh)
   p.keep:SetShown(plan ~= nil)
   p.turn:SetShown(plan ~= nil)
   local run = ns.MarginRoute.running()
-  p.start:SetLabel(run and run.id == r.id and "Stop route" or "Start route")
+  p.start:SetLabel(ns.MarginRoute.word(run and run.id == r.id and run or r))
   for _, b in ipairs({ p.start, p.keep }) do ns.MarginUI.fit(b, b.text, 34, 60) end   -- (a new label keeps the row's padding)
   p.h.acts({ p.start, p.show, p.turn, p.keep })
   -- what it pays is the number, as on the lists; without a price, how long it is

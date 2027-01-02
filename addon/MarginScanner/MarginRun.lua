@@ -638,7 +638,7 @@ local function build()
   ns.MarginUI.press(f.size, f.size.t)
   ns.MarginUI.pad(f.size, 4)
   f.title = fs(f, 13, "GameFontNormal")
-  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 11, "") end
+  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 12, "") end
   f.title:SetPoint("TOPLEFT", 10, -8)
   -- the name runs right up to your best time (or the buttons): BLACKROCK DEPTHS fits whole
   f.title:SetJustifyH("LEFT")
@@ -675,8 +675,8 @@ local function build()
   ns.MarginUI.onTheme(function() f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1)) f.fill:SetColorTexture(ns.MarginUI.rgb("gold", 1)) end)
   -- the clock at the top, your best time across from it; what you made under the loot, how much of it in items beside it (Zach,
   -- 01/01/2027: "gold below"). The small window has no loot: both numbers at the top.
-  f.time, f.tot, f.items = words(f, 20), words(f, 20, true), words(f, 11)
-  f.best = words(f, 11, true)
+  f.time, f.tot, f.items = words(f, 20), words(f, 20, true), words(f, 12)
+  f.best = words(f, 12, true)
   f.cut = { ns.MarginUI.fadeLine(f), ns.MarginUI.fadeLine(f) }   -- bosses, loot and gold, set apart
   f.title:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
   -- another addon's word about the whole run (MR.bands), on a band from side to side: green once there's nothing left to do
@@ -688,7 +688,7 @@ local function build()
   if f.next then f.next:SetPoint("BOTTOMLEFT", 10, 9) f.next:Hide() end
   f.over = CreateFrame("Button", nil, f)
   f.over:SetHeight(16)
-  f.over.t = words(f.over, 11)
+  f.over.t = words(f.over, 12)
   f.over.t:SetPoint("LEFT")
   f.over.t:SetTextColor(ns.MarginUI.rgb("gold"))
   f.over:SetScript("OnClick", function()
@@ -777,7 +777,7 @@ local function card()
   c.word = words(c, 12, true)
   c.word:SetPoint("TOPRIGHT", -9, -7)
   c.time, c.gold = words(c, 20), words(c, 18, true)
-  c.note, c.under = words(c, 13), words(c, 11)   -- another addon's word about the whole run (MR.cardNotes)
+  c.note, c.under = words(c, 13), words(c, 12)   -- another addon's word about the whole run (MR.cardNotes)
   c.note:SetPoint("TOPLEFT", 9, -6)
   c.note:SetPoint("RIGHT", c.word, "LEFT", -6, 0)
   c.under:SetPoint("TOPLEFT", 9, -24)
@@ -788,7 +788,7 @@ local function card()
     c.how:SetPoint("BOTTOMLEFT", 9, 24 - k)
     c.rate:SetPoint("BOTTOMRIGHT", -9, 24 - k)
   end
-  c.how, c.rate, c.drop = words(c, 11), words(c, 11, true), words(c, 11)
+  c.how, c.rate, c.drop = words(c, 12), words(c, 12, true), words(c, 12)
   c.lift(0)
   c.drop:SetPoint("BOTTOMLEFT", 9, 6)
   c.drop:SetPoint("RIGHT", -9, 0)

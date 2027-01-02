@@ -46,6 +46,7 @@ local origin = 1                   -- the stop this run started at: passing it a
 local away                         -- started from another zone: it begins once you get there
 local lap = { t = 0, n = 0 }       -- this lap: when it began, nodes gathered
 local drawWorld                    -- defined with the world map pieces below
+local hid, hooked = false, false   -- its window is hidden (see follow)
 
 local function say(msg)
   DEFAULT_CHAT_FRAME:AddMessage(GOLDC .. "Margin Tools|r: " .. msg)
@@ -480,7 +481,7 @@ end
 
 -- ---------------------------------------------------------------- Options: everything that isn't the next stop
 local menu
-local MENU_W, MENU_ROW = 214, 22
+local MENU_W, MENU_ROW = 240, 23
 -- What's in it now: { label, note, what it does }.
 function MR.menuItems()
   local LP, r = ns.MarginLoop, route
@@ -550,11 +551,11 @@ local function menuRow(f, i)
   b.hot:SetColorTexture(ns.MarginUI.rgb("btnOn", 1))
   b.hot:Hide()
   b.note = fontString(b, "GameFontHighlightSmall")
-  ns.MarginUI.menuFont(b.note, 10)
+  ns.MarginUI.menuFont(b.note, 12)
   b.note:SetTextColor(ns.MarginUI.rgb("grey"))
   b.note:SetPoint("RIGHT", -8, 0)
   b.text = fontString(b, "GameFontHighlightSmall")
-  ns.MarginUI.menuFont(b.text, 12)
+  ns.MarginUI.menuFont(b.text, 13)
   b.text:SetPoint("LEFT", 9, 0)
   b:SetScript("OnEnter", function() b.hot:Show() end)
   b:SetScript("OnLeave", function() b.hot:Hide() end)
@@ -613,10 +614,10 @@ local function buildSection(win)
   s.line:SetHeight(1)
   s.arrow = arrowTexture(s, 28)
   s.arrow:SetPoint("CENTER", s, "TOPLEFT", 25, -29)
-  s.dist = fontString(s, "GameFontHighlight", 13)
+  s.dist = fontString(s, "GameFontHighlight", 11)   -- (this window is a fifth bigger than its numbers say: MarginGold.lua, COMPACT)
   s.dist:SetPoint("TOPRIGHT", -9, -9)
   s.dist:SetJustifyH("RIGHT")
-  s.next = fontString(s, "GameFontHighlight", 13)
+  s.next = fontString(s, "GameFontHighlight", 11)
   s.next:SetPoint("TOPLEFT", 48, -9)
   s.next:SetPoint("TOPRIGHT", s.dist, "TOPLEFT", -8, 0)
   s.next:SetWordWrap(false)
@@ -634,7 +635,7 @@ local function buildSection(win)
   s.options:SetHeight(18)
   s.options:SetPoint("TOPRIGHT", -9, -36)
   s.options.text = fontString(s.options, "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(s.options.text, 10)
+  ns.MarginUI.buttonFont(s.options.text, 9)
   s.options.text:SetTextColor(ns.MarginUI.rgb("goldHi"))
   s.options.text:SetPoint("RIGHT", -11, 0)
   s.options.text:SetText("Options")
@@ -679,18 +680,13 @@ local function buildFloater()
   end)
   local p = db() and db().arrowPoint
   if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, -150) end
-  f.glow = f:CreateTexture(nil, "BACKGROUND")
-  f.glow:SetTexture(MEDIA .. "Dot")
-  f.glow:SetVertexColor(ns.MarginUI.rgb("navy", 0.45))
-  f.glow:SetSize(74, 74)
-  f.glow:SetPoint("TOP", 0, 2)
-  f.arrow = arrowTexture(f, 60)
-  f.arrow:SetPoint("CENTER", f.glow, "CENTER")
-  f.dist = fontString(f, "GameFontHighlight", 16)
-  f.dist:SetPoint("TOP", f.glow, "BOTTOM", 0, 0)
+  f.arrow = arrowTexture(f, 60)   -- just the arrow: the soft circle behind it is gone (Zach, 01/01/2027)
+  f.arrow:SetPoint("CENTER", f, "TOP", 0, -35)
+  f.dist = fontString(f, "GameFontHighlight", 15)
+  f.dist:SetPoint("TOP", 0, -72)
   f.dist:SetJustifyH("CENTER")
   f.dist:SetShadowOffset(1, -1)
-  f.title = fontString(f, "GameFontHighlight", 12)
+  f.title = fontString(f, "GameFontHighlight", 13)
   f.title:SetPoint("TOP", f.dist, "BOTTOM", 0, -3)
   f.title:SetJustifyH("CENTER")
   f.title:SetShadowOffset(1, -1)
@@ -763,7 +759,7 @@ local function updateMini(px, py)
   if not mini then return end
   local size = mapSize(route.map)
   local map = playerPos()
-  if not (size and px and map == route.map) then mini:Hide() return end
+  if hid or not (size and px and map == route.map) then mini:Hide() return end
   mini:Show()
   local radius = minimapRadius()
   local half = Minimap:GetWidth() / 2
@@ -854,7 +850,7 @@ end
 function drawWorld()
   if not (worldLayer and WorldMapFrame and WorldMapFrame.GetMapID) then return end
   local OM = openMap()
-  local show = route and WorldMapFrame:IsShown() and (OM or WorldMapFrame:GetMapID() == route.map)
+  local show = route and not hid and WorldMapFrame:IsShown() and (OM or WorldMapFrame:GetMapID() == route.map)
   worldLayer:SetShown(show and true or false)
   if not show then return end
   if OM and OM.ArtTopLevel then
@@ -984,13 +980,39 @@ local function setTomTom()
 end
 
 -- ---------------------------------------------------------------- update
+-- Its window hidden (the x, Esc): the arrow and the lines on both maps go with it, and are back with it (Zach, 01/01/2027:
+-- "Hiding a route doesn't remove the arrow."). The route itself goes on; its page says "Show route" then.
+local function follow(win)
+  hid = win ~= nil and not win:IsShown()   -- (the whole interface hidden, Alt+Z: the window still counts as shown)
+  if not route then return end
+  if floater then floater:SetShown(not hid and not (db() and db().arrow == false)) end
+  if hid then
+    if menu then menu:Hide() end
+    if mini then mini:Hide() end
+  end
+  MR.drawnKey = nil
+  if worldLayer then drawWorld() end
+  if not hid then MR.update() end
+  local HB = ns.MarginHub
+  if HB and HB.shown and HB.shown() then HB.later() end
+end
+function MR.hidden() return route ~= nil and hid end
+-- The button a route has on its pages: its word, and what it does.
+function MR.word(r) return route ~= r and "Start route" or hid and "Show route" or "Stop route" end
+function MR.press(r) if route ~= r then MR.start(r) elseif hid then ns.MarginGold.show() else MR.stop() end end
 local function showPieces()
   local win = ns.MarginGold and ns.MarginGold.window and ns.MarginGold.window()
   if win then
+    if not hooked then
+      hooked = true
+      win:HookScript("OnShow", function() if hid then follow(win) end end)
+      win:HookScript("OnHide", function() follow(win) end)
+    end
     section = section or buildSection(win)
     section:Show()
     if not win:IsShown() then ns.MarginGold.show() end
     ns.MarginGold.layout()
+    hid = false
   end
   floater = floater or buildFloater()
   floater:SetShown(not (db() and db().arrow == false))
@@ -1425,7 +1447,7 @@ function MR.arrowCommand(rest)
   local v = onOff((rest or ""):match("^(%S*)"))
   if db() and v ~= nil then db().arrow = v end
   local on = not (db() and db().arrow == false)
-  if floater and route then floater:SetShown(on) end
+  if floater and route then floater:SetShown(on and not hid) end
   say("floating route arrow " .. (on and "ON" or "OFF") .. ". Drag it to move it; right-click it to skip a stop. /margin arrow on|off")
 end
 

@@ -70,7 +70,7 @@ function UI.sectionLabel(fs, size)
   fs:SetTextColor(UI.rgb("label", 1))
 end
 
--- A small window's title on a band (1.7.13): 10 px Cinzel in the theme's gold, 7 px down, on a 22 px band. Content
+-- A small window's title on a band (1.7.13): 12 px Cinzel in the theme's gold, 7 px down, on a 22 px band. Content
 -- under it starts 27 px down (anchor it 10 px under the title).
 function UI.titleBand(f, title, x, size)
   local band = UI.band(f, 22, 1, 1)
@@ -78,7 +78,7 @@ function UI.titleBand(f, title, x, size)
   -- its x (made before or after the band): centred in the band, like every quick window (8 Dec)
   local c = rawget(f, "close")
   if type(c) == "table" and c.SetPoint then c:ClearAllPoints() c:SetPoint("TOPRIGHT", -4, -3) end
-  if ns.MARGIN_TITLE_FONT then title:SetFont(ns.MARGIN_TITLE_FONT, size or 10, "") end
+  if ns.MARGIN_TITLE_FONT then title:SetFont(ns.MARGIN_TITLE_FONT, size or 12, "") end
   title:SetTextColor(UI.rgb("goldHi"))   -- 1.9: the logo's light gold, not the deeper button gold
   title:ClearAllPoints()
   -- centred in the band, a pixel low: the heading font's capitals sat high (1.7.21)
@@ -669,6 +669,13 @@ do
     end
   end)
 end
+-- A button in a window that's a fifth bigger than the rest (MarginGold.lua, COMPACT): made smaller, so it ends up the same size.
+function UI.small(b)
+  b:SetHeight(17)
+  local t = rawget(b, "text")
+  UI.buttonFont(type(t) == "table" and t or b.label, 9)
+  UI.refit(b)
+end
 function UI.menuFont(fs, size)
   if not (fs and ns.MARGIN_TEXT_FONT) then return end
   fs:SetFont(ns.MARGIN_TEXT_FONT, size or 11, "")
@@ -803,11 +810,11 @@ function UI.ahTabs(f, which, anchor)
   local prev
   for _, d in ipairs(AH_TABS) do
     local b = CreateFrame("Button", nil, f)
-    b:SetHeight(17)   -- (under 16 the rounded corners, 8 + 8, have no room)
+    b:SetHeight(18)   -- (under 16 the rounded corners, 8 + 8, have no room)
     b.key, b.active = d[1], d[1] == which
     b.fill = UI.tab(b, b.active)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    UI.buttonFont(b.label, 9)
+    UI.buttonFont(b.label, 11)
     UI.word(b, b.label)
     b.label:SetText(d[2])
     UI.tabText(b, b.label, b.active)
@@ -1412,7 +1419,7 @@ local reloadBox
 function UI.reloadPrompt(title, text)
   if not reloadBox then
     local f = CreateFrame("Frame", "MarginToolsReloadPrompt", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    f:SetSize(300, 112)
+    f:SetSize(320, 120)
     f:SetPoint("CENTER", 0, 120)
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetToplevel(true)
@@ -1424,12 +1431,13 @@ function UI.reloadPrompt(title, text)
     end
     UI.round(f, 6)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 12, "") end
+    if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 15, "") end
     f.title:SetTextColor(UI.rgb("gold"))
     f.title:SetPoint("TOP", 0, -14)
     f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.text:SetPoint("TOP", f.title, "BOTTOM", 0, -8)
-    f.text:SetWidth(270)
+    f.text:SetWidth(290)
+    if ns.MARGIN_TEXT_FONT then f.text:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
     local G = ns.MarginAuction and ns.MarginAuction.goldButton
     f.now = G and G(f, "Reload now", function() if ReloadUI then ReloadUI() end end) or CreateFrame("Button", nil, f)
     f.later = G and G(f, "Later", function() f:Hide() end, true) or CreateFrame("Button", nil, f)

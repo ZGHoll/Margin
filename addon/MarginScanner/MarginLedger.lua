@@ -486,12 +486,12 @@ local function build()
   f.switch:SetSize(90, 14)
   f.switch:SetPoint("TOPRIGHT", -10, -34)
   f.switch.text = f.switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(f.switch.text, 10)
+  ns.MarginUI.buttonFont(f.switch.text, 9)
   f.switch.text:SetPoint("RIGHT")
   f.switch:SetScript("OnClick", function() span = span == 7 and 30 or 7 LG.refresh() end)
   if ns.MarginUI then ns.MarginUI.press(f.switch, f.switch.text) ns.MarginUI.pad(f.switch, 4) end
   f.close = ns.MarginUI.close(f)
-  f.total = fs("GameFontNormalLarge", 18)   -- the big number, like gold per hour
+  f.total = fs("GameFontNormalLarge", 16)   -- the big number, like gold per hour
   f.total:SetPoint("TOPLEFT", 10, -30)
   f.sub = fs(nil, 11)
   f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
@@ -524,7 +524,7 @@ local function build()
   f.off.text:SetText(GREYC .. "Turn off and clear|r")
   f.off:SetScript("OnClick", function() LG.command("off") end)
   if ns.MarginUI then ns.MarginUI.press(f.off, f.off.text) ns.MarginUI.pad(f.off, 3) end
-  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if ns.MarginGold and ns.MarginGold.sizeOf then f:SetScale(ns.MarginGold.sizeOf(f)) end
   if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end   -- Esc closes it
   f:Hide()
   return f

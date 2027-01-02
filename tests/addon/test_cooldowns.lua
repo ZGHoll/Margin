@@ -153,7 +153,7 @@ end
 local high, show = nil, MarginCooldowns.showToast
 MarginCooldowns.showToast = function(f, h) high = h return show(f, h) end
 MarginCooldowns.toast({ "one" })
-check("one cooldown: room under it", high == 49, high)
+check("one cooldown: room under it", high == 51, high)
 MarginCooldowns.toast({ "one", "two", "three" })
-check("three: the same", high == 77, high)
+check("three: the same", high == 83, high)
 done()

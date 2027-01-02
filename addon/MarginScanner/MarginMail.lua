@@ -247,7 +247,7 @@ local function build()
   end
   if ns.MarginUI then ns.MarginUI.round(b, 6) end
   b.title = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if ns.MARGIN_TITLE_FONT then b.title:SetFont(ns.MARGIN_TITLE_FONT, 9, "") end
+  if ns.MARGIN_TITLE_FONT then b.title:SetFont(ns.MARGIN_TITLE_FONT, 12, "") end
   b.band = ns.MarginUI.titleBand(b, b.title, 10)
   b.take = ns.MarginAuction.goldButton(b, "Take them", function() MM.takeBack() end, false, true)
   b.take:SetHeight(20)
@@ -291,7 +291,8 @@ function MM.refresh()
   if note then right[#right + 1] = "|cffff9040" .. note .. "|r"
   elseif s.back > 0 then right[#right + 1] = s.back .. " came back" end
   set(b.text, left or (#right == 0 and (GREYC .. "All collected.|r") or ""))
-  set(b.right, table.concat(right, GREYC .. " \194\183 |r"))
+  local dot = GREYC .. " \194\183 |r"
+  set(b.right, table.concat(right, dot))
   if s.back > 0 ~= (rawget(b, "hasTake") == true) then
     b.hasTake = s.back > 0
     b.take:SetShown(b.hasTake)
@@ -301,6 +302,11 @@ function MM.refresh()
   local word = run and "Taking..." or s.back == 1 and "Take it" or "Take them"
   if rawget(b, "takeWord") ~= word then b.takeWord = word b.take:SetLabel(word) b.take:SetAlpha(run and 0.5 or 1) end
   placeBar(b)   -- every time: the mailbox can move, and its window only has a place once it's drawn
+  -- what came back has a button beside it: what you bought goes when the line is too short for all of it
+  if s.back > 0 and s.bought > 0 and (b.text:GetStringWidth() or 0) + (b.right:GetStringWidth() or 0) + (b.take:GetWidth() or 0) + 44 > (b:GetWidth() or 338) then
+    table.remove(right, 1)
+    set(b.right, table.concat(right, dot))
+  end
   if C_Timer and C_Timer.After then C_Timer.After(0.2, function() if b:IsShown() then placeBar(b) end end) end
   b:Show()
 end

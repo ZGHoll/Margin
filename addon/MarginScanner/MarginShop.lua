@@ -1002,7 +1002,7 @@ local function build()
   f.help:SetPoint("TOPLEFT", 10, -31)
   f.help:SetWidth(300)
   f.help:SetJustifyH("LEFT")
-  f.help:SetText("On margintools.app, press " .. GOLDC .. "Send to Margin Tools|r on a craft or your shopping list. Then paste it here (Ctrl+V).")
+  f.help:SetText("Press " .. GOLDC .. "Send to Margin Tools|r on margintools.app, then paste it here (Ctrl+V).")
   local e = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   e:SetSize(206, 22)
   e:SetPoint("TOPLEFT", 16, -64)
@@ -1037,7 +1037,8 @@ local function build()
   f.status:SetJustifyH("LEFT")
   f.clear = MA and MA.goldButton and MA.goldButton(f, "Clear list", function() MS.clear() say("shopping list cleared.") MS.updateBox() end, true)
   if f.clear then f.clear:SetPoint("BOTTOMRIGHT", -10, 8) end
-  if ns.MarginGold and ns.MarginGold.scale then f:SetScale(ns.MarginGold.scale()) end
+  if f.clear then ns.MarginUI.small(f.clear) ns.MarginUI.small(f.add) end
+  if ns.MarginGold and ns.MarginGold.sizeOf then f:SetScale(ns.MarginGold.sizeOf(f)) end
   if ns.MarginUI and ns.MarginUI.escapable then ns.MarginUI.escapable(f) else tinsert(UISpecialFrames, "MarginToolsShopPaste") end
   f:Hide()
   return f

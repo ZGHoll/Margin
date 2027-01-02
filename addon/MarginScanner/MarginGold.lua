@@ -392,7 +392,7 @@ local function promptButton(parent, label, width, choice)
   local b = CreateFrame("Button", nil, parent)   -- 1.7.21: a hairline pill
   b:SetSize(width, 20)
   local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  ns.MarginUI.buttonFont(fs, 10)
+  ns.MarginUI.buttonFont(fs, 11)
   fs:SetPoint("CENTER")
   ns.MarginUI.solidButton(b, fs)
   fs:SetText(label)
@@ -404,7 +404,7 @@ end
 
 local function buildAsk()
   local f = CreateFrame("Frame", "MarginToolsAsk", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(250, 62)
+  f:SetSize(276, 66)
   f:SetFrameStrata("DIALOG")
   f:SetClampedToScreen(true)
   local p = db.point
@@ -416,7 +416,7 @@ local function buildAsk()
   end
   if ns.MarginUI then ns.MarginUI.round(f, 6) end
   local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  if TITLE_FONT then t:SetFont(TITLE_FONT, 13, "") end
+  if TITLE_FONT then t:SetFont(TITLE_FONT, 15, "") end
   t:SetTextColor(ns.MarginUI.rgb("gold"))
   t:SetPoint("TOP", 0, -9)
   t:SetText("Track gold per hour?")
@@ -746,9 +746,9 @@ end
 
 local function textButton(parent, label, width, onClick)
   local b = CreateFrame("Button", nil, parent)   -- 1.7.21: a hairline pill
-  b:SetSize(width, 20)
+  b:SetSize(width, 17)
   b.label = text(b, "GameFontNormalSmall")
-  ns.MarginUI.buttonFont(b.label, 10)
+  ns.MarginUI.buttonFont(b.label, 9)
   b.label:SetPoint("CENTER")
   ns.MarginUI.solidButton(b, b.label)
   b.label:SetText(label)
@@ -835,7 +835,7 @@ local function buildWindow()
   end
   if ns.MarginUI.goldTabs then ns.MarginUI.goldTabs(f, "session") end
 
-  f.close = smallButton(f, "x", "Hide (comes back next session; /margin gold)", function() f:Hide() end)
+  f.close = smallButton(f, "x", "Hide, a route's arrow too (/margin gold brings it back)", function() f:Hide() end)
   f.close:SetPoint("TOPRIGHT", -4, -3)
   f.pause = smallButton(f, "II", "Pause or resume counting", function() MT.togglePause() end)
   f.pause:SetPoint("RIGHT", f.close, "LEFT", -2, 0)
@@ -845,13 +845,17 @@ local function buildWindow()
   end)
   f.more:SetPoint("RIGHT", f.pause, "LEFT", -2, 0)
 
-  f.rate = text(f, "GameFontNormalLarge", 18, 1, 1, 1)   -- the big number: white (1.9: gold is for buttons and titles)
+  f.rate = text(f, "GameFontNormalLarge", 16, 1, 1, 1)   -- the big number: white (1.9: gold is for buttons and titles)
   f.rate:SetPoint("TOPLEFT", 9, -24)
   f.rateLabel = text(f, "GameFontHighlightSmall", nil, ns.MarginUI.rgb("grey"))
   f.rateLabel:SetPoint("BOTTOMLEFT", f.rate, "BOTTOMRIGHT", 5, 2)
-  f.rateLabel:SetText("per hour")
+  f.rateLabel:SetText("/hr")
   f.where = text(f, "GameFontHighlightSmall", nil, ns.MarginUI.rgb("grey"))
   f.where:SetPoint("TOPRIGHT", -9, -28)
+  f.where:SetPoint("LEFT", f.rateLabel, "RIGHT", 8, 0)   -- (a long zone stops before the number)
+  f.where:SetWordWrap(false)
+  f.ruler = text(f, "GameFontHighlightSmall")
+  f.ruler:Hide()
   f.where:SetJustifyH("RIGHT")
   f.age = text(f, "GameFontHighlightSmall", nil, 0.88, 0.63, 0.38)   -- "Prices are 5 days old" (own line, when shown)
   f.age:SetPoint("TOPLEFT", 9, -64)
@@ -890,19 +894,20 @@ local function buildWindow()
     r.icon:SetSize(14, 14)
     r.icon:SetPoint("LEFT")
     r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    r.name = text(r, "GameFontHighlightSmall")
+    r.name = text(r, "GameFontHighlightSmall", 11)
     r.name:SetPoint("LEFT", r.icon, "RIGHT", 5, 0)
     r.name:SetWidth(108)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
     r.qty = text(r, "GameFontHighlightSmall", nil, ns.MarginUI.rgb("grey"))
     r.qty:SetPoint("LEFT", r.name, "RIGHT", 2, 0)
-    r.qty:SetWidth(32)
+    r.qty:SetWidth(48)   -- ("smelt x14" on one line)
+    r.qty:SetWordWrap(false)
     r.qty:SetJustifyH("RIGHT")
-    r.value = text(r, "GameFontHighlightSmall")
+    r.value = text(r, "GameFontHighlightSmall", 11)
     r.value:SetPoint("RIGHT")
     r.value:SetJustifyH("RIGHT")
-    r.hint = text(r, "GameFontHighlightSmall", 9, 0.42, 0.85, 0.47)
+    r.hint = text(r, "GameFontHighlightSmall", 10, 0.42, 0.85, 0.47)
     r:EnableMouse(true)
     local function enter(self)
       if not self.id then return end
@@ -965,7 +970,13 @@ function MT.layout()
   d:Show()
   local shown = 0
   for _, r in ipairs(d.rows) do if r:IsShown() then shown = shown + 1 end end
-  local y = -22 - shown * 17 - 4
+  -- (where the gold came from can take two lines: the items start under it)
+  local more = math.max(0, math.ceil((tonumber((d.sources:GetStringHeight())) or 0) - 13))
+  if rawget(d, "down") ~= more then
+    d.down = more
+    for i, r in ipairs(d.rows) do r:SetPoint("TOPLEFT", 9, -22 - more - (i - 1) * 17) end
+  end
+  local y = -22 - more - shown * 17 - 4
   d.footer:ClearAllPoints()
   d.footer:SetPoint("TOPLEFT", 9, y)
   d.code:ClearAllPoints()
@@ -1001,7 +1012,11 @@ function MT.update()
     return
   end
   window.rate:SetText(coins(perHour(s), true))
-  window.where:SetText(topZone(s) .. " · " .. clock(activeSeconds(s)) .. (s.paused and " |cffff6060paused|r" or ""))
+  -- the zone beside the time, where both fit
+  local at, ruler = s.paused and "|cffff6060paused|r" or clock(activeSeconds(s)), window.ruler
+  ruler:SetText(topZone(s) .. " · " .. at)
+  local room = 252 - (window.rate:GetStringWidth() or 0) - (window.rateLabel:GetStringWidth() or 0) - 15
+  window.where:SetText((ruler:GetStringWidth() or 0) <= room and topZone(s) .. " · " .. at or at)
   local nodes = (s.n.gather or 0) + (s.n.skin or 0)
   local mins = math.max(activeSeconds(s), 60) / 3600
   local bits = { "Earned " .. coins(totalOf(s), true) }
@@ -1124,6 +1139,20 @@ local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchan
 MT.onScale = {}   -- windows with a size of their own on top of it (Real Quick): functions, called after a change
 MT.sizeGrip = function(f, ...) return sizeGrip(f, ...) end
 MT.scale = function() setup() return db.scale or 1 end
+-- Windows laid out for small text (10 and 11) are a fifth bigger, so theirs is as big as the main window's 12 and 13 (Zach,
+-- 01/01/2027: "make sure text size is consistent"); their buttons are made a size smaller (UI.small), so those match too.
+local BIGGER = 1.2
+local COMPACT = { MarginToolsGold = true, MarginToolsRuns = true, MarginToolsLedger = true, MarginToolsShopPaste = true, MarginToolsProfession = true,
+  MarginToolsUploadCode = true, MarginToolsWelcome = true, MarginScannerWelcome = true }
+-- (their places were saved in their own, smaller size: the same spot on screen once more)
+function MT.samePlaces()
+  if db.biggerAt then return end
+  db.biggerAt = 1
+  local pos = type(db.pos) == "table" and db.pos or {}
+  for _, p in pairs({ db.point or false, pos.goldRuns or false, pos.ledger or false, pos.paste or false, pos.upload or false }) do
+    if type(p) == "table" then for i = #p - 1, #p do if tonumber(p[i]) then p[i] = p[i] / BIGGER end end end
+  end
+end
 -- A window's own size, as a share of the one they all have: the slider in Settings still makes all of them bigger or smaller.
 -- The profession window's panels are one.
 local function keyOf(f)
@@ -1133,6 +1162,7 @@ function MT.sizeOf(f, key)
   setup()
   key = key or keyOf(f)
   local s = type(db.sizes) == "table" and key and tonumber(db.sizes[key]) or 1
+  if key and COMPACT[key] then s = s * BIGGER end
   return math.floor(math.max(0.5, math.min(2.5, (db.scale or 1) * s)) * 100 + 0.5) / 100
 end
 function MT.setSize(f, v, key)
@@ -1141,7 +1171,7 @@ function MT.setSize(f, v, key)
   if not key then return MT.setScale(v) end
   v = math.floor(math.max(0.5, math.min(2.5, v)) * 100 + 0.5) / 100
   db.sizes = type(db.sizes) == "table" and db.sizes or {}
-  local share = v / (db.scale or 1)
+  local share = v / (db.scale or 1) / (COMPACT[key] and BIGGER or 1)
   db.sizes[key] = math.abs(share - 1) > 0.004 and share or nil
   f:SetScale(v)
   for _, name in ipairs(SCALED) do
@@ -1689,7 +1719,7 @@ local function buildRunsWindow()
   f.saveSpot = function() if ns.MarginUI.savePlace then ns.MarginUI.savePlace(f, "goldRuns") end end
   if ns.MarginUI.goldTabs then ns.MarginUI.goldTabs(f, "runs") end
   f.close = ns.MarginUI.close(f)
-  f.total = text(f, "GameFontNormalLarge", 18, 1, 1, 1)   -- white, like the other big numbers (1.9)
+  f.total = text(f, "GameFontNormalLarge", 16, 1, 1, 1)   -- white, like the other big numbers (1.9)
   f.total:SetPoint("TOPLEFT", 10, -30)
   f.sub = text(f, "GameFontHighlightSmall", nil, ns.MarginUI.rgb("grey"))
   f.sub:SetPoint("TOPLEFT", f.total, "BOTTOMLEFT", 0, -2)
@@ -1719,7 +1749,7 @@ local function buildRunsWindow()
   f.empty:SetWidth(250)
   f.empty:SetJustifyH("LEFT")
   f.empty:SetText("No finished runs yet. A run is saved when you leave a dungeon for 10 minutes or reset it.")
-  if MT.scale then f:SetScale(MT.scale()) end
+  f:SetScale(MT.sizeOf(f))
   if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end
   f:Hide()
   return f
@@ -1829,6 +1859,7 @@ ev:RegisterEvent("PLAYER_LOGOUT")
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
   if event == "PLAYER_LOGIN" then
     setup()
+    MT.samePlaces()
     learnCastNames()
     buildAverages()
     fixChosenHouse()

@@ -56,10 +56,10 @@ local win
 local function build()
   local f = K.window("REPORT A BUG", 240)
   local function step(y, words, hint)
-    local a = K.text(f, 12, "white")
+    local a = K.text(f, 13, "white")
     a:SetPoint("TOPLEFT", 13, -y)
     a:SetText(words)
-    local b = K.text(f, 11, "grey", "RIGHT")
+    local b = K.text(f, 12, "grey", "RIGHT")
     b:SetPoint("TOPRIGHT", -13, -y)
     b:SetText(hint)
   end
@@ -92,7 +92,7 @@ local function build()
   e:SetScript("OnEscapePressed", function() f:Hide() end)
   b:SetScript("OnMouseDown", function() e:SetFocus() e:HighlightText() end)
   f.panel, f.text = b, e
-  f.note = K.text(f, 11, "grey")
+  f.note = K.text(f, 12, "grey")
   f.note:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 1, -9)
   f.note:SetText("Then add what happened. Your character's name and gold aren't in it.")
   return f

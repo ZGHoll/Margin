@@ -29,11 +29,17 @@ mails({
 fireAll("MAIL_SHOW")
 local b = MarginToolsMailBar
 check("bar shows", b and b.shown)
+local wide = 90
+for _, t in ipairs({ b.text, b.right }) do rawset(t, "GetStringWidth", function() return wide end) end
+MM.refresh()
 check("no button of its own", rawget(b, "go") == nil)
 check("left: sold and gold", tostring(b.text.text):find("2 sold", 1, true) and tostring(b.text.text):find("+", 1, true) and tostring(b.text.text):find("49", 1, true)
   and not tostring(b.text.text):find("so far", 1, true), b.text.text)
 check("right: bought, then returned", tostring(b.right.text):find("1 bought", 1, true) and tostring(b.right.text):find("1 came back", 1, true)
   and tostring(b.right.text):find("bought") < tostring(b.right.text):find("came back"), b.right.text)
+wide = 150 MM.refresh()
+check("too little room beside the button: what came back stays", not tostring(b.right.text):find("bought", 1, true) and tostring(b.right.text):find("1 came back", 1, true) ~= nil, b.right.text)
+wide = 90
 check("as wide as the mailbox's art, not its wider frame", math.abs((b:GetWidth() or 0) - 405) < 1, b:GetWidth())
 
 -- Forever: an unread sale shows no gold yet; it still counts, and the gold reads "so far"

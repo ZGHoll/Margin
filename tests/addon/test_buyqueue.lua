@@ -114,7 +114,7 @@ check("skip: list done", #BQ.queue() == 0 and W.button.text.text:find("List done
 fireAll("AUCTION_HOUSE_CLOSED")
 check("closing resets", BQ.state().spent == 0 and #BQ.queue() == 1)
 -- the hint at the bottom says what right-click does
-check("hint line", tostring(rawget(W, "hint") and W.hint.text or ""):find("Shift+right-click: remove", 1, true) ~= nil)
+check("hint line", tostring(rawget(W, "hint") and W.hint.text or ""):find("with Shift: remove", 1, true) ~= nil)
 -- Shift+right-click takes it off the list
 fireAll("AUCTION_HOUSE_SHOW")
 BQ.refresh()

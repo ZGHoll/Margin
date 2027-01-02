@@ -381,10 +381,11 @@ local function buildToast(name, w, title)
   end
   ns.MarginUI.round(f, 6)
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 10, "") end
+  if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 12, "") end
   f.title:SetText(title)
   f.band = ns.MarginUI.titleBand(f, f.title, 12)
   f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  if ns.MARGIN_TEXT_FONT then f.text:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   f.text:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -10)
   f.text:SetPoint("RIGHT", f, "RIGHT", -28, 0)
   f.text:SetJustifyH("LEFT")
@@ -436,13 +437,13 @@ function CD.showToast(f, h)
 end
 function CD.toast(lines)
   if not lines or #lines == 0 then return end
-  toast = toast or buildToast("MarginToolsCooldownToast", 260, "COOLDOWN READY")
+  toast = toast or buildToast("MarginToolsCooldownToast", 290, "COOLDOWN READY")
   toast.title:SetText(#lines > 1 and "COOLDOWNS READY" or "COOLDOWN READY")
   local shown = {}
   for i = 1, math.min(#lines, 4) do shown[i] = lines[i] end
   if #lines > 4 then shown[5] = GREYC .. "+" .. (#lines - 4) .. " more on the home screen|r" end
   toast.text:SetText(table.concat(shown, "\n"))
-  CD.showToast(toast, 35 + math.max(#shown * 14, toast.text:GetStringHeight() or 0))   -- (as much room under the icon as over it: Zach, 12/30/2026)
+  CD.showToast(toast, 35 + math.max(#shown * 16, toast.text:GetStringHeight() or 0))   -- (as much room under the icon as over it: Zach, 12/30/2026)
 end
 
 -- Cooldowns that came back since Margin last said so: one toast and one chat line each time, never twice.

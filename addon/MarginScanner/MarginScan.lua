@@ -798,7 +798,7 @@ function SC.bar(host, over)
   bar.side = false
   bar.text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   local font, _, flags = bar.text:GetFont()
-  if font then bar.text:SetFont(font, 10, flags) end
+  if font then bar.text:SetFont(font, 12, flags) end
   bar.text:SetPoint("LEFT", 8, 0)
   bar.text:SetPoint("RIGHT", bar.go, "LEFT", -6, 0)
   bar.text:SetJustifyH("LEFT")

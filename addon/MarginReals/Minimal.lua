@@ -52,10 +52,10 @@ local function build()
   f.deep = U.word(f, "In depth", "Save for an item, with the quickest runs to it", function() R.mode("deep") end)
   f.coin = coin(f, 24)
   f.n = text(f, 20, "white")
-  f.left, f.reset = text(f, 11, "grey", "RIGHT"), text(f, 10, "grey", "RIGHT")
+  f.left, f.reset = text(f, 11, "grey", "RIGHT"), text(f, 11, "grey", "RIGHT")
   f.reset:SetPoint("TOPRIGHT", -12, -46)
   f.rows, f.bosses = {}, {}
-  f.note, f.hint, f.more = text(f, 11, "grey"), text(f, 10, "grey"), text(f, 11, "grey")
+  f.note, f.hint, f.more = text(f, 11, "grey"), text(f, 11, "grey"), text(f, 11, "grey")
   for _, t in ipairs({ f.note, f.hint }) do t:SetWidth(W - 24) t:SetWordWrap(true) end
   f.line = f:CreateTexture(nil, "ARTWORK")
   f.line:SetHeight(1)

@@ -229,7 +229,7 @@ local function goldButton(parent, label, onClick, outline, primary)
   -- 8 Dec: one kind of button everywhere, so "outline" is kept only for callers; every button is the solid pill
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   b.text:SetPoint("CENTER", 0, 0)
-  ns.MarginUI.buttonFont(b.text, 10)
+  ns.MarginUI.buttonFont(b.text, 11)
   -- 1.9 (Option C): a gold link, except the one click that spends or posts gold (primary), a solid pill
   if primary then ns.MarginUI.primaryButton(b, b.text) else ns.MarginUI.solidButton(b, b.text) end
   b.text:SetShadowOffset(0, 0)
@@ -250,23 +250,25 @@ end
 MA.goldButton = goldButton
 
 -- The Margin Tools panel, pinned to the right of the auction house: your house, selling help, deals on this page.
-local PANEL_W, PAD = 270, 12
+local PANEL_W, PAD = 316, 12
+-- the main window's sizes of text here too: 13 what you read, 12 what's beside it
+local function sized(t, n) local font, _, flags = t:GetFont() if font then t:SetFont(font, n, flags) end return t end
 local function section(parent, label)
   local sct = CreateFrame("Frame", nil, parent)
   sct.band = ns.MarginUI.band(sct, 22, 1, 1)   -- header band (1.7.13)
   sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   sct.label:SetPoint("TOPLEFT", PAD, -8)   -- a pixel lower: centred in its band (1.7.21)
-  ns.MarginUI.sectionLabel(sct.label, 10)   -- 1.9: a section label
+  ns.MarginUI.sectionLabel(sct.label, 13)   -- 1.9: a section label
   sct.label:SetText(label)
   -- a short note on the right of the heading (e.g. what your bags are worth); the heading never runs under it
-  sct.note = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sct.note = sized(sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), 12)
   sct.note:SetPoint("TOPRIGHT", -PAD, -7)
   sct.note:SetJustifyH("RIGHT")
   sct.note:SetTextColor(ns.MarginUI.rgb("grey"))
   sct.label:SetPoint("RIGHT", sct.note, "LEFT", -6, 0)
   sct.label:SetJustifyH("LEFT")
   sct.label:SetWordWrap(false)
-  sct.body = sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  sct.body = sized(sct:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), 13)
   sct.body:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -10)
   sct.body:SetWidth(PANEL_W - 2 * PAD)
   sct.body:SetJustifyH("LEFT")
@@ -305,7 +307,7 @@ local function buildStrip()
   icon:SetPoint("TOPLEFT", PAD - 2, -8)
   s.title = s:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   s.title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
-  if ns.MARGIN_TITLE_FONT then s.title:SetFont(ns.MARGIN_TITLE_FONT, 13, "") end
+  if ns.MARGIN_TITLE_FONT then s.title:SetFont(ns.MARGIN_TITLE_FONT, 15, "") end
   s.title:SetTextColor(ns.MarginUI.rgb("goldHi"))
   s.title:SetText("MARGIN TOOLS")
   -- x: close it for this visit; it's back the next time the auction house opens
@@ -318,7 +320,7 @@ local function buildStrip()
   s.tabBand = ns.MarginUI.band(s, 22, 1, 1)
   s.tabBand:Hide()
   if rawget(s.tabBand, "line") then s.tabBand.line:Hide() end   -- (1.9: the band is a hairline under the title)
-  s.houseTag = s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  s.houseTag = sized(s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), 12)
   s.houseTag:SetPoint("RIGHT", s.close or s, s.close and "LEFT" or "TOPRIGHT", -8, 0)
   s.houseTag:SetPoint("LEFT", s.title, "RIGHT", 10, 0)   -- between the title and the x: a long name is cut short
   s.houseTag:SetJustifyH("RIGHT")
@@ -340,11 +342,11 @@ local function buildStrip()
   -- Clear: a small arrow in the section's header line (a full button overlapped the first row).
   s.shopClear = CreateFrame("Button", nil, s.shop)
   s.shopClear.text = s.shopClear:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  ns.MarginUI.buttonFont(s.shopClear.text, 9)
+  ns.MarginUI.buttonFont(s.shopClear.text, 11)
   ns.MarginUI.solidButton(s.shopClear, s.shopClear.text)
   ns.MarginUI.word(s.shopClear, s.shopClear.text)
   s.shopClear.text:SetText("Clear")
-  s.shopClear:SetHeight(17)
+  s.shopClear:SetHeight(18)
   ns.MarginUI.fit(s.shopClear, s.shopClear.text, 20, 40)
   s.shopClear:SetPoint("TOPRIGHT", s.shop, "TOPRIGHT", -PAD, -5)
   s.shopClear:SetScript("OnClick", function()
@@ -378,7 +380,7 @@ local function buildStrip()
     if pw.open and s.shopBox then s.shopBox:SetFocus() elseif s.shopBox then s.shopBox:ClearFocus() end
     MA.redraw()
   end)
-  pw.hint = pw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  pw.hint = sized(pw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), 12)
   pw.hint:SetPoint("TOPLEFT", pw.label, "BOTTOMLEFT", 0, -10)
   pw.hint:SetWidth(PANEL_W - 2 * PAD)
   pw.hint:SetJustifyH("LEFT")
@@ -423,9 +425,9 @@ local function buildStrip()
   s.bagNever = goldButton(s.bags, "Never", function() MA.bagsNever() end, true)
   -- "2 items never sold · Show them again": a text link under the buttons, only once Never has been used
   s.bagUnhide = CreateFrame("Button", nil, s.bags)
-  s.bagUnhide:SetHeight(14)
+  s.bagUnhide:SetHeight(16)
   s.bagUnhide.text = s.bagUnhide:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(s.bagUnhide.text, 10)
+  ns.MarginUI.buttonFont(s.bagUnhide.text, 11)
   s.bagUnhide.text:SetPoint("LEFT")
   s.bagUnhide:SetScript("OnClick", function() MA.bagsUnhide() MA.redraw() end)
   if ns.MarginUI then ns.MarginUI.press(s.bagUnhide, s.bagUnhide.text) ns.MarginUI.pad(s.bagUnhide, 3) end
@@ -448,14 +450,14 @@ local function shopRow(sct, i)
   r.f:SetSize(PANEL_W - 2 * PAD, ROW_H)
   r.f:SetPoint("TOPLEFT", sct.label, "BOTTOMLEFT", 0, -4 - (i - 1) * ROW_H)   -- moved down per row as it's drawn (rows with a "where" line are taller)
   r.sct = sct
-  r.name = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.name = sized(r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), 13)
   r.name:SetPoint("LEFT", r.f, "LEFT", 0, 0)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
-  r.count = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  r.count = sized(r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"), 12)
   -- under the name: where the counted ones are, when they're on another character or in the bank
   r.sub = r.f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  r.sub:SetFont(r.sub:GetFont(), 9.5, "")
+  r.sub:SetFont(r.sub:GetFont(), 12, "")
   r.sub:SetTextColor(ns.MarginUI.C.grey[1], ns.MarginUI.C.grey[2], ns.MarginUI.C.grey[3])
   r.sub:SetJustifyH("LEFT")
   r.sub:SetWordWrap(false)
@@ -473,14 +475,12 @@ local function shopRow(sct, i)
   r.buy = goldButton(r.f, "Buy", function() if r.id and ns.MarginShop then ns.MarginShop.click("buy", r.id) end end, nil, true)
   r.buy:SetHeight(18)
   r.buy:SetPoint("RIGHT", r.f, "RIGHT", 0, 0)
-  r.buy.text:SetFontObject(GameFontNormalSmall)
   r.buy.text:SetTextColor(ns.MarginUI.rgb("onGold"))
   r.buy.text:SetShadowOffset(0, 0)
   r.buy:SetLabel("Buy ")
   r.buy:SetLabel("Buy")
   r.go = goldButton(r.f, "Search", function() if r.id and ns.MarginShop then ns.MarginShop.click("search", r.id) end end, true)
   r.go:SetHeight(18)
-  r.go.text:SetFontObject(GameFontNormalSmall)
   r.go.text:SetShadowOffset(0, 0)
   r.go:SetLabel("Search ")
   r.go:SetLabel("Search")
@@ -748,7 +748,7 @@ function MA.refresh()
   if s.tabbedLook ~= tabbed then   -- tabbed: the same title bar as Sell and Buy (no icon, smaller title, house below)
     s.tabbedLook = tabbed
     s.title:SetText(tabbed and "MARGIN" or "MARGIN TOOLS")
-    if ns.MARGIN_TITLE_FONT then s.title:SetFont(ns.MARGIN_TITLE_FONT, tabbed and 10 or 13, "") end
+    if ns.MARGIN_TITLE_FONT then s.title:SetFont(ns.MARGIN_TITLE_FONT, tabbed and 12 or 15, "") end
     s.title:ClearAllPoints()
     if s.tabBand then s.tabBand:SetShown(tabbed) if rawget(s.tabBand, "line") then s.tabBand.line:SetShown(tabbed) end end
     if tabbed then s.icon:Hide() s.title:SetPoint("LEFT", s.tabBand, "LEFT", 9, -1) s.title:SetTextColor(ns.MarginUI.rgb("gold"))
@@ -854,10 +854,10 @@ function MA.refresh()
           local subTxt = r.where and (r.where .. " \194\183 mail before buying") or nil
           local hadSub = r.sub:IsShown()
           if subTxt then setT(r.sub, subTxt) r.sub:Show() else r.sub:Hide() end
-          r.f:SetHeight(subTxt and ROW_H + 10 or ROW_H)
+          r.f:SetHeight(subTxt and ROW_H + 13 or ROW_H)
           r.f:ClearAllPoints()
           r.f:SetPoint("TOPLEFT", sh.label, "BOTTOMLEFT", 0, -4 - rowsY)
-          rowsY = rowsY + (subTxt and ROW_H + 10 or ROW_H)
+          rowsY = rowsY + (subTxt and ROW_H + 13 or ROW_H)
           if hadSub ~= (subTxt ~= nil) then r.placed = nil end
           local canBuy = not done and MS.isCommodity(e[1]) == true
           r.go:SetShown(not done)

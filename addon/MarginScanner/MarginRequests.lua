@@ -892,7 +892,7 @@ local function bringWindow(f, picked)
   g.first, g.rows = 1, {}
   g.top = text(g, 12, "grey")
   g.top:SetPoint("TOPLEFT", 13, -34)
-  g.more = text(g, 11, "grey", "RIGHT")
+  g.more = text(g, 12, "grey", "RIGHT")
   g.more:SetPoint("TOPRIGHT", -13, -35)
   local function turn(id) f.bring[id] = not f.brings(id) f.draw() end
   for i = 1, BRINGROWS do
@@ -986,10 +986,10 @@ function RQ.openAsk(spec)
       f.rows[i] = b
     end
     -- who's on: a click whispers them and keeps them picked (f.sel, by name: the list can move), until the window opens again
-    f.whoL = text(f, 10, "grey")
+    f.whoL = text(f, 12, "grey")
     ns.MarginUI.sectionLabel(f.whoL, 10)
     f.whoL:SetText("ONLINE WITH MARGIN")
-    f.whoMore = text(f, 11, "grey", "RIGHT")
+    f.whoMore = text(f, 12, "grey", "RIGHT")
     f.whoNone = text(f, 12, "grey")
     f.folk = {}
     for i = 1, FOLKROWS do
@@ -1035,7 +1035,7 @@ function RQ.openAsk(spec)
     end
     f.note = K.note(f, 0)
     f.first, f.firstF = 1, 1
-    f.rowsMore = text(f, 11, "grey", "RIGHT")
+    f.rowsMore = text(f, 12, "grey", "RIGHT")
     for _, b in ipairs(f.rows) do
       b:EnableMouseWheel(true)
       b:SetScript("OnMouseWheel", function(_, d) f.first = f.first - d f.draw() end)
@@ -1190,7 +1190,7 @@ local function cell(p, x, w)
   c.icon:SetSize(18, 18)
   c.icon:SetPoint("LEFT", 0, 0)
   c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-  c.label = text(c, 10, "label")
+  c.label = text(c, 12, "label")
   ns.MarginUI.sectionLabel(c.label, 10)
   c.label:SetPoint("LEFT", 0, 0)
   c.value = text(c, 12, nil, "RIGHT")

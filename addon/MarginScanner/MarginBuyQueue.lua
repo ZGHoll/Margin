@@ -489,7 +489,7 @@ function BQ.make()
   local UIx = ns.MarginSellQueue and ns.MarginSellQueue.ui
   if not UIx then return nil end
   local f = UIx.build({ name = "MarginToolsBuyQueue", title = "MARGIN", ahTab = "buy", key = "buyQueue", wait = 1.7,
-    hint = "Right-click: skip \194\183 Shift+right-click: remove",
+    hint = "Right-click: skip \194\183 with Shift: remove",
     button = "MarginToolsBuyButton", click = BQ.click, rowClick = rowClick, rowEnter = rowEnter,
     tick = function() BQ.tick() end, refresh = function() BQ.refresh() end })
   if f then f.pasteBar = pasteBar(f) end

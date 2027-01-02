@@ -10,7 +10,7 @@ local MC = ns.MarginCraftTime
 local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 function MC.on() local d = gdb() return not (d and d.craftTimer == false) end
 
-local W, H = 240, 74
+local W, H = 270, 80
 local finish   -- (below)
 local job = nil      -- { total, done, name, spell, dur, castEnd, started }
 local win = nil
@@ -60,7 +60,7 @@ local function build()
     f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
   ns.MarginUI.round(f, 6)
-  f.title = fs(f, 10, "GameFontNormal")
+  f.title = fs(f, 12, "GameFontNormal")
   f.title:SetText("TIME TO FINISH")
   ns.MarginUI.titleBand(f, f.title)
   f.close = ns.MarginUI.close(f, function() if job then job.hidden = true end f:Hide() end)
@@ -73,25 +73,25 @@ local function build()
     if d and type(d.pos) == "table" then d.pos.craftTime = nil end
     anchorHome(self)
   end)
-  f.name = fs(f, 11)
+  f.name = fs(f, 13)
   f.name:SetPoint("TOPLEFT", 10, -30)
-  f.name:SetPoint("RIGHT", f, "RIGHT", -70, 0)
+  f.name:SetPoint("RIGHT", f, "RIGHT", -80, 0)
   f.name:SetJustifyH("LEFT")
   f.name:SetWordWrap(false)
-  f.count = fs(f, 11)
+  f.count = fs(f, 13)
   f.count:SetPoint("TOPRIGHT", -10, -30)
   f.count:SetJustifyH("RIGHT")
   f.count:SetTextColor(ns.MarginUI.rgb("gold"))
   f.bar = f:CreateTexture(nil, "ARTWORK")
-  f.bar:SetPoint("TOPLEFT", 10, -46)
-  f.bar:SetPoint("TOPRIGHT", -10, -46)
+  f.bar:SetPoint("TOPLEFT", 10, -49)
+  f.bar:SetPoint("TOPRIGHT", -10, -49)
   f.bar:SetHeight(6)
   f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1))
   f.fill = f:CreateTexture(nil, "OVERLAY")
   f.fill:SetPoint("TOPLEFT", f.bar, "TOPLEFT")
   f.fill:SetHeight(6)
   f.fill:SetColorTexture(ns.MarginUI.rgb("goldFill", 1))
-  f.now = fs(f, 10)
+  f.now = fs(f, 12)
   f.now:SetPoint("BOTTOMLEFT", 10, 8)
   f.now:SetTextColor(ns.MarginUI.rgb("grey"))
   f.total = fs(f, 13, "GameFontHighlight")

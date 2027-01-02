@@ -124,7 +124,7 @@ do
   IT.card(r, BQ.cardInfo)
   local before = high
   tall = 40 tick(0.6)
-  check("measured again when it couldn't be at first", high == before + 27, before .. " " .. high)
+  check("measured again when it couldn't be at first", high == before + 25, before .. " " .. high)
   l.GetStringHeight = nil
 end
 

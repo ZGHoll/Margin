@@ -13,7 +13,7 @@ local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so
 ns.MarginVendor = ns.MarginVendor or {}
 local MV = ns.MarginVendor
 
-local W, H, PAD, WAIT, MAX_CALLS = 330, 34, 10, 6, 40
+local W, H, PAD, WAIT, MAX_CALLS = 350, 34, 10, 6, 40
 local GREYC, TEXTC = "|cff9ba2b8", "|cffebe8df"
 ns.MarginUI.onTheme(function(S) GREYC = S.grey TEXTC = S.text end)
 local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
@@ -212,14 +212,14 @@ local function build()
   b.btn = ns.MarginAuction.goldButton(b, "Buy all", function() MV.buy() end, nil, true)
   b.btn:SetPoint("RIGHT", b, "TOPRIGHT", -PAD, -H / 2)
   b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  if ns.MARGIN_TEXT_FONT then b.text:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then b.text:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   b.text:SetJustifyH("LEFT")
   b.text:SetWordWrap(false)
   b.text:SetPoint("LEFT", b, "TOPLEFT", PAD, -H / 2)
   b.text:SetPoint("RIGHT", b.btn, "LEFT", -8, 0)
   b.sell = ns.MarginAuction.goldButton(b, "Sell", function() MV.sell() end, nil, true)
   b.sellText = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  if ns.MARGIN_TEXT_FONT then b.sellText:SetFont(ns.MARGIN_TEXT_FONT, 12, "") end
+  if ns.MARGIN_TEXT_FONT then b.sellText:SetFont(ns.MARGIN_TEXT_FONT, 13, "") end
   b.sellText:SetJustifyH("LEFT")
   b.sellText:SetWordWrap(false)
   b:SetScript("OnEnter", function(self)

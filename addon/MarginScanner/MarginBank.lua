@@ -10,7 +10,7 @@ ns.MarginBank = ns.MarginBank or {}
 local MB = ns.MarginBank
 local function GetItemInfo(id) local f = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo if f then return f(id) end end
 
-local W, LINE_H, ROW_H, PAD, MAX_ROWS = 300, 26, 22, 10, 8
+local W, LINE_H, ROW_H, PAD, MAX_ROWS = 352, 27, 24, 10, 8
 local SELL_MIN = 10000        -- a stack worth under a gold isn't worth a line
 local GREYC, TEXTC = "|cff9ba2b8", "|cffebe8df"
 ns.MarginUI.onTheme(function(S) GREYC = S.grey TEXTC = S.text end)   -- colour theme
@@ -184,11 +184,11 @@ local function button(parent, text, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetHeight(20)
   b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  ns.MarginUI.buttonFont(b.label, 9)
+  ns.MarginUI.buttonFont(b.label, 11)
   b.label:SetPoint("CENTER", 0, 0)
   b.fill = ns.MarginUI.solidButton(b, b.label)   -- every button's look, brighter under the mouse
   b.label:SetText(text)
-  ns.MarginUI.fit(b, b.label, 12, 60)
+  ns.MarginUI.fit(b, b.label, 22, 60)
   b:SetScript("OnClick", onClick)
   ns.MarginUI.press(b, b.label)
   return b
@@ -217,7 +217,7 @@ local function build()
   ns.MarginUI.round(b, 6)
   b.list = CreateFrame("Frame", nil, b)
   b.list:SetHeight(LINE_H)
-  b.list.text = fs(b.list, 12)
+  b.list.text = fs(b.list, 13)
   b.list.text:SetPoint("LEFT", PAD, 0)
   b.list.btn = button(b.list, "Take out", function() MB.takeNext() end)
   b.list.btn:SetPoint("RIGHT", -PAD + 2, 0)
@@ -232,14 +232,14 @@ local function build()
   b.list:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   b.sell = CreateFrame("Frame", nil, b)
   b.sell:SetHeight(LINE_H)
-  b.sell.text = fs(b.sell, 12)
+  b.sell.text = fs(b.sell, 13)
   b.sell.text:SetPoint("LEFT", PAD, 0)
   b.sell.btn = button(b.sell, "Show", function() open = not open MB.refresh() end)
   b.sell.btn:SetPoint("RIGHT", -PAD + 2, 0)
-  b.sell.total = fs(b.sell, 12, "RIGHT")
+  b.sell.total = fs(b.sell, 13, "RIGHT")
   b.sell.total:SetPoint("RIGHT", b.sell.btn, "LEFT", -8, 0)
   b.rows = {}
-  b.note = fs(b, 11)
+  b.note = fs(b, 12)
   bar = b
   return b
 end
@@ -251,11 +251,11 @@ local function row(b, i)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetSize(16, 16)
   r.icon:SetPoint("LEFT", PAD + 4, 0)
-  r.name = fs(r, 11)
+  r.name = fs(r, 13)
   r.name:SetPoint("LEFT", r.icon, "RIGHT", 5, 0)
   r.btn = button(r, "Take out", function() if r.id then MB.take(r.id) end end)
   r.btn:SetPoint("RIGHT", -PAD + 2, 0)
-  r.value = fs(r, 11, "RIGHT")
+  r.value = fs(r, 13, "RIGHT")
   r.value:SetPoint("RIGHT", r.btn, "LEFT", -8, 0)
   r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
   b.rows[i] = r

@@ -25,7 +25,7 @@ MM.MENU = {
   { "Settings", function() if ns.MarginSettings then ns.MarginSettings.toggle() end end },
 }
 local menu
-local MW, IH = 190, 22
+local MW, IH = 210, 23
 local function buildMenu()
   local UI = ns.MarginUI
   local f = CreateFrame("Frame", "MarginToolsMinimapMenu", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -54,12 +54,12 @@ local function buildMenu()
       b.hot:SetColorTexture(UI.rgb("btnOn", 1))
       b.hot:Hide()
       b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      if UI.menuFont then UI.menuFont(b.text, 12) end
+      if UI.menuFont then UI.menuFont(b.text, 13) end
       b.text:SetPoint("LEFT", 9, 0)
       b.text:SetText(m[1])
       if m[3] then
         b.note = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        if UI.menuFont then UI.menuFont(b.note, 10) end
+        if UI.menuFont then UI.menuFont(b.note, 12) end
         b.note:SetTextColor(UI.rgb("grey"))
         b.note:SetPoint("RIGHT", -8, 0)
         b.note:SetText(m[3])

@@ -417,9 +417,9 @@ function MU.make()
   -- Cancel where Sell and Buy have their button, Keep in front of it at the right edge; neither ever moves
   keep:SetHeight(24)
   keep:ClearAllPoints()
-  keep:SetPoint("TOPRIGHT", -8, -50)
+  keep:SetPoint("TOPRIGHT", -8, -52)
   b:ClearAllPoints()
-  b:SetPoint("TOPLEFT", 8, -50)
+  b:SetPoint("TOPLEFT", 8, -52)
   ns.MarginUI.before(b, keep)
   b.text:SetWordWrap(false)
   b:SetScript("OnSizeChanged", function(self, w) self.text:SetWidth(math.max(1, (w or 0) - 14)) end)   -- a long name is cut short inside it
@@ -434,8 +434,8 @@ function MU.make()
   b.lookReady = nil
   b:look(false)
   f.info:ClearAllPoints()   -- (it hung off the button, which is narrower here)
-  f.info:SetPoint("TOPLEFT", 8, -79)
-  f.info:SetPoint("TOPRIGHT", -8, -79)
+  f.info:SetPoint("TOPLEFT", 8, -81)
+  f.info:SetPoint("TOPRIGHT", -8, -81)
   -- where you are in the list: a slim bar at the right, there only when the list is longer than the window
   f.track = f:CreateTexture(nil, "ARTWORK")
   f.track:SetWidth(3)

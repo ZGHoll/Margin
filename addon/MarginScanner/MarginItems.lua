@@ -568,7 +568,7 @@ local artCache, tileCache, blockCache = {}, {}, {}
 -- Beside a row of the auction house window's Buy and Sell lists while the mouse is on it: what the item does (the game's
 -- own lines) and what helps you buy or sell it. info(entry) gives { id, bag, slot, rows = { { label, value }, ... }, note }.
 -- One frame, made the first time; it follows the list, so when the row gets another item the card does too.
-local CARD_W, CARD_PAD, CARD_LINES, CARD_ROWS = 240, 11, 18, 4
+local CARD_W, CARD_PAD, CARD_LINES, CARD_ROWS = 270, 11, 18, 4
 local card
 local function lineColor(c)
   local r, g, b = c and c.r or 1, c and c.g or 1, c and c.b or 1
@@ -637,7 +637,7 @@ local function makeCard()
   f.icon:SetSize(28, 28)
   f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- without the icon's own border
   f.icon:SetPoint("TOPLEFT", CARD_PAD, -10)
-  f.name = fs(f, 13)
+  f.name = fs(f, 15)
   f.name:SetWordWrap(true)
   f.name:SetWidth(CARD_W - 2 * CARD_PAD - 37)
   f.name:SetPoint("LEFT", f.icon, "RIGHT", 9, 0)
@@ -658,15 +658,15 @@ local function makeCard()
   f.rule:SetColorTexture(ns.MarginUI.rgb("line", 1))
   f.lines, f.rows = {}, {}
   for i = 1, CARD_ROWS do
-    local r = { label = fs(f, 11), value = fs(f, 11) }
+    local r = { label = fs(f, 13), value = fs(f, 13) }
     r.label:SetTextColor(ns.MarginUI.rgb("grey"))
     r.value:SetTextColor(1, 1, 1)
     r.value:SetJustifyH("RIGHT")
-    r.label:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -8 - (i - 1) * 18)
-    r.value:SetPoint("TOPRIGHT", f.low, "TOPRIGHT", 1 - CARD_PAD, -8 - (i - 1) * 18)
+    r.label:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -8 - (i - 1) * 20)
+    r.value:SetPoint("TOPRIGHT", f.low, "TOPRIGHT", 1 - CARD_PAD, -8 - (i - 1) * 20)
     f.rows[i] = r
   end
-  f.note = fs(f, 10)
+  f.note = fs(f, 12)
   f.note:SetTextColor(ns.MarginUI.rgb("grey"))
   f.note:SetWordWrap(true)
   f.note:SetWidth(CARD_W - 2 * CARD_PAD)
@@ -675,12 +675,12 @@ local function makeCard()
 end
 -- The item's own lines, from the top down; returns how far down they end, and whether a line couldn't be measured yet.
 local function drawLines(f, list)
-  local y, unsure = 46, false
+  local y, unsure = 48, false
   y = math.max(y, 18 + (f.name:GetStringHeight() or 0))   -- (a long name on two or three lines)
   for i = 1, math.max(#list, #f.lines) do
     local l, t = f.lines[i], list[i]
     if t and not l then
-      l = { left = fs(f, 11), right = fs(f, 11) }
+      l = { left = fs(f, 13), right = fs(f, 13) }
       l.left:SetWordWrap(true)
       l.right:SetJustifyH("RIGHT")
       f.lines[i] = l
@@ -702,7 +702,7 @@ local function drawLines(f, list)
       l.right:ClearAllPoints() l.right:SetPoint("TOPRIGHT", -CARD_PAD, -y)
       l.left:Show() l.right:Show()
       local h = l.left:GetStringHeight() or 0
-      if h < 1 then h, unsure = 13, true end
+      if h < 1 then h, unsure = 15, true end
       y = y + h + 3
     else l.left:Hide() l.right:Hide() end
   end
@@ -737,11 +737,11 @@ local function drawCard(f)
     local v = d.rows[i]
     r.label:SetText(v and v[1] or "") r.value:SetText(v and v[2] or "")
   end
-  local low = 11 + #d.rows * 18
+  local low = 11 + #d.rows * 20
   f.note:SetText(d.note or "")
   if d.note then
     f.note:ClearAllPoints()
-    f.note:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -10 - #d.rows * 18)
+    f.note:SetPoint("TOPLEFT", f.low, "TOPLEFT", CARD_PAD - 1, -10 - #d.rows * 20)
     low = low + (f.note:GetStringHeight() or 12) + 8
   end
   f.low:SetHeight(low)

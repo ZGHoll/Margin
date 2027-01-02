@@ -52,7 +52,7 @@ local function build()
   -- matches Margin, Graphite and the rest
   f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   f.title:SetText("STICKY NOTE")
-  if ns.MarginUI.titleBand then f.band = ns.MarginUI.titleBand(f, f.title, 10, 11) else f.title:SetPoint("TOPLEFT", 10, -7) end
+  if ns.MarginUI.titleBand then f.band = ns.MarginUI.titleBand(f, f.title, 10) else f.title:SetPoint("TOPLEFT", 10, -7) end
   f.title:SetTextColor(ns.MarginUI.rgb("gold"))
   f.close = ns.MarginUI.close(f, function() MN.close() end)
   if f.close then f.close:ClearAllPoints() f.close:SetPoint("TOPRIGHT", -4, -3) end
