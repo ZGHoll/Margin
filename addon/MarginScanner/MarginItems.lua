@@ -820,10 +820,13 @@ end
 -- The part of a dungeon's picture that fills a card shape times as wide as it's high, never stretched: across, how much of
 -- the picture's width; mid, how far down its middle is. Only from the painting itself: on the old screens (4 to 3) the
 -- game's logo reaches 23% down and the frame starts at 80%, on the wide ones (16 to 9) a plain border does, at 16% and 84%.
+function IT.artBox(file)   -- how wide the file is for its height, and where its painting starts and ends
+  if isWide[file] then return 16 / 9, 0.165, 0.835 end
+  return 4 / 3, 0.235, 0.795
+end
 function IT.artCrop(t, file, shape, across, mid)
   if not t.SetTexCoord then return end
-  local kind, top, bottom = 4 / 3, 0.235, 0.795
-  if isWide[file] then kind, top, bottom = 16 / 9, 0.165, 0.835 end
+  local kind, top, bottom = IT.artBox(file)
   local tall = math.min(bottom - top, across / shape * kind)
   across = tall * shape / kind
   mid = math.max(top + tall / 2, math.min(bottom - tall / 2, mid))

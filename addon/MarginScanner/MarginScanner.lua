@@ -615,7 +615,7 @@ local function buildWelcome()
   local G = ns.MarginAuction and ns.MarginAuction.goldButton
   f.open = G and G(f, "Open Margin", function()
     f:Hide()
-    if ns.MarginHome and ns.MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then ns.MarginHome.toggle() end
+    if ns.MarginHome and ns.MarginHome.bring then ns.MarginHome.bring() end
   end) or CreateFrame("Button", nil, f)
   f.ok = G and G(f, "Got it", function() f:Hide() end, true) or CreateFrame("Button", nil, f)
   f.open:SetWidth(120)
@@ -763,7 +763,7 @@ local function buildPicker()
   f.go = G and G(f, "Get started", function()
     if ns.MarginSettings and ns.MarginSettings.applyDoing then pcall(ns.MarginSettings.applyDoing, f.picks) end
     f:Hide()
-    if ns.MarginHome and ns.MarginHome.toggle and not (MarginToolsHome and MarginToolsHome:IsShown()) then ns.MarginHome.toggle() end
+    if ns.MarginHome and ns.MarginHome.bring then ns.MarginHome.bring() end
   end) or CreateFrame("Button", nil, f)
   f.go:SetHeight(26)
   f.go:SetWidth(200)

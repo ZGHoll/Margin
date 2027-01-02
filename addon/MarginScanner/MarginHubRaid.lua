@@ -71,6 +71,8 @@ function HR.spec()
   return first or r.specs[1]
 end
 
+function HR.specName(s) return s and s[2] .. " " .. s[1] or nil end
+
 -- ---------------------------------------------------------------- the numbers
 local prices, pricesFrom, pricesHouse
 local function price(id)

@@ -3,7 +3,7 @@
 local HERE = arg[0]:match("^(.*)/") or "."
 dofile(HERE .. "/setup.lua")
 local A = HERE .. "/../../addon/MarginScanner/"
-for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginHubFarms" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginHubFarms" }) do dofile(A .. f .. ".lua") end
 fireAll("PLAYER_LOGIN")
 local MF, MR, HB, g = MarginFarm, MarginRun, MarginHub, MarginGold.db()
 g.house = "1:113"

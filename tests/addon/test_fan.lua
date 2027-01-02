@@ -1,0 +1,220 @@
+-- Margin Tools: getting around the window (MarginHubFan.lua): the fan it opens on, the strip of names with their pictures, the
+-- row on top of a list, and the bar it folds into.
+dofile((arg and arg[0] or ""):match("^(.*[/\\])") and (arg[0]:match("^(.*[/\\])") .. "setup.lua") or "tests/addon/setup.lua")
+local A = (ROOT and ROOT .. "/addon/MarginScanner/") or ADDON
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests", "MarginLevels", "MarginLevel", "MarginHubLevel", "MarginWatch", "MarginHubCrates", "MarginHubGoal", "MarginHubFarms" }) do dofile(A .. f .. ".lua") end
+local HB, UI = MarginHub, MarginUI
+local d = MarginGold.db()
+d.startDone, d.house = true, "1:113"
+local function plain(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function errs(n) check(n, HB.lastError == nil, HB.lastError) HB.lastError = nil end
+local function fire(f, ev)   -- a script and everything hooked onto it, as the game runs them
+  if f.scripts[ev] then f.scripts[ev](f) end
+  local h = f.hooks and rawget(f.hooks, ev)
+  if type(h) == "function" then h(f) elseif type(h) == "table" then for _, fn in ipairs(h) do fn(f) end end
+end
+-- pictures: every dungeon has one
+GetFileIDFromPath = function() return 1 end
+MarginItems.reset()
+
+-- ================ it opens on the fan
+HB.toggle()
+local F, P = MarginToolsHub, HB.pages.all.frame
+check("opens on the fan", HB.shown() and HB.current() == "all")
+errs("the fan")
+check("no strip there: it has every name itself", not F.strip:IsShown())
+do   -- every page there is can be reached from it in one click
+  local goes, missing = {}, {}
+  for _, b in ipairs(P.panels) do
+    if b:IsShown() then
+      for _, l in ipairs(b.pages) do if l:IsShown() and l.go then l.scripts.OnClick(l) goes[HB.current()] = true HB.go("all") end end
+      b.scripts.OnClick(b) goes[HB.current()] = true HB.go("all")
+    end
+  end
+  for _, b in ipairs(P.own) do b.scripts.OnClick(b) goes[HB.current()] = true HB.go("all") end
+  for key, s in pairs(HB.pages) do
+    if not s.hidden and s.section ~= "settings" and not goes[key] and (not s.show or s.show()) and s.section ~= "gold" then missing[#missing + 1] = key end
+  end
+  table.sort(missing)
+  check("every page is one click away", #missing == 0, table.concat(missing, ","))
+  errs("going everywhere from the fan")
+end
+do   -- what each page is for, said while the mouse is on its name
+  local none = {}
+  for key, s in pairs(HB.pages) do if not s.hidden and s.section ~= "settings" and not HB.SAYS[key] then none[#none + 1] = key end end
+  check("every page says what it's for", #none == 0, table.concat(none, ","))
+  local l = P.panels[4].pages[2]
+  check("the second under Prices is Flips", plain(l.text:GetText()) == "Flips", l.text:GetText())
+  fire(l, "OnEnter")
+  check("its hint is at the bottom of the window", F.hint:IsShown() and F.hint:GetText() == "Flips: listed well under what they usually go for." and not F.yours:IsShown(), F.hint:GetText())
+  fire(l, "OnLeave")
+  check("and your market is back after it", not F.hint:IsShown() and F.yours:IsShown())
+end
+
+-- ================ the strip
+local NAMES = { "all", "plan", "crafting", "gathering", "prices", "dungeons", "raid", "list", "bags", "auctions", "gold" }
+local function strip()   -- the buttons showing, in order, and where the last one ends
+  local out, x = {}, 0
+  for _, k in ipairs(NAMES) do
+    local b = F.nav[k]
+    if b:IsShown() then out[#out + 1] = b x = b.point[2] + b:GetWidth() end
+  end
+  return out, x
+end
+HB.go("crafts")
+check("inside a page the strip is there", F.strip:IsShown())
+local all, fin = strip()
+check("every section on it", #all == 11, #all)
+check("from edge to edge", math.abs(fin - HB.PW) < 0.5, fin)
+do   -- each one's point sits in the next one's notch, 3 px apart
+  local ok = true
+  for i = 2, #all do if math.abs(all[i].point[2] - (all[i - 1].point[2] + all[i - 1]:GetWidth() - 10 + 3)) > 0.01 then ok = false end end
+  check("each slots into the next", ok)
+end
+do   -- the pictures go right into the points (Zach, 01/01/2027): an upper and a lower half that meet in the middle
+  local bad = {}
+  local seen = {}
+  for _, b in ipairs(all) do
+    if b.key ~= "all" then
+      for _, t in ipairs({ b.a, b.b }) do t.v = {} t.SetVertexOffset = function(s, i, x, y) s.v[i] = { x, y } end t.SetSize = function(s, w, h) s.W, s.H = w, h end t.SetTexCoord = function(s, ...) s.u = { ... } end end
+    end
+  end
+  F.sig = "" HB.layoutStrip()
+  for i, b in ipairs(all) do
+    if b.key ~= "all" and b.a:IsShown() then
+      seen[#seen + 1] = b.key
+      local w = b:GetWidth()
+      -- the four corners of the lower edge of the upper half and the upper edge of the lower half: notch at 10, point at the very end
+      if b.a.W ~= w or b.b.W ~= w or b.a.H * 2 ~= 30 or b.a.v[4][1] ~= 0 or b.b.v[3][1] ~= 0 or b.a.v[2][1] ~= 10 or b.b.v[1][1] ~= 10 or b.a.v[3][1] ~= -10 or b.b.v[4][1] ~= -10 or b.a.v[1][1] ~= 0 or b.b.v[2][1] ~= 0 then bad[#bad + 1] = b.key end
+      -- a corner that moved shows the part of the picture under it, so nothing is skewed
+      local u, L = b.a.u, b.a.u[1]
+      local per = (u[7] - L) / w   -- (upper left at 0, lower right at w)
+      if math.abs(u[3] - (L + per * 10)) > 1e-6 or math.abs(u[5] - (L + per * (w - 10))) > 1e-6 then bad[#bad + 1] = b.key .. " skewed" end
+      if b.a.u[4] ~= b.b.u[2] then bad[#bad + 1] = b.key .. " halves" end
+      for _, x in ipairs(b.a.u) do if x < 0 or x > 1 then bad[#bad + 1] = b.key .. " outside" end end
+    end
+  end
+  check("a picture on every one", #seen >= 9, table.concat(seen, ","))
+  check("into the notch and right into the point", #bad == 0, table.concat(bad, ","))
+end
+UI.setFeature("dungeons", false)
+do
+  local now, x = strip()
+  check("a part that's off leaves no hole", #now == 10 and math.abs(x - HB.PW) < 0.5 and not F.nav.dungeons:IsShown(), #now .. " " .. x)
+  HB.go("all")
+  local n = 0 for _, b in ipairs(P.panels) do if b:IsShown() then n = n + 1 end end
+  check("nor in the fan", n == 5 and P.panels[6].x > P.panels[4].x and math.abs(P.panels[6].x + P.panels[6].w - (HB.W - 2)) < 0.5, n)
+end
+UI.setFeature("dungeons", true)
+for _, k in ipairs({ "gather", "ah", "dungeons", "raid", "gold", "ledger", "moves", "de", "cds" }) do UI.setFeature(k, false) end
+HB.go("all") HB.refresh(true)
+errs("nearly everything off")
+for _, k in ipairs({ "gather", "ah", "dungeons", "raid", "gold", "ledger", "moves", "de", "cds" }) do UI.setFeature(k, true) end
+HB.go("all") HB.refresh(true)
+errs("and on again")
+
+-- ================ the row on top
+do
+  local house = d.house
+  MarginPrices.best = MarginPrices.best or {}
+  local was = MarginPrices.best[house]
+  local function craft(n, p) return { n, p, "Tailoring", 260, 1, 100 + p % 97, 1000, p + 1000, { { 14047, "Runecloth", 4, 1000 } }, 50 } end
+  MarginPrices.best[house] = { crafts = { craft("First", 90000), craft("Second", 50000), craft("Third", 10000) } }
+  local after, wait = C_Timer.After, {}
+  C_Timer.After = function(_, fn) wait[#wait + 1] = fn end
+  local function rest() local l = wait wait = {} for _, fn in ipairs(l) do fn() end end
+  HB.open("crafts") HB.refresh(true)
+  local p = HB.pages.crafts.frame
+  local h = p.hero
+  check("the first row is on top", plain(h.name:GetText()) == "First" and plain(h.value:GetText()):find("9", 1, true) ~= nil and h.unit:GetText() == "profit each", h.name:GetText())
+  local two, three = p.L.rows[2], p.L.rows[3]
+  two.scripts.OnEnter(two)
+  check("not at once: you may only be passing", plain(h.name:GetText()) == "First")
+  two.scripts.OnLeave(two) three.scripts.OnEnter(three) rest()
+  check("the one the mouse rests on goes up", plain(h.name:GetText()) == "Third", h.name:GetText())
+  three.scripts.OnLeave(three) two.scripts.OnEnter(two) two.scripts.OnLeave(two) rest()
+  check("passing over another on the way to the button changes nothing", plain(h.name:GetText()) == "Third", h.name:GetText())
+  check("its row stays marked", three.hot:IsShown() and not two.hot:IsShown())
+  MarginPrices.best[house].crafts[3][2] = 20000
+  HB.refresh()
+  check("a redraw keeps it, with its new number", plain(h.name:GetText()) == "Third" and plain(h.value:GetText()):find("2", 1, true) ~= nil, h.value:GetText())
+  MarginShop.clear()
+  check("a second button for crafts", h.also:IsShown() and h.also.word == "Add to list", h.also.word)
+  h.also.scripts.OnClick(h.also) h.also.scripts.OnClick(h.also)
+  check("it puts the materials on the list, once a click", h.also.word == "Added 2" and MarginShop.list().buy[1][2] == 8, h.also.word)
+  check("the strip counts what's to buy", F.nav.list.note:GetText() == "1", F.nav.list.note:GetText())
+  MarginShop.clear()
+  h.go.scripts.OnClick(h.go)
+  check("its button opens it", HB.current() == "craft" and select(2, HB.current()) == "Third")
+  MarginPrices.best[house] = { crafts = {} }
+  HB.open("crafts") HB.refresh(true)
+  check("nothing to show: what the page is for", h.name:GetText() == "Best crafts" and h.line:GetText() == "What sells for more than its materials cost." and not h.go:IsShown() and not h.also:IsShown(), h.line:GetText())
+  MarginPrices.best[house] = was
+  C_Timer.After = after
+  errs("the row on top")
+end
+
+-- ================ the bar
+do
+  local house = d.house
+  local was = MarginPrices.best[house]
+  MarginPrices.best[house] = { crafts = { { "First", 90000, "Tailoring", 260, 1, 103, 1000, 91000, { { 14047, "Runecloth", 4, 1000 } }, 50 } } }
+  local function esc() for _, f in ipairs(UI.escStack()) do if f == F then return true end end return false end
+  HB.open("crafts") HB.refresh(true)
+  check("Esc closes the window", esc())
+  F.foldB.scripts.OnClick(F.foldB)
+  check("folded: the bar, no page, no footer", F.folded and F:IsShown() and F.bar:IsShown() and not F.main:IsShown() and not F.low:IsShown() and not F.head:IsShown() and not F.band:IsShown())
+  check("it says what was on top", plain(F.bar.name:GetText()) == "First" and F.bar.unit:GetText() == "profit each", F.bar.name:GetText())
+  check("the names are still there", F.strip:IsShown() and select(2, strip()) <= HB.PW - 60 + 0.5, select(2, strip()))
+  check("for the rest of Margin no page is open", not HB.shown())
+  check("Esc leaves it alone", not esc())
+  check("kept for next time", d.hubFold == true and d.barUp == true)
+  F.nav.prices.scripts.OnClick(F.nav.prices)
+  check("a name unfolds it there", not F.folded and F.main:IsShown() and HB.shown() and HB.pages[HB.current()].section == "prices" and esc())
+  check("open again: nothing kept folded", d.hubFold == nil and d.barUp == nil)
+  HB.open("crafts") HB.fold(true)
+  F.bar.go.scripts.OnClick(F.bar.go)
+  check("its button opens the thing itself", not F.folded and HB.current() == "craft")
+  HB.fold(true) HB.shut()
+  check("the x closes it", not F:IsShown() and d.barUp == nil and d.hubFold == true)
+  HB.prebuild()
+  check("closed: a /reload doesn't bring it back", not F:IsShown())
+  HB.toggle()
+  check("the minimap button brings back what you had", F:IsShown() and F.folded)
+  HB.toggle()
+  check("and closes it", not F:IsShown())
+  d.barUp = true HB.prebuild()
+  check("left up: back after a /reload", F:IsShown() and F.folded)
+  HB.open("dungeons")
+  check("a page opened from elsewhere unfolds it", not F.folded and HB.shown() and HB.current() == "dungeons")
+  HB.fold(true) MarginHome.find("ledger")
+  check("so does searching", not F.folded and F.find:GetText() == "ledger")
+  F.find:SetText("")
+  HB.fold(true) MarginHome.bring()
+  check("and Open Margin", not F.folded and HB.shown())
+  MarginPrices.best[house] = nil
+  HB.open("gold") HB.fold(true) HB.refresh()
+  errs("a bar with nothing to say")
+  HB.fold(false)
+  MarginPrices.best[house] = was
+  -- dragged, or not: where it goes back to
+  local at
+  F.GetLeft, F.GetTop = function() return 100 end, function() return at end
+  local put = {}
+  F.SetPoint = function(_, ...) put = { ... } end
+  at = 90 HB.fold(true) HB.fold(false)          -- a bar near the bottom of the screen; unfolding, the window is moved up
+  at = 620 HB.fold(true)
+  check("the bar goes back to where it was", put[5] == 90, put[5])
+  at = 90 HB.fold(false) at = 620 HB.moved() HB.fold(true)
+  check("unless you moved the window: then it stays by it", put[5] == 620, put[5])
+  errs("the bar")
+end
+-- a controller doesn't get stuck on a bar that's always up
+do
+  HB.fold(false) HB.open("home")
+  local n = #FRAMES
+  HB.fold(true) HB.fold(false) HB.fold(true) HB.fold(false)
+  check("folding makes nothing new", #FRAMES == n, #FRAMES - n)
+  errs("at the end")
+end
+done()

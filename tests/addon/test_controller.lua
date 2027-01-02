@@ -175,6 +175,7 @@ ConsolePort = nil
 
 -- ---- Margin's own windows
 dofile(A .. "MarginHub.lua")
+dofile(A .. "MarginHubFan.lua")
 dofile(A .. "MarginHubPages.lua")
 dofile(A .. "MarginHubRaid.lua")
 MarginSellQueue.make() MarginBuyQueue.make()

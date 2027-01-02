@@ -4,6 +4,7 @@ dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local ADDON = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
 dofile(ADDON .. "MarginHub.lua")
+dofile(ADDON .. "MarginHubFan.lua")
 dofile(ADDON .. "MarginHubPages.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
 dofile(ADDON .. "MarginHubBags.lua")
@@ -91,11 +92,11 @@ do
   local area, out, own = 0, 0, 0
   for _, t in ipairs(made) do
     local x, y = t.point[2], t.point[3]
-    if x < -5.01 or y > 5.01 or x + t.W > -5 + 152.6 or -y + t.H > 92 - 5 + 0.01 then out = out + 1 end
+    if x < -5.01 or y > 5.01 or x + t.W > -5 + 198.6 or -y + t.H > 92 - 5 + 0.01 then out = out + 1 end
     if t.u[1] < 0 or t.u[2] > 1.001 or t.u[3] < 0 or t.u[4] > 1.001 then out = out + 1 end
     if (t.file or 0) > 2000 then own = own + 1 else area = area + t.W * t.H end
   end
-  check("route card: the map fills it", math.abs(area - 152.5 * 92) < 1, area)
+  check("route card: the map fills it", math.abs(area - 198.5 * 92) < 1, area)
   check("route card: nothing outside it", #made > 0 and out == 0, out)
   check("route card: with what you've explored", own > 0, own)
   local n = #made
@@ -111,7 +112,7 @@ check("the craft's materials", #craft.L.data == 2 and #craft.T.data == 3)
 MarginShop.clear()
 craft.add.scripts.OnClick(craft.add)
 check("its materials go on the list", MarginShop.list() and #MarginShop.list().buy == 2)
-check("the sidebar counts them", MarginToolsHome.nav.list.note:GetText() == "2", MarginToolsHome.nav.list.note:GetText())
+check("the strip counts them", MarginToolsHome.nav.list.note:GetText() == "2", MarginToolsHome.nav.list.note:GetText())
 HB.open("market")
 do   -- the market: the list it was, or a map (12/29/2026)
   local mp = HB.pages.market.frame
@@ -165,7 +166,7 @@ check("a row opens the item", HB.current() == "item" and select(2, HB.current())
 HB.open("moves") rowsOf("moves")[1].go()
 check("an item from Price moves keeps that tab lit", HB.pages.item.tab == "moves")
 HB.toggle() HB.toggle()
-check("opened again: always on Home", HB.current() == "home")
+check("opened again: always on the fan", HB.current() == "all")
 HB.open("route", r1.id)
 local opened
 C_Map.OpenWorldMap = function(m) opened = m end
@@ -478,7 +479,8 @@ errs("settings at a group")
 MarginSettings.toggle()
 check("Settings again closes the window", not HB.shown())
 MarginHome.find("peace")
-check("find opens home with the words in the box", HB.current() == "home" and HB.pages.home.frame.search:GetText() == "peace")
+check("find puts the words in the header's box, on the page you were on", HB.shown() and HB.current() == "settings" and MarginToolsHub.find:GetText() == "peace", HB.current())
+MarginToolsHub.find:SetText("")
 MarginHome.pickHouse() check("pick a house", HB.current() == "house")
 
 -- a part turned off takes its pages (and an open one closes to the first page left)
@@ -914,7 +916,7 @@ do
   check("yours: profit after the cut, materials at today's prices", HB.yourCrafts()[1][2] == 47500 - 10000 and HB.yourCrafts()[3][2] == 85500 - 30000, HB.yourCrafts()[1][2])
   check("yours: an alt's says who, yours says what", plain(r[2].sub) == "Thornwick" and plain(r[3].sub) == "Tailoring", plain(r[2].sub) .. "/" .. plain(r[3].sub))
   check("yours: the names, as the game has them now", plain(r[1].name) == "Thing 503")
-  check("yours: three rows, and the other list has the room", p.shown == 3 and #p.M.rows == 3 and #p.L.rows == 5, #p.L.rows)
+  check("yours: three rows, and the other list has the room", p.shown == 3 and #p.M.rows == 3 and #p.L.rows == 3, #p.L.rows)
   check("yours: the best of every profession is under it", #p.L.data == 1 and plain(p.L.data[1].name) == "In the file")
   -- cheaper today than usual: that's what it sells for. Dearer today: still the usual one
   TODAY[503] = 30000 TODAY[502] = 900000 MarginHouse.rev = MarginHouse.rev + 1
@@ -950,12 +952,12 @@ do
   check("one in both lists has one profit", p.M.data[1].item == 502 and p.M.data[1].value == p.L.data[1].value and plain(p.M.data[1].mid) == "~41 a day", plain(p.M.data[1].mid))
   -- nothing known, nothing profitable
   d.recipes = {} HB.refresh()
-  check("yours: says how it fills", #p.M.data == 0 and p.M.empty:GetText():find("Open your profession once", 1, true) and p.shown == 1 and #p.L.rows == 7, p.M.empty:GetText())
+  check("yours: says how it fills", #p.M.data == 0 and p.M.empty:GetText():find("Open your profession once", 1, true) and p.shown == 1 and #p.L.rows == 5, p.M.empty:GetText())
   d.recipes = { [me] = { Tailoring = "504=1:501*90" } } HB.refresh()
   check("yours: says when nothing pays", p.M.empty:GetText():find("turns a profit", 1, true) ~= nil, p.M.empty:GetText())
   local many = {} for i = 1, 9 do P[600 + i] = 50000 + i many[i] = (600 + i) .. "=1:501*1" end
   d.recipes = { [me] = { Tailoring = table.concat(many, "|") } } MarginHouse.rev = MarginHouse.rev + 1 HB.refresh()
-  check("yours: four at most, the rest scroll", #p.M.rows == 4 and #p.M.data == 9 and p.mine.note:GetText():find("1-4 of 9", 1, true), p.mine.note:GetText())
+  check("yours: three at most, the rest scroll", #p.M.rows == 3 and #p.M.data == 9 and p.mine.note:GetText():find("1-3 of 9", 1, true), p.mine.note:GetText())
   errs("best crafts, yours on top")
 
   -- flips
@@ -969,7 +971,7 @@ do
   B.flips = {}
   deals = { { id = 702, low = 100000, usual = 200000, gain = 90000 }, { id = 701, low = 20000, usual = 41000, gain = 18950 }, { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
-  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 7)
+  check("flips: a scan: two lists", not f.box:IsShown() and f.daily:IsShown() and f.less:IsShown() and #f.D.data == 1 and #f.E.data == 2 and #f.D.rows == 1 and #f.E.rows == 5, #f.E.rows)
   check("flips: when it was", f.daily.label:GetText() == "SELLS EVERY DAY \194\183 YOUR SCAN, 4 MIN AGO", f.daily.label:GetText())
   check("flips: how many sell, how far under", plain(f.D.data[1].sub) == "~64 a day" and plain(f.D.data[1].mid):find("51%% under"), plain(f.D.data[1].mid))
   check("flips: nothing made up for the rest", f.E.data[1].sub == nil and f.E.data[1].item == 702)
@@ -1030,14 +1032,13 @@ do
   check("gold has commas", MarginGold.coins(10800000, true):find("^1,080|T") and MarginGold.coins(12345670000, true):find("^1,234,567|T") and MarginGold.coins(9990000, true):find("^999|T"), MarginGold.coins(10800000, true))
   errs("flips and crafts")
 end
--- search on every page but Home
+-- one search, in the header of every page
 do
   local F = MarginToolsHub
-  HB.open("home") check("Home has its own search", not F.find:IsShown())
-  HB.open("raid") check("every other page: one in the header", F.find:IsShown() and F.search == F.find)
+  HB.open("home") check("one search: Home has none of its own", F.search == F.find and rawget(HB.pages.home.frame, "search") == nil)
+  HB.open("raid")
   F.find:SetText("ledger") F.find.scripts.OnTextChanged(F.find)
   check("it finds things", F.results:IsShown() and #F.results.hits > 0)
-  check("Home's own box is another one", HB.pages.home.frame.results ~= F.results and not HB.pages.home.frame.results:IsShown())
   F.find.scripts.OnEnterPressed(F.find)
   check("and goes there, box empty again", F.find:GetText() == "" and not F.results:IsShown())
   errs("search")
@@ -1139,12 +1140,9 @@ end
 do
   local function wide(words, pad) local w = 0 for _, s in ipairs(words) do w = w + math.max(56, #s * 6.4 + (pad or 30) + 6) end return w + 3 * (#words - 1) end
   local dungeons = wide({ "Best dungeons", "Solo farms", "Your runs", "Leaderboards" })
-  check("Dungeons: the time picks don't fit beside the tabs, so they have their own line", dungeons + wide({ "30 min", "1 hour", "2 hours", "Any" }) > HB.PW)
+  check("Dungeons: the time picks fit beside the tabs, with their question", dungeons + 10 + 87 + 12 + wide({ "30 min", "1 hour", "2 hours", "Any" }, 22) <= HB.PW, dungeons + 109 + wide({ "30 min", "1 hour", "2 hours", "Any" }, 22))
   check("Solo farms: its two picks fit", dungeons + 10 + wide({ "All", "For a warlock" }) <= HB.PW, dungeons + wide({ "All", "For a warlock" }))
   check("Market: Map and List fit beside every tab", wide({ "Market", "Flips", "Price moves", "Disenchant", "Watching" }) + 10 + wide({ "List", "Map" }) <= HB.PW)
-  HB.open("dungeons")
-  local p = HB.pages.dungeons.frame
-  check("Dungeons: the picks' line is under the tabs, the list under it", p.under >= p.top + 24, p.under)
 end
 -- 12/28: how long have you got, on Dungeons
 do
@@ -1159,42 +1157,43 @@ do
   local p = HB.pages.dungeons.frame
   local half, one, two, any = p.times[1], p.times[2], p.times[3], p.times[4]
   local function names() local o = {} for _, r in ipairs(rowsOf("dungeons")) do o[#o + 1] = tostring(r.name):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end return table.concat(o, ",") end
-  check("time: Any to begin with, the list as it was", any.on and not p.big:IsShown() and names() == "Fast Keep,Long Spire,Tiny Hall,Low Mine,Huge Depths", names())
+  check("time: Any to begin with, the list as it was", any.on and p.hero.name:GetText():find("Fast Keep", 1, true) ~= nil and names() == "Fast Keep,Long Spire,Tiny Hall,Low Mine,Huge Depths", names())
   local full = #p.L.rows
+  local function big() return (p.hero.name:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
   one.scripts.OnClick(one)
-  check("an hour: what pays the most in it, not per hour", one.on and not any.on and p.big:IsShown() and p.big.name:GetText() == "Long Spire" and d.dungeonTime == 60, p.big.name:GetText())
-  check("an hour: once, from real clears", p.big.sub:GetText():find("One clear, 60 min", 1, true) == 1, p.big.sub:GetText())
-  check("an hour: twice beats once, and what doesn't fit isn't there", names() == "Tiny Hall,Fast Keep", names())
-  check("an hour: how often and how long", rowsOf("dungeons")[1].mid:find("2 clears", 1, true) and rowsOf("dungeons")[1].mid:find("56 min", 1, true) ~= nil, rowsOf("dungeons")[1].mid)
-  check("the list is shorter under the card, and inside its panel", #p.L.rows < full and 32 + #p.L.rows * HB.TALL <= HB.PH - p.under - 104 - HB.GAP, #p.L.rows)
+  check("an hour: what pays the most in it, not per hour", one.on and not any.on and big() == "Long Spire" and d.dungeonTime == 60, big())
+  check("an hour: once, from real clears", p.hero.line:GetText():find("One clear, 60 min", 1, true) == 1, p.hero.line:GetText())
+  check("an hour: twice beats once, and what doesn't fit isn't there", names() == "Long Spire,Tiny Hall,Fast Keep", names())
+  check("an hour: how often and how long", rowsOf("dungeons")[2].mid:find("2 clears", 1, true) and rowsOf("dungeons")[2].mid:find("56 min", 1, true) ~= nil, rowsOf("dungeons")[2].mid)
+  check("the list is inside its panel", 32 + #p.L.rows * HB.TALL <= HB.PH - p.top, #p.L.rows)
   half.scripts.OnClick(half)
-  check("half an hour: the only one that fits, an estimate says about", p.big.name:GetText() == "Tiny Hall" and p.big.sub:GetText():find("about 28 min", 1, true) ~= nil, p.big.sub:GetText())
-  check("half an hour: what's worth a few minutes more, and no other", names() == "Fast Keep" and p.box.label:GetText() == "WITH A FEW MINUTES MORE" and rowsOf("dungeons")[1].mid:find("needs 32 min", 1, true) ~= nil, names())
+  check("half an hour: the only one that fits, an estimate says about", big() == "Tiny Hall" and p.hero.line:GetText():find("about 28 min", 1, true) ~= nil, p.hero.line:GetText())
+  check("half an hour: what's worth a few minutes more, and no other", names() == "Tiny Hall,With a few minutes more:,Fast Keep" and rowsOf("dungeons")[3].mid:find("needs 32 min", 1, true) ~= nil, names())
   do   -- one more that fits: then the line stands between them
     local short = row("Short Hall", 20000, 20, "55-60")
     table.insert(MarginPrices.dungeons[h], short) HB.refresh()
-    check("half an hour: what fits, then what needs a little longer, told apart", names() == "Short Hall,With a few minutes more:,Fast Keep", names())
+    check("half an hour: what fits, then what needs a little longer, told apart", names() == "Tiny Hall,Short Hall,With a few minutes more:,Fast Keep", names())
     table.remove(MarginPrices.dungeons[h]) HB.refresh()
   end
   two.scripts.OnClick(two)
-  check("two hours: three clears", p.big.name:GetText() == "Long Spire" and rowsOf("dungeons")[1].mid:find("4 clears", 1, true) ~= nil and names() == "Tiny Hall,Fast Keep", names())
-  p.big.scripts.OnClick(p.big)
-  check("the card opens its dungeon", HB.current() == "dungeon")
+  check("two hours: three clears", big() == "Long Spire" and rowsOf("dungeons")[2].mid:find("4 clears", 1, true) ~= nil and names() == "Long Spire,Tiny Hall,Fast Keep", names())
+  p.hero.go.scripts.OnClick(p.hero.go)
+  check("its button opens the dungeon", HB.current() == "dungeon")
   HB.open("home") HB.open("dungeons")
-  check("the pick is remembered", two.on and p.big:IsShown())
+  check("the pick is remembered", two.on and big() == "Long Spire")
   level = 20
   half.scripts.OnClick(half)
-  check("level 20, half an hour: only its own dungeons, close by", not p.big:IsShown() and names() == "Low Mine" and p.box.label:GetText():find("CLOSE", 1, true) ~= nil and #p.L.rows == full, names())
+  check("level 20, half an hour: only its own dungeons, close by", names() == "Low Mine" and p.box.label:GetText():find("CLOSE", 1, true) ~= nil and #p.L.rows == full, names())
   level = 54
   one.scripts.OnClick(one)
-  check("two levels short is close enough, as on the site", p.big.name:GetText() == "Long Spire" and names() == "Tiny Hall", names())
+  check("two levels short is close enough, as on the site", big() == "Long Spire" and names() == "Long Spire,Tiny Hall", names())
   level = 10 HB.refresh()
-  check("no dungeon for the level: all of them, and it says so", not p.big:IsShown() and #rowsOf("dungeons") == 5 and p.box.label:GetText():find("NOTHING AT YOUR LEVEL", 1, true) ~= nil, p.box.label:GetText())
+  check("no dungeon for the level: all of them, and it says so", #rowsOf("dungeons") == 5 and p.box.label:GetText():find("NOTHING AT YOUR LEVEL", 1, true) ~= nil, p.box.label:GetText())
   level = 60
   MarginPrices.dungeons = { [h] = { row("Long Spire", 595000, 60, "55-60", 1) } } HB.refresh()
-  check("one that fits and nothing else", p.big:IsShown() and names() == "Nothing else near your level does.", names())
+  check("one that fits and nothing else", big() == "Long Spire" and names() == "Long Spire", names())
   MarginPrices.dungeons = { [h] = {} } HB.refresh()
-  check("no values: no picks, no card", not p.big:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0)
+  check("no values: no picks, and the top says what the page is for", big() == "Best dungeons" and not p.hero.go:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0, big())
   MarginPrices.dungeons = real HB.refresh()
   any.scripts.OnClick(any)
   check("Any again: nothing kept", d.dungeonTime == nil and #p.L.rows == full)

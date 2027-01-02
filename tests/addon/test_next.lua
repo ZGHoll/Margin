@@ -3,7 +3,7 @@
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local A = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
-for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(A .. f .. ".lua") end
 fireAll("PLAYER_LOGIN")
 local HB, d = MarginHub, MarginGold.db()
 d.house, d.startDone = "1:113", true
@@ -56,7 +56,7 @@ ANS.sell.total = 453700
 
 -- on Home
 HB.refresh()
-check("the panel, four lines, and what it all comes to", p.next.shown and #p.next.L.rows == 4 and plain(p.next.note.text):find("within reach", 1, true), #p.next.L.rows)
+check("the panel, four lines, and what it all comes to", p.next.shown and #p.next.L.rows == 4 and plain(p.h.under.text) == "ready for you" and plain(p.h.big.text) ~= "", #p.next.L.rows)
 check("Your auctions steps aside: its news is in there", not p.auctions.shown)
 local row = p.next.L.rows[1]
 local went HB.showSell = function() went = "sell" end

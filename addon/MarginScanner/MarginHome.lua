@@ -2068,6 +2068,7 @@ function HOME.pickHouse()
 end
 
 function HOME.prebuild() frame = frame or build() end
+function HOME.bring() if not (MarginToolsHome and MarginToolsHome:IsShown()) then HOME.toggle() end end   -- (open, if it isn't)
 function HOME.toggle()
   if ns.MarginUI and ns.MarginUI.used then ns.MarginUI.used("home") end
   frame = frame or build()

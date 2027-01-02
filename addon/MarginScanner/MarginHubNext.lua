@@ -58,7 +58,7 @@ local function mail(out)
   end
   if n == 0 then return end
   local ago = since and time() - since or 0
-  out[#out + 1] = { key = "mail", icon = "Interface\\Icons\\INV_Letter_15", name = n == 1 and "Take your sale out of the mailbox" or "Take " .. n .. " sales out of the mailbox",
+  out[#out + 1] = { key = "mail", icon = "Interface\\Icons\\INV_Letter_15", name = n == 1 and "Take your sale out of the mailbox" or "Take " .. n .. " sales out of the mailbox", short = n == 1 and "1 sale in the mail" or n .. " sales in the mail",
     sub = "at any mailbox", gold = gold, mid = ago >= 3600 and "waiting " .. (ago >= 86400 and math.floor(ago / 86400) .. "d" or math.floor(ago / 3600) .. "h") or "" }
 end
 local function cooldowns(out)
@@ -98,7 +98,7 @@ local function undercut(out)
     end
   end
   if #list == 0 then return end
-  out[#out + 1] = { key = "under", icon = pic, name = #list == 1 and list[1] .. " is undercut" or #list .. " of your auctions are undercut",
+  out[#out + 1] = { key = "under", icon = pic, name = #list == 1 and list[1] .. " is undercut" or #list .. " of your auctions are undercut", short = #list .. " undercut",
     sub = (#list == 1 and "Put it" or names(list, ROOM - 150) .. ". Put them") .. " back up in three clicks", gold = gold, act = "Show", go = function() HB.go("auctions") end }
 end
 local function bags(out)
@@ -107,7 +107,7 @@ local function bags(out)
   if #A.sell > 0 and A.sell.total >= LEAST then
     local list = {}
     for i, e in ipairs(A.sell) do list[i] = name(e.id) end
-    out[#out + 1] = { key = "post", icon = icon(A.sell[1].id), name = #list == 1 and "Post " .. list[1] or "Post " .. #list .. " things from your bags",
+    out[#out + 1] = { key = "post", icon = icon(A.sell[1].id), name = #list == 1 and "Post " .. list[1] or "Post " .. #list .. " things from your bags", short = #list == 1 and "Post " .. list[1] or "Post " .. #list .. " things",
       sub = #list == 1 and "it's in your bags" or names(list, ROOM), gold = A.sell.total, act = "Show", go = function() HB.showSell() end }
   end
   if #A.de > 0 and A.de.total >= LEAST then
@@ -136,7 +136,7 @@ function HB.buildNext(p)
 end
 -- At y with this much room: how high it is (0: nothing to do, or no room for a line).
 function HB.drawNext(b, y, room, fresh)
-  local lines, total = HB.nextLines()
+  local lines = HB.nextLines()
   local n = math.min(#lines, MAX, math.floor((room - 36) / HB.TALL))
   b:SetShown(n > 0)
   if n <= 0 then return 0 end
@@ -148,7 +148,7 @@ function HB.drawNext(b, y, room, fresh)
     l.value = l.gold and l.gold > 0 and (l.plus and GREEN .. "+" .. coins(l.gold) .. "|r" or coins(l.gold)) or ""
     if l.sub then l.sub = grey(l.sub) end
   end
-  ns.MarginUI.setText(b.note, total > 0 and "about " .. S("text") .. coins(total) .. "|r" .. grey(" within reach") or "")
+  ns.MarginUI.setText(b.note, n < #lines and grey(n .. " of " .. #lines) or "")   -- (what they come to is at the top of the page)
   b.L.set(lines, not fresh)
   return 36 + n * HB.TALL
 end

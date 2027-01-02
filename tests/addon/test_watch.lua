@@ -5,7 +5,7 @@ AuctionHouseFrame = nil
 local clicked
 hooksecurefunc = function(name, fn) if name == "HandleModifiedItemClick" then clicked = fn end end
 HandleModifiedItemClick = function() end
-for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginWatch" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginWatch" }) do dofile(A .. f .. ".lua") end
 fireAll("PLAYER_LOGIN")
 local W, HB, IT = MarginWatch, MarginHub, MarginItems
 local g = MarginGold.db()

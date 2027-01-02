@@ -1,6 +1,6 @@
--- Margin Tools 2.0: one window for everything (Zach's mockups, 12/21/2026). A sidebar with margintools.app's sections in
--- the site's order, then what's yours; each section's tabs along the top of its page. This file is the window and the
--- pieces pages are made of; the pages themselves are in MarginHubPages.lua.
+-- Margin Tools: one window for everything. It opens on a fan of pictures, one a section, with every page's name on it; inside a
+-- page the sections are a strip along the top, and the window folds up into a bar (MarginHubFan.lua; Zach, 01/01/2027: "Fan with
+-- Bar"). This file is the window and the pieces pages are made of; the pages themselves are in MarginHubPages.lua.
 --  * A page is built the first time it's opened and redrawn only while it's on screen.
 --  * Nothing here works anything out: pages read the same functions as the tooltips and the old home window.
 --  * A part turned off in Settings > Features takes its page (or tab) with it.
@@ -9,9 +9,10 @@ local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so
 local HB = {}
 ns.MarginHub = HB
 
-local W, HEAD, MID, FOOT = 840, 46, 474, 44
-local SIDE = 172
-HB.PW, HB.PH = 640, 450      -- a page's own room, inside the padding
+local W, HEAD, STRIP, FOOT = 860, 44, 38, 40
+HB.PW, HB.PH = 824, 450      -- a page's own room, inside the padding
+local TALL = HEAD + STRIP + 8 + HB.PH + FOOT
+HB.W, HB.HEAD, HB.STRIP, HB.TOP = W, HEAD, STRIP, HEAD + STRIP
 HB.GAP = 10
 
 local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
@@ -60,6 +61,7 @@ function HB.panel(parent, x, y, w, h, label)
   p:SetSize(w, h)
   p:SetPoint("TOPLEFT", x, -y)
   p.w, p.h = w, h
+  p:Show()
   p.fill = p:CreateTexture(nil, "BACKGROUND")
   p.fill:SetAllPoints()
   ns.MarginUI.onTheme(function()
@@ -227,8 +229,8 @@ end
 -- bigger icon (or art, a dungeon's picture), and a soft bar as long as part (0 to 1) says. Under the mouse a row becomes an
 -- arrow. opts.act: a button at the right of each row (r.act its word); without the word, its middle stands there in grey.
 -- r.on (a tall row): picked, the whole row in gold light. opts.right: what a right-click on a row does. opts.lead: a first column that wide, before the icon (r.lead).
-local ROW, TALL = 27, 37
-HB.TALL = TALL
+local ROW, HIGH = 27, 37
+HB.TALL = HIGH
 -- A strip that ends in a point, see-through at its left: the soft bar, and the row under the mouse.
 local function strip(b, sub, point)
   local o = { on = false }
@@ -347,10 +349,11 @@ local function drawRows(L)
       end
       b:EnableMouse((r.go or r.tip or (HB.ITEM_TIPS and r.item)) and true or false)
       b:Show()
+      if L.hero then b.hot:SetShown(b.over and r.go ~= nil or L.hero.is(L, r)) end
       -- scrolled or refreshed under the mouse: the tooltip follows to the item that's there now
       if b.over and b.tipped ~= (r.item or r.name) then rowTip(b) end
     else
-      b.r = nil
+      b.r = false
       b:Hide()
       if b.over then b.over = false GameTooltip:Hide() end
     end
@@ -363,10 +366,10 @@ end
 function HB.rows(panel, opts)
   opts = opts or {}
   local top = opts.top or (panel.label and 32 or 8)
-  local L = { rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
+  local L = { panel = panel, hero = false, rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
     whole = opts.whole and panel.w or nil }
   L.tall, L.act, L.w, L.lead = opts.tall and true or nil, opts.act, panel.w, opts.lead
-  local ROW = opts.tall and TALL or ROW
+  local ROW = opts.tall and HIGH or ROW
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
   for i = 1, n do
     local b = CreateFrame("Button", nil, panel)
@@ -393,7 +396,8 @@ function HB.rows(panel, opts)
     b.value = text(b, opts.tall and 13 or 12, nil, "RIGHT")
     if opts.tall then b.low = text(b, 11, "grey") end
     if opts.act then
-      b.act = HB.link(b, "", function() if b.r and b.r.go then b.r.go() end end)
+      b.r, b.over = false, false
+    b.act = HB.link(b, "", function() if b.r and b.r.go then b.r.go() end end)
       b.act:SetPoint("RIGHT", -14, 0)
       b.act.word = false
       b.side = text(b, 11, "grey", "RIGHT")
@@ -407,9 +411,14 @@ function HB.rows(panel, opts)
       if not r then return end
       if r.go then self.hot:Show() end
       self.over = true
+      if L.hero and r.go then L.hero.point(L, self) end
       rowTip(self)
     end)
-    b:SetScript("OnLeave", function(self) self.over = false self.hot:Hide() GameTooltip:Hide() end)
+    b:SetScript("OnLeave", function(self)
+      self.over = false
+      self.hot:SetShown(L.hero and self.r and L.hero.is(L, self.r) or false)
+      GameTooltip:Hide()
+    end)
     b:SetScript("OnHide", function(self)
       self.hot:Hide()
       if self.over then self.over = false GameTooltip:Hide() end
@@ -444,7 +453,7 @@ function HB.rows(panel, opts)
     if L.all == nil then L.all = L.rows end
     if #L.rows == k then return end
     L.rows = {}
-    for i, b in ipairs(L.all) do if i <= k then L.rows[i] = b else b.r = nil b:Hide() end end
+    for i, b in ipairs(L.all) do if i <= k then L.rows[i] = b else b.r = false b:Hide() end end
   end
   function L.set(data, keep)   -- keep: a redraw of the same list stays where you scrolled to
     L.data = data
@@ -479,6 +488,85 @@ function HB.head(p, y)
   return h
 end
 
+-- What a list's row says, big, over the picture at the top of its page (the website's "one answer"): its name, its number, one
+-- line and a button that opens it. The first row to start with, then whichever one the mouse rests on: going up to the button
+-- past other rows doesn't change it. opts: unit (what the number is), open (the button's word). r.unit, r.line and
+-- r.also ({ word, what it does }, a second button) are the row's own; r.art a dungeon, r.route a farm route: its picture.
+HB.HERO = 88
+local REST = 0.13   -- this long on a row before it goes on top
+function HB.hero(p, opts)
+  local h = { L = false, r = false, lists = {}, turn = 0 }
+  local y = p.top - HB.HERO
+  h.name = text(p, 24, "white")
+  h.name:SetPoint("TOPLEFT", 1, -y)
+  h.name:SetPoint("RIGHT", -3, 0)
+  h.value = text(p, 18)
+  h.value:SetPoint("TOPLEFT", 1, -y - 31)
+  h.unit = text(p, 12)
+  h.unit:SetPoint("BOTTOMLEFT", h.value, "BOTTOMRIGHT", 7, 1)
+  h.line = text(p, 12)
+  h.line:SetPoint("TOPLEFT", 1, -y - 57)
+  h.go = HB.button(p, opts.open or "Open it", function() if h.r and h.r.go then h.r.go() end end)
+  h.also = HB.button(p, "", function() if h.r and h.r.also then h.r.also[2]() end end)
+  h.also.word = ""
+  function h.add(L) L.hero = h h.lists[#h.lists + 1] = L return L end
+  function h.is(L, r) return h.r and h.L == L and r ~= nil and h.r.name == r.name and h.r.item == r.item and r.go ~= nil end
+  function h.show(L, r)
+    h.L, h.r = L or false, r or false
+    for _, x in ipairs({ h.value, h.unit, h.go }) do x:SetShown(r ~= nil) end
+    h.also:SetShown(r ~= nil and r.also ~= nil)
+    for _, l in ipairs(h.lists) do
+      for _, b in ipairs(l.rows) do if b.r then b.hot:SetShown(b.over and b.r.go ~= nil or h.is(l, b.r)) end end
+    end
+    if not r then   -- an empty list: what the page is for
+      local spec = HB.pages[HB.current() or ""]
+      ns.MarginUI.setText(h.name, spec and spec.label or "")
+      ns.MarginUI.setText(h.line, spec and HB.SAYS[spec.key] and HB.SAYS[spec.key]:gsub("^%l", string.upper) .. "." or "")
+      HB.picked = nil
+      HB.band()
+      return
+    end
+    local also = r.also and h.also
+    if also and h.also.word ~= r.also[1] then
+      h.also.word = r.also[1]
+      h.also:SetLabel(r.also[1])
+      ns.MarginUI.fit(h.also, h.also.text, 34, 60)
+    end
+    h.go:ClearAllPoints()
+    if also then
+      h.also:ClearAllPoints()
+      h.also:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -p.top + 10)
+      ns.MarginUI.before(h.go, h.also)
+    else h.go:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -p.top + 10) end
+    ns.MarginUI.setText(h.name, r.name)
+    ns.MarginUI.setText(h.value, r.big or r.value)
+    ns.MarginUI.setText(h.unit, r.unit or opts.unit or "")
+    local room = HB.PW - h.go:GetWidth() - (also and h.also:GetWidth() or 0) - 24
+    local sub, mid = r.line or r.sub or "", r.line and "" or r.mid or ""
+    ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("grey") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)
+    HB.picked = { page = HB.current(), name = r.name, value = r.big or r.value, unit = r.unit or opts.unit or "", line = h.line:GetText() or "", go = r.go, open = opts.open, art = r.art, route = r.route }
+    HB.band(r.art, r.route)
+  end
+  function h.point(L, b)   -- the mouse is on a row
+    h.turn = h.turn + 1
+    local mine, r = h.turn, b.r
+    if h.is(L, r) then return end
+    C_Timer.After(REST, function() if h.turn == mine and b.over and b.r == r and HB.shown() and HB.pages[HB.current()].frame == p then h.show(L, r) end end)
+  end
+  function h.settle(fresh)   -- after a redraw: the same one with its new numbers, or the first there is
+    local L, r
+    if h.r and not fresh then
+      for _, l in ipairs(h.lists) do for _, x in ipairs(l.data) do if not r and h.is(l, x) then L, r = l, x end end end
+    end
+    for _, l in ipairs(h.lists) do
+      if not r and l.panel:IsShown() then for _, x in ipairs(l.data) do if x.go then L, r = l, x break end end end
+    end
+    h.show(L, r)
+  end
+  p.hero = h
+  return h
+end
+
 -- The Windows app puts new prices in the addon's folder about every hour; the game only reads them at login and /reload.
 -- So: a Reload button once yours are over 2 hours old, with the app, never in a fight, and not twice for the same prices.
 
@@ -506,7 +594,8 @@ local SECTION = {
 }
 local pages, bySection = {}, {}
 for _, s in ipairs(ORDER) do bySection[s] = {} end
-HB.pages, HB.ORDER = pages, ORDER
+HB.pages, HB.ORDER, HB.SECTION, HB.bySection = pages, ORDER, SECTION, bySection
+bySection.all = {}   -- (the fan: every section at once, in none of them)
 function HB.add(section, spec)
   spec.section = section
   pages[spec.key] = spec
@@ -541,115 +630,6 @@ local function namesMissing()
 end
 local past = {}                    -- the pages before this one, for Back: { key, arg, tab }, newest last
 
-local function arrowShape(b, w)    -- the picked section: a body and an 11 px point, like the buttons
-  local fill = b:CreateTexture(nil, "BACKGROUND")
-  local tip = b:CreateTexture(nil, "BACKGROUND")
-  if ns.MarginUI.litTexture(fill, "ButtonBody", 8, 8, 0, 8) then
-    fill:SetPoint("TOPLEFT")
-    fill:SetPoint("BOTTOMRIGHT", -11, 0)
-    tip:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
-    tip:SetPoint("TOPRIGHT")
-    tip:SetPoint("BOTTOMRIGHT")
-    tip:SetWidth(11)
-  else
-    fill:SetAllPoints()
-    fill:SetColorTexture(1, 1, 1, 1)
-    tip:Hide()
-  end
-  ns.MarginUI.dipAs(b, function(y)
-    fill:SetPoint("TOPLEFT", 0, y)
-    fill:SetPoint("BOTTOMRIGHT", tip:IsShown() and -11 or 0, y)
-    tip:SetPoint("TOPRIGHT", 0, y)
-    tip:SetPoint("BOTTOMRIGHT", 0, y)
-    if rawget(b, "icon") then b.icon:SetPoint("LEFT", 12, y) end
-  end, function(on) if on then ns.MarginUI.darker(fill) ns.MarginUI.darker(tip) else HB.paintSide() end end)
-  return function(state)   -- "on", "hot" or nil
-    local r, g, bl = ns.MarginUI.rgb(state == "on" and "btnHot" or "btn")
-    local a = state == "on" and 1 or state == "hot" and 0.6 or 0
-    fill:SetVertexColor(r, g, bl, a)
-    tip:SetVertexColor(r, g, bl, a)
-  end
-end
-
-local function buildSide(f)
-  f.nav = {}
-  for _, key in ipairs(ORDER) do
-    local spec = SECTION[key]
-    local b = CreateFrame("Button", nil, f)
-    b:SetSize(SIDE - 10, 34)
-    b.key = key
-    b.paint = arrowShape(b)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetSize(17, 17)
-    b.icon:SetPoint("LEFT", 12, 0)
-    b.icon:SetTexture(ns.MarginUI.MEDIA .. spec[2])
-    b.name = text(b, 13, "grey")
-    b.name:SetPoint("LEFT", 39, 0)
-    b.name:SetText(spec[1])
-    b.note = text(b, 11, "label", "RIGHT")
-    b.note:SetPoint("RIGHT", -16, 0)
-    b:SetScript("OnEnter", function(self) self.hot = true HB.paintSide() end)
-    b:SetScript("OnLeave", function(self) self.hot = nil HB.paintSide() end)
-    b:SetScript("OnHide", function(self) self.hot = nil end)
-    b:SetScript("OnClick", function(self) HB.section(self.key) end)
-    ns.MarginUI.press(b, b.name)
-    f.nav[key] = b
-  end
-  f.yours = text(f, 10, "label")
-  ns.MarginUI.sectionLabel(f.yours, 10)
-  f.yours:SetText("YOURS")
-end
-function HB.paintSide()
-  if not frame then return end
-  local on = current and pages[current] and pages[current].section
-  for key, b in pairs(frame.nav) do
-    local picked, hot = key == on, rawget(b, "hot") == true
-    b.paint(picked and "on" or hot and "hot" or nil)
-    if picked or hot then b.name:SetTextColor(1, 1, 1) else b.name:SetTextColor(ns.MarginUI.rgb("grey")) end
-    if picked then b.icon:SetVertexColor(ns.MarginUI.rgb("goldHi", 1))
-    elseif hot then b.icon:SetVertexColor(1, 1, 1, 1)
-    else b.icon:SetVertexColor(ns.MarginUI.rgb("grey", 1)) end
-  end
-end
--- Where each section sits: a part that's turned off leaves no hole.
-local function layoutSide()
-  local y = HEAD + 12
-  local yours = false
-  for _, key in ipairs(ORDER) do
-    local b = frame.nav[key]
-    b:ClearAllPoints()
-    if #HB.tabsOf(key) == 0 then
-      b:Hide()
-    elseif key == "settings" then
-      b:SetPoint("BOTTOMLEFT", 10, FOOT + 10)
-      b:Show()
-    else
-      if not yours and (key == "list" or key == "bags" or key == "auctions" or key == "gold") then
-        yours = true
-        frame.yours:SetPoint("TOPLEFT", 22, -y - 10)
-        y = y + 30
-      end
-      b:SetPoint("TOPLEFT", 10, -y)
-      b:Show()
-      y = y + 36
-    end
-  end
-  frame.yours:SetShown(yours)
-end
--- The small notes beside your things: how many on the list, auctions undercut.
-function HB.notes()
-  if not frame then return end
-  local l = ns.MarginShop and ns.MarginShop.list and ns.MarginShop.list()
-  local todo = 0
-  for _, e in ipairs(l and l.buy or {}) do if ns.MarginShop.owned(e[1]) < e[2] then todo = todo + 1 end end
-  ns.MarginUI.setText(frame.nav.list.note, todo > 0 and tostring(todo) or "")
-  local asks = ns.MarginRequests and ns.MarginRequests.on() and select(2, ns.MarginRequests.inbox()) or 0
-  ns.MarginUI.setText(frame.nav.crafting.note, asks > 0 and tostring(asks) or "")
-  local s = ns.MarginUndercut and ns.MarginUndercut.snapshot and ns.MarginUndercut.snapshot()
-  local under = s and s.at and (s.under or 0) or 0
-  ns.MarginUI.setText(frame.nav.auctions.note, under > 0 and ("|cffff7b7b" .. under .. "|r") or "")   -- (the word doesn't fit beside the name)
-end
-
 -- A page's tabs, along its top (none when its section has just one page).
 local function layoutTabs()
   for _, b in ipairs(frame.tabs) do b:Hide() end
@@ -663,6 +643,8 @@ local function layoutTabs()
     if not b then
       b = HB.pick(frame.main, nil, 26)
       b:SetScript("OnClick", function(self) HB.go(self.page) end)
+      b.page = false
+      HB.says(b, function() return b.page and HB.pageSays(b.page) end)
       frame.tabs[i] = b
     end
     b.page = t.key
@@ -687,7 +669,8 @@ end
 
 local function build()
   local f = CreateFrame("Frame", "MarginToolsHub", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-  f:SetSize(W, HEAD + MID + FOOT)
+  f.folded = false
+  f:SetSize(W, TALL)
   f:SetPoint("CENTER", 0, 40)
   f:SetFrameStrata("FULLSCREEN")   -- as the old home window: over other addons' buttons, under Margin's own pop-ups
   f:SetClampedToScreen(true)
@@ -695,25 +678,38 @@ local function build()
   f:SetMovable(true)
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
-  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() HB.pin() HB.moved() end)
   if f.SetBackdrop then
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     f:SetBackdropColor(ns.MarginUI.rgb("navy", 1))
     f:SetBackdropBorderColor(ns.MarginUI.rgb("line", 1))
   end
   ns.MarginUI.round(f, 6)
-  -- header: the logo and name, Back; at the right your market, how old the prices are, the x
-  f.logo = f:CreateTexture(nil, "ARTWORK")
+  local over = CreateFrame("Frame", nil, f)   -- the logo and the x: on the bar's picture too
+  over:SetPoint("TOPLEFT")
+  over:SetPoint("TOPRIGHT")
+  over:SetHeight(HEAD)
+  over:SetFrameLevel(f:GetFrameLevel() + 6)
+  f.logo = over:CreateTexture(nil, "ARTWORK")
   f.logo:SetTexture(ns.MarginUI.MEDIA .. "Logo")
   f.logo:SetSize(26, 26)
-  f.logo:SetPoint("TOPLEFT", 14, -10)
-  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  f.logo:SetPoint("TOPLEFT", 14, -9)
+  f.close = ns.MarginUI.close(over, function() HB.shut() end)
+  f.close:ClearAllPoints()
+  f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -14, -14)
+  -- header (gone while it's a bar): the name, Back; at the right the search, Settings, Fold up
+  local top = CreateFrame("Frame", nil, f)
+  top:SetPoint("TOPLEFT")
+  top:SetPoint("TOPRIGHT")
+  top:SetHeight(HEAD)
+  f.head = top
+  f.title = top:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   if ns.MARGIN_TITLE_FONT then f.title:SetFont(ns.MARGIN_TITLE_FONT, 18, "") end
   f.title:SetTextColor(ns.MarginUI.rgb("goldHi"))
   f.title:SetPoint("LEFT", f.logo, "RIGHT", 9, -1)
   f.title:SetText("Margin Tools")
-  f.back = CreateFrame("Button", nil, f)
-  f.back:SetHeight(26)
+  f.back = CreateFrame("Button", nil, top)
+  f.back:SetHeight(24)
   f.back.text = text(f.back, 11)
   f.back.text:SetText("Back")
   ns.MarginUI.backButton(f.back, f.back.text)
@@ -722,70 +718,80 @@ local function build()
   f.back:SetScript("OnClick", function() ns.MarginUI.click() HB.back() end)
   ns.MarginUI.press(f.back, f.back.text)
   f.back:Hide()
-  -- search, on every page but Home (which has the big one): between Back and the market, its results wider than it
-  local find = ns.MarginHome.buildSearch(f, 0, 0, 120, 26)
+  f.foldB = HB.link(top, "Fold up", function() HB.fold(true) end)
+  f.foldB:SetPoint("RIGHT", f, "TOPRIGHT", -40, -22)
+  f.gear = HB.iconButton(top, "NavSettings", function() HB.go("settings") end, "Settings: everything you can change.")
+  f.gear:SetPoint("RIGHT", f.foldB, "LEFT", -10, 0)
+  local find = ns.MarginHome.buildSearch(top, 0, 0, 250, 26)
+  f.search, f.results = find, top.results
   find:ClearAllPoints()
-  find:SetPoint("LEFT", f.back, "RIGHT", 14, 0)
-  find.hint:SetText("Search")
+  find:SetPoint("RIGHT", f.gear, "LEFT", -10, 0)
+  find.hint:SetText("Search items, pages, settings")
   f.results:ClearAllPoints()
-  f.results:SetPoint("TOPLEFT", find, "BOTTOMLEFT", 0, -2)
+  f.results:SetPoint("TOPRIGHT", find, "BOTTOMRIGHT", 0, -2)
   f.results:SetWidth(380)
   f.results:SetFrameLevel(f:GetFrameLevel() + 60)   -- over the page under it
   f.find = find
-  find:Hide()
-  f.age = text(f, 12, "grey", "RIGHT")
-  f.age:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
-  f.reload = HB.link(f, "Reload", function() reloadNow() end)
-  f.reload:SetPoint("RIGHT", f, "TOPRIGHT", -40, -23)
-  f.reload:Hide()
-  f.change = HB.link(f, "Change", function() HB.pickHouse() end)
-  f.change:SetPoint("RIGHT", f.age, "LEFT", -18, 0)
-  f.market = text(f, 12, nil, "RIGHT")
-  f.market:SetPoint("RIGHT", f.change, "LEFT", -10, 0)
-  f.dot = f:CreateTexture(nil, "ARTWORK")
+  -- footer (gone while it's a bar): your market and how old its prices are, or what's under the mouse; sending Margin yours
+  local low = CreateFrame("Frame", nil, f)
+  low:SetPoint("TOPLEFT", 0, -(TALL - FOOT))
+  low:SetPoint("TOPRIGHT", 0, -(TALL - FOOT))
+  low:SetHeight(FOOT)
+  f.low = low
+  local yours = CreateFrame("Frame", nil, low)
+  yours:SetAllPoints()
+  f.yours = yours
+  f.dot = yours:CreateTexture(nil, "ARTWORK")
   f.dot:SetTexture(ns.MarginUI.MEDIA .. "Dot")
   f.dot:SetSize(7, 7)
-  f.dot:SetPoint("RIGHT", f.market, "LEFT", -7, 0)
-  f.close = ns.MarginUI.close(f)
-  f.close:ClearAllPoints()
-  f.close:SetPoint("TOPRIGHT", -14, -15)
-  local function hair(y)
-    local t = ns.MarginUI.divider(f, true)
-    t:SetPoint("TOPLEFT", 1, -y)
-    t:SetPoint("TOPRIGHT", -1, -y)
-    return t
-  end
-  f.lineTop, f.lineFoot = hair(HEAD), hair(HEAD + MID)
-  -- footer: what Margin has of yours, and sending it
-  f.foot = text(f, 12, "grey")
-  f.foot:SetPoint("BOTTOMLEFT", 16, 15)
-  f.sync = HB.button(f, "Sync", function() ns.MarginHome.sync() end)
+  f.dot:SetPoint("LEFT", 18, -1)
+  f.market = text(yours, 12)
+  f.market:SetPoint("LEFT", f.dot, "RIGHT", 7, 0)
+  f.change = HB.link(yours, "Change", function() HB.pickHouse() end)
+  f.change:SetPoint("LEFT", f.market, "RIGHT", 10, 0)
+  f.age = text(yours, 12, "grey")
+  f.age:SetPoint("LEFT", f.change, "RIGHT", 12, 0)
+  f.reload = HB.link(yours, "Reload", function() reloadNow() end)
+  f.reload:SetPoint("LEFT", f.age, "RIGHT", 10, 0)
+  f.reload:Hide()
+  f.hint = text(low, 12)
+  f.hint:SetPoint("LEFT", 18, -1)
+  f.hint:Hide()
+  f.sync = HB.button(low, "Sync", function() ns.MarginHome.sync() end)
   f.sync:SetPoint("BOTTOMRIGHT", -24, 9)   -- (room for the resize grip in the corner)
-  f.sync:HookScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Sync with margintools.app", 1, 1, 1)
-    local g = ns.MarginUI.C.grey
-    GameTooltip:AddLine("Saves your file by reloading your interface. The Margin app or the site then picks it up.", g[1], g[2], g[3], true)
-    GameTooltip:Show()
-  end)
-  f.sync:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  local function tip(b, title, line)
+    b:HookScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(title, 1, 1, 1)
+      local g = ns.MarginUI.C.grey
+      GameTooltip:AddLine(type(line) == "function" and line() or line, g[1], g[2], g[3], true)
+      GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  tip(f.sync, "Sync with margintools.app", "Saves your file by reloading your interface. The Margin app or the site then picks it up.")
   -- gold arrows that slot into Sync (Zach, 12/23/2026)
-  f.scan = HB.button(f, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end, true)
+  f.scan = HB.button(low, "Scan now", function() SlashCmdList.MARGINSCANNER("scan") end, true)
   ns.MarginUI.before(f.scan, f.sync)
-  f.code = HB.button(f, "Upload code", function() ns.MarginHome.uploadCode() end, true)
+  tip(f.scan, "Scan now", function() return HB.have() end)
+  f.code = HB.button(low, "Upload code", function() ns.MarginHome.uploadCode() end, true)
   ns.MarginUI.before(f.code, f.scan)
-  buildSide(f)
+  tip(f.code, "Upload code", function() return HB.have() end)
+  HB.buildBand(f)
+  HB.buildStrip(f)
   f.main = CreateFrame("Frame", nil, f)
   f.main:SetSize(HB.PW, HB.PH)
-  f.main:SetPoint("TOPLEFT", SIDE + 13, -HEAD - 12)
+  f.main:SetPoint("TOPLEFT", 18, -HB.TOP - 8)
+  f.main:SetFrameLevel(f:GetFrameLevel() + 4)   -- over the picture
   f.tabs = {}
+  HB.buildBar(f)
   f:SetScale(ns.MarginGold.scale and ns.MarginGold.scale() or 1)
   if ns.MarginGold.sizeGrip then f.grip = ns.MarginGold.sizeGrip(f) end
   local each, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
     each, full = each + dt, full + dt
     if full >= 10 then each, full = 0, 0 HB.refresh()
-    elseif each >= 1 then
+    elseif each >= 1 and not f.folded then
       each = 0
       local spec = pages[current or ""]
       if namesMissing() then HB.refresh() end   -- (names the game was still fetching)
@@ -795,7 +801,7 @@ local function build()
   f:HookScript("OnShow", function() local fresh = HB.owed HB.owed = nil HB.refresh(fresh) end)
   f:HookScript("OnHide", function() if ns.MarginUI.homeClosed then ns.MarginUI.homeClosed() end end)
   if ns.MarginUI.escapable then ns.MarginUI.escapable(f) end
-  ns.MarginController.add(f, { focus = true, close = function() f:Hide() end })
+  ns.MarginController.add(f, { focus = true, close = function() HB.shut() end })
   ns.MarginController.ignore(f.grip)
   ns.MarginUI.place(f, "hub")
   ns.MarginUI.fade(f)
@@ -837,20 +843,20 @@ function HB.go(key, arg, back)
     local p = CreateFrame("Frame", nil, frame.main)
     p:SetAllPoints()
     spec.frame = p
-    -- where the page starts: under the tabs when its section has some
-    p.top = #bySection[spec.section] > 1 and 36 or 0
+    -- where the page starts: under the tabs when its section has some, and under the row that's on top of its list
+    p.top = (#bySection[spec.section] > 1 and 36 or 0) + (spec.hero and HB.HERO or 0)
     spec.texts = {}
     made = spec.texts
     guard(spec.build, p)
     made = nil
   end
   spec.frame:Show()
-  layoutSide()
+  HB.picked = nil
+  HB.layoutStrip()
   layoutTabs()
-  HB.paintSide()
+  HB.band()
   frame.back:SetShown(before() ~= nil)
   frame.results:Hide()
-  frame.find:SetShown(key ~= "home")
   -- back on a list: still scrolled to where you left it
   -- (a closed window is drawn as it opens: that draw has to know it's a new page, or what it was opened for is lost)
   if frame:IsShown() then HB.refresh(not back or spec.hidden or key == "settings") else HB.owed = true end
@@ -872,27 +878,52 @@ function HB.section(key)
 end
 function HB.current() return current, currentArg end
 function HB.window() return frame end
-function HB.shown() return frame and frame:IsShown() or false end
+function HB.shown() return frame and frame:IsShown() and not frame.folded or false end   -- (as a bar there's no page on screen)
 function HB.open(key, arg)
   ensure()
-  HB.go(key or current or "home", arg)
+  if frame.folded then HB.fold(false, not frame:IsShown()) end   -- (a page asked for by name: out of the bar)
+  HB.go(key or current or "all", arg)
   if not frame:IsShown() then
     frame:Show()
     if ns.MarginUI.used then ns.MarginUI.used("home") end
   end
   if frame.Raise then frame:Raise() end
 end
+-- The x, and the minimap button while it's up, as a window or as a bar.
+function HB.shut()
+  if not frame then return end
+  local d = gdb()
+  if d then d.barUp = nil end
+  frame:Hide()
+end
+-- How it was last: folded up, or open on the fan with everything on it (a new player's first time: Start here, on Plan).
+function HB.bring()   -- the window itself: open, and out of its bar
+  ensure()
+  if not frame:IsShown() then HB.open("all") elseif frame.folded then HB.fold(false) end
+end
 function HB.toggle()
-  if HB.shown() then frame:Hide() else HB.open("home") end   -- (always opens on Home)
+  ensure()
+  local d = gdb()
+  if frame:IsShown() then HB.shut()
+  elseif d and d.hubFold then HB.showBar()
+  else HB.open(ns.MarginHome.startShown and ns.MarginHome.startShown() and "home" or "all") end
 end
 function HB.prebuild()
   if not gdb() then return end
   ensure()
-  HB.go(current or "home")
+  HB.go(current or "all")
+  local d = gdb()
+  if d.barUp and not frame:IsShown() then HB.showBar() end   -- (left up as a bar: still there after a /reload)
 end
 function HB.pickHouse() HB.open("house") end
 
 -- ---------------------------------------------------------------- redraw
+function HB.have()   -- what Margin has of yours (on Scan now and Upload code)
+  local d, db = gdb(), MarginScannerDB
+  local nodes, runs = d and #(d.nodes or {}) or 0, d and #(d.runs or {}) or 0
+  return (db and db.scanned and ("Last scanned " .. ns.MarginUI.dateText(db.scanned)) or "Not scanned yet")
+    .. " \194\183 " .. nodes .. (nodes == 1 and " node" or " nodes") .. " \194\183 " .. runs .. (runs == 1 and " run" or " runs")
+end
 local function header()
   local d = gdb()
   if d and d.house then
@@ -915,22 +946,13 @@ local function header()
     or secs and secs < 86400 and (reload and "|cffffffff" or "") .. "Prices " .. (secs < 60 and "just checked" or seen:gsub(" ago$", " old")) .. (reload and "|r" or "")
     or age < 1 and "Prices updated today" or age < 2 and "Prices from yesterday" or "Prices 2 days old")
   frame.reload:SetShown(reload)
-  local edge = 40 + (reload and frame.reload:GetWidth() + 8 or 0)
-  frame.age:ClearAllPoints()
-  frame.age:SetPoint("RIGHT", frame, "TOPRIGHT", -edge, -23)
-  frame.change:ClearAllPoints()   -- (an empty text has no place to anchor to)
-  if age then frame.change:SetPoint("RIGHT", frame.age, "LEFT", -18, 0) else frame.change:SetPoint("RIGHT", frame, "TOPRIGHT", -40, -23) end
-  -- the search box gets what the market leaves it (its word goes first)
-  local left = 14 + 26 + 9 + frame.title:GetStringWidth() + 18 + frame.back:GetWidth() + 14
-  local function room() return W - left - 18 - (edge + (age and frame.age:GetStringWidth() + 18 or 0) + frame.change:GetWidth() + 10 + frame.market:GetStringWidth() + 14) end
-  -- old prices beside a long name ("Blackwater EU RP PvP" ran under the box, 12/26/2026): the warning says less
-  if age and age >= 3 and room() < 80 then ns.MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
-  frame.find:SetWidth(math.max(80, math.min(220, room())))
-  local db, nodes, runs = MarginScannerDB, d and #(d.nodes or {}) or 0, d and #(d.runs or {}) or 0
-  ns.MarginUI.setText(frame.foot, (db and db.scanned and ("Last scanned " .. ns.MarginUI.dateText(db.scanned)) or "Not scanned yet")
-    .. " \194\183 " .. nodes .. (nodes == 1 and " node" or " nodes") .. " \194\183 " .. runs .. (runs == 1 and " run" or " runs"))
+  -- old prices beside a long name ("Blackwater EU RP PvP"): the warning says less, so it stops before the buttons
+  local room = W - 24 - frame.sync:GetWidth() - frame.scan:GetWidth() - frame.code:GetWidth() - 20
+    - 32 - frame.market:GetStringWidth() - 10 - frame.change:GetWidth() - 12 - (reload and frame.reload:GetWidth() + 10 or 0)
+  if age and age >= 3 and frame.age:GetStringWidth() > room then ns.MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
 end
 function HB.refresh(fresh)
+  if frame and frame.folded and frame:IsShown() then guard(HB.drawBar) guard(HB.notes) return end
   if not HB.shown() then return end
   local spec = pages[current or ""]
   if spec and not usable(spec) then HB.go(firstPage()) return end   -- its part was just turned off
@@ -941,6 +963,7 @@ function HB.refresh(fresh)
     HB.drawing = true
     ns.MarginUI.timed("2.0 " .. spec.key, function() guard(spec.refresh, spec.frame, currentArg, fresh) end)
     HB.drawing = was
+    if rawget(spec.frame, "hero") then guard(spec.frame.hero.settle, fresh) else HB.band() end
     -- A text with a set width can stay blank in the game when it was first set in the same frame its page got its
     -- place (12/19/2026, Settings): each page's texts are set once more a frame after it first shows.
     local again = spec.texts
@@ -952,5 +975,5 @@ function HB.refresh(fresh)
     end
   end
 end
-ns.MarginUI.onFeature(function() if frame and current then layoutSide() layoutTabs() HB.paintSide() HB.refresh() end end)
-ns.MarginUI.afterRefit(function() if frame and current then layoutTabs() HB.refresh() end end)
+ns.MarginUI.onFeature(function() if frame and current then HB.layoutStrip() layoutTabs() HB.refresh() end end)
+ns.MarginUI.afterRefit(function() if frame and current then HB.layoutStrip() layoutTabs() HB.refresh() end end)

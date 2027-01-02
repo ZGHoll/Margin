@@ -21,3 +21,5 @@ save("ButtonTip", 32, lambda x, y: (255, 255, 255, point(x, y)), 16)
 # a button behind another one (side by side): square at both ends, and the notch the other's point sits in
 save("ButtonMid", 32, lambda x, y: (255, 255, 255, 255))
 save("ButtonNotch", 32, lambda x, y: (255, 255, 255, 255 - point(x, y)), 16)
+# the seam between two slanted pictures (MarginHubFan.lua): solid along its middle, soft at both edges, so the slant has no steps
+save("Seam", 32, lambda x, y: (255, 255, 255, 255 * min(1, (min(y, 31 - y) + .5) / 7)), 16)

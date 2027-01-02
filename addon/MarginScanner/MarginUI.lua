@@ -804,7 +804,7 @@ end
 local overHome = {}   -- window -> { its usual layer, lifted }
 local function homeShown()
   local h = rawget(_G, "MarginToolsHome")
-  return h ~= nil and h:IsShown() == true
+  return h ~= nil and h:IsShown() == true and rawget(h, "folded") ~= true   -- (as a bar it's in nobody's way)
 end
 local function setLayer(f, up)
   local o = overHome[f]
@@ -1041,9 +1041,16 @@ function UI.escapable(f)
   local function drop()
     for i = #escStack, 1, -1 do if escStack[i] == f then table.remove(escStack, i) end end
   end
-  f:HookScript("OnShow", function() drop() escStack[#escStack + 1] = f escSync() end)
+  f:HookScript("OnShow", function() drop() if rawget(f, "noEscape") ~= true then escStack[#escStack + 1] = f end escSync() end)
   f:HookScript("OnHide", function() drop() if not escClosing[f] then escSync() end end)
   if f:IsShown() then escStack[#escStack + 1] = f escSync() end
+end
+-- A window that Esc should leave alone for now (the home window folded up into its bar), or close again.
+function UI.escape(f, on)
+  for i = #escStack, 1, -1 do if escStack[i] == f then table.remove(escStack, i) end end
+  f.noEscape = not on
+  if on and f:IsShown() then escStack[#escStack + 1] = f end
+  escSync()
 end
 UI.escStack = function() return escStack end   -- for tests
 

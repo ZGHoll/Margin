@@ -83,7 +83,7 @@ function C.ignore(f) if f then later({ kind = "ignore", f = f }) end end
 -- ---------------------------------------------------------------- signing windows up
 local function join(f)
   local w, M = wins[f], manager()
-  if not (w and M) or w.joined or fighting() or not f:IsVisible() then return end
+  if not (w and M) or w.joined or w.resting or fighting() or not f:IsVisible() then return end
   tell()
   w.joined = true
   local focus = w.focus or GetTime() - handed <= HAND
@@ -100,11 +100,18 @@ local function leave(f)
   M:FrameHidden(f)
 end
 
+-- Up, but not for the controller right now (the home window folded into its bar): the D-pad stays with your character.
+function C.rest(f, on)
+  local w = wins[f]
+  if not w or w.resting == on then return end
+  w.resting = on
+  if on then leave(f) else C_Timer.After(0, function() join(f) end) end
+end
 -- focus: it takes the controls when it opens (one you opened yourself); without it the triggers go there.
 -- close(): what B does. rows: its rows answer to X.
 function C.add(f, opts)
   if not f or wins[f] then return end
-  local w = { focus = opts.focus and true or false, joined = false }
+  local w = { focus = opts.focus and true or false, joined = false, resting = false }
   wins[f] = w
   f.SmartNavigationCloseHandler = function() opts.close() return true end
   f:HookScript("OnShow", function() C_Timer.After(0, function() join(f) end) end)

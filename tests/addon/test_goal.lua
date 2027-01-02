@@ -2,7 +2,7 @@
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local A = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
-for _, f in ipairs({ "MarginHub", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginHubGoal" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginHubGoal" }) do dofile(A .. f .. ".lua") end
 local MONEY = 3120000
 GetMoney = function() return MONEY end
 fireAll("PLAYER_LOGIN")
