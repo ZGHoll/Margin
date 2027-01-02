@@ -13,7 +13,7 @@ def check(name, ok, extra=""):
         print("FAIL", name, extra)
 
 F = u.load_json(u.RECIPE_FIXES)
-check("the file reads", set(F) == {"_about", "build", "made", "materials", "skills", "gone"} and len(F["gone"]) > 200 and len(F["materials"]) == 31, {k: len(v) for k, v in F.items()})
+check("the file reads", set(F) == {"_about", "build", "made", "materials", "skills", "gone", "bound"} and len(F["gone"]) > 200 and len(F["materials"]) == 31, {k: len(v) for k, v in F.items()})
 check("never a craft we know is real", not {"Demon Forged Breastplate", "Mooncloth", "Felcloth Gloves", "Runecloth Bag", "Ez-Thro Radiation Bomb"} & {v[0] for v in F["gone"].values()})
 check("the ones trainers settled: the slippers and sashes keep their number, blacksmiths' go down by 25",
       not {"Gilded Slippers", "Novice Ardent's Sash"} & {v[0] for v in F["skills"].values() if v[1] != v[2]} and F["skills"].get("55481", [0, 150, 150])[2] == 150
@@ -54,6 +54,18 @@ check("a recipe for an item the game doesn't have is left out", quiet(u.drop_mis
 one = copy.deepcopy(left)
 check("unless somebody is selling one", quiet(u.drop_missing_recipes, one, {217000}, F) == 0 and len(one[0]["recipes"]) == 2)
 
+# what nobody can sell you (Persuader was missing from the site over its Skin of Shadow: Zach, 01/01/2027)
+check("Skin of Shadow and Demonic Rune can't be traded, Dark Runes can", F["bound"].get("12753") == "Skin of Shadow" and F["bound"].get("12662") == "Demonic Rune" and "20520" not in F["bound"], F["bound"])
+weapons = [{"name": "Blacksmithing", "recipes": [
+    {"id": 1, "name": "Persuader", "reagents": [{"id": 12360, "name": "Arcanite Bar", "qty": 15}, {"id": 12753, "name": "Skin of Shadow", "qty": 2}]},
+    {"id": 2, "name": "Sageblade", "reagents": [{"id": 12360, "name": "Arcanite Bar", "qty": 12, "bound": 1}]}, {"id": 3, "name": "Odd"}]}]
+check("marked in the recipe, and only there", quiet(u.mark_bound_materials, weapons, F) == 1 and weapons[0]["recipes"][0]["reagents"][1].get("bound") == 1
+      and not any("bound" in g for g in (weapons[0]["recipes"][0]["reagents"][0], weapons[0]["recipes"][1]["reagents"][0])), weapons)
+T = {"SkillLineAbility": [], "SpellReagents": [], "SpellEffect": [], "ItemEffect": [], "ItemXItemEffect": [],
+     "ItemSparse": [{"ID": str(i), "Display_lang": n, "Bonding": b} for i, n, b in ((12360, "Arcanite Bar", "0"), (12753, "Skin of Shadow", "1"), (7, "Quest Bit", "4"), (8, "Sold After All", "1"))]}
+odd = [{"name": "Blacksmithing", "recipes": [{"id": 1, "name": "X", "reagents": [{"id": i, "name": "", "qty": 1} for i in (12360, 12753, 7, 8)]}]}]
+check("the check finds them in the game's table, never one that's for sale", rc.check(odd, T, {8}, lambda *a: False, {}, {})["bound"] == {"12753": "Skin of Shadow", "7": "Quest Bit"})
+
 # where it came from: a material listed with an amount of 0 was read as 1
 u.api_get = lambda *a: {"name": "Gown", "crafted_item": {"id": 20, "name": "Gown"}, "reagents": [
     {"reagent": {"id": 10, "name": "Cloth"}, "quantity": 2}, {"reagent": {"id": 11, "name": "Essence"}, "quantity": 0}, {"reagent": {"id": 12, "name": "Thread"}}]}
@@ -77,8 +89,8 @@ rec = lambda i, name, it, qty=1.0, mats=((10, 1),), **k: dict({"id": i, "name": 
 P = [{"name": "Tailoring", "recipes": [rec(1, "Gown", 20, mats=((10, 2), (11, 1)), skill=150), rec(2, "Bomb", 21), rec(3, "Leftover", 217000), rec(4, "Breastplate", 12628), rec(5, "Pair", 22, 2.0), rec(6, "Tinker", 20, mats=((99, 1),))]}]
 no, known = lambda *a: False, {217000: False, 99: False, 12628: True}
 got = rc.check(P, T, set(), no, {}, known)
-check("finds all four kinds, and only those", got == {"made": {"2": ["Bomb", 1.0, [2, 4]]}, "materials": {"1": ["Gown", {"11": ["Essence", 1, 0]}]}, "skills": {"1": ["Gown", 150, 140]},
-      "gone": {"3": ["Leftover", 217000], "6": ["Tinker", 20]}}, got)
+check("finds every kind, and only those", got == {"made": {"2": ["Bomb", 1.0, [2, 4]]}, "materials": {"1": ["Gown", {"11": ["Essence", 1, 0]}]}, "skills": {"1": ["Gown", 150, 140]},
+      "gone": {"3": ["Leftover", 217000], "6": ["Tinker", 20]}, "bound": {}}, got)
 check("missing from the table alone proves nothing", rc.check(P, T, set(), no, {}, {})["gone"] == {})
 check("one for sale is never called gone", "3" not in rc.check(P, T, {217000}, no, {}, known)["gone"])
 check("a number read at a trainer in game beats the recipe item", rc.check(P, T, set(), lambda *a: True, {}, known)["skills"] == {})

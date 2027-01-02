@@ -35,7 +35,7 @@ ITEMS_FROM = 71346      # item answers: the newest versions are enough
 ABOUT = ("Written by tools/recipe_check.py: what Blizzard's web data gets wrong about recipes, checked against the game's own tables. "
          "By recipe id. made: [name, what it says, [fewest, most]]. materials: [name, {item id: [item, what it says, what's right (0: not needed)]}]. "
          "skills: [name, what we had, what a trainer (else the recipe item) asks]. gone: [name, item id], recipes for items Blizzard's servers say don't exist, "
-         "left out unless one is for sale. Trainers and item answers: Efficient Games (https://efficient.games), CC BY 4.0.")
+         "left out unless one is for sale. bound: materials that bind when picked up, so nobody can sell you one. Trainers and item answers: Efficient Games (https://efficient.games), CC BY 4.0.")
 
 
 def get(url):
@@ -77,6 +77,9 @@ def eg_live():
     return rank, item
 
 
+PARTS = ("made", "materials", "skills", "gone", "bound")
+
+
 def check(professions, t, for_sale, trainer, rank, known):
     """What's wrong, as in data/recipe_fixes.json. t: the game's tables by name; for_sale: item ids seen at an auction
     house; trainer(profession, recipe): True when its skill was read at a trainer in Zach's game; rank, known: eg_live()."""
@@ -97,7 +100,11 @@ def check(professions, t, for_sale, trainer, rank, known):
     for x in t["ItemXItemEffect"]:
         if x["ItemEffectID"] in effect:
             taught[effect[x["ItemEffectID"]]].append(int(x["ItemID"]))
-    out = {"made": {}, "materials": {}, "skills": {}, "gone": {}}
+    out = {"made": {}, "materials": {}, "skills": {}, "gone": {}, "bound": {}}
+    for prof in professions:   # materials that bind when picked up (or are a quest's): nobody can sell you one
+        for g in (g for r in prof["recipes"] for g in r["reagents"]):
+            if g["id"] in items and items[g["id"]].get("Bonding") in ("1", "4") and g["id"] not in for_sale:
+                out["bound"][str(g["id"])] = name(g["id"])
     for prof in professions:
         for r in prof["recipes"]:
             row = ability.get(str(r["id"]))
@@ -143,7 +150,7 @@ def merge(old, new, real=()):
                 new[part][rid] = [now[0], fix[1], now[2]]
             elif part == "materials":
                 new[part][rid] = [now[0], {**fix[1], **{i: [x[0], fix[1][i][1] if i in fix[1] else x[1], x[2]] for i, x in now[1].items()}}]
-    return {part: dict(sorted(new[part].items(), key=lambda kv: int(kv[0]))) for part in ("made", "materials", "skills", "gone")}
+    return {part: dict(sorted(new.get(part, {}).items(), key=lambda kv: int(kv[0]))) for part in PARTS}
 
 
 def main():
@@ -163,9 +170,9 @@ def main():
     real = {int(x["ID"]) for x in t["ItemSparse"]} | {i for i, yes in known.items() if yes}
     fixes = merge(old, check(professions, t, for_sale, trainer, rank, known), real)
     lines = ['{', ' "_about": %s,' % json.dumps(ABOUT), ' "build": "%s",' % BUILD]
-    for n, part in enumerate(("made", "materials", "skills", "gone")):
+    for n, part in enumerate(PARTS):
         rows = ['  %s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in fixes[part].items()]
-        lines += [' "%s": {' % part, ",\n".join(rows), " }" + ("," if n < 3 else "")]
+        lines += [' "%s": {' % part, ",\n".join(rows), " }" + ("," if n < len(PARTS) - 1 else "")]
     OUT.write_text("\n".join(lines) + "\n}\n", encoding="utf8", newline="\n")
     print({k: len(v) for k, v in fixes.items()}, "of", sum(len(p["recipes"]) for p in professions), "recipes")
 

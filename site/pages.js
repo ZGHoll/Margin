@@ -354,6 +354,9 @@
   // Nothing to say about its profit: an enchant (it makes no item), one nobody has listed, or a material without a price.
   // The list leaves those out, but a search finds them, with their materials (Zach, 12/28/2026: Enchant Boots did nothing).
   const bare = r => r.status !== "ok", why = r => !r.itemId ? "can't be sold" : r.sell === null ? "none listed now" : "a material has no price now";
+  // What you can't buy for it, because nobody can sell it: named, and not in its cost (Zach, 01/01/2027: "continue to show recipes
+  // even if an item can't be bought").
+  const ownText = r => r.own.map(o => (o.qty > 1 ? o.qty + " " : "") + o.name).join(" and ");
   const bareTotals = r => ({ sell: 0, cut: 0, mine: 0, mats: r.reagents.reduce((a, g) => a + (g.price || 0) * g.qty * 1e4, 0) });
   const totals = (r, s) => { if (bare(r)) return bareTotals(r); const sell = r.sell * r.qty * 1e4, cut = sell * s.cut; return { sell, cut, mats: r.cost * 1e4, mine: r.profit * 1e4 }; };
   function craftStack(r, s) {   // what one sells for, as a stack: materials, the auction house's cut, yours
@@ -380,8 +383,8 @@
     craftLine(r, s).then(c => { if (!c) { box.hidden = true; return; } line($(".k-chart", box), c.vals, c.first, { zero: Math.min(...c.vals) < 0, h: h || 130 }); $("p", box).innerHTML = lineSays(c); box.classList.add("on"); });
   }
   function matsTable(r, most) {
-    const L = r.reagents.map(g => ({ id: g.id, n: g.name, qty: g.qty, v: (g.price || 0) * g.qty * 1e4, g })).sort((a, b) => b.v - a.v), show = L.length > most ? L.slice(0, most - 1) : L, rest_ = L.slice(show.length);
-    return table(show.map(m => ({ id: m.id, n: (m.qty > 1 ? m.qty + " " : "") + m.n, q: m.g.source === "missing" ? "no price" : m.g.source === "vendor" ? "vendor" : m.g.listings < 3 ? `<span class="warn">${m.g.listings} listed</span>` : m.qty > 1 ? M(m.g.price * 1e4) + " each" : "", w: M(m.v) }))
+    const L = r.reagents.map(g => ({ id: g.id, n: g.name, qty: g.qty, v: (g.price || 0) * g.qty * 1e4, g })).sort((a, b) => (b.g.source === "own") - (a.g.source === "own") || b.v - a.v), show = L.length > most ? L.slice(0, most - 1) : L, rest_ = L.slice(show.length);
+    return table(show.map(m => ({ id: m.id, n: (m.qty > 1 ? m.qty + " " : "") + m.n, q: m.g.source === "own" ? "can't be traded" : m.g.source === "missing" ? "no price" : m.g.source === "vendor" ? "vendor" : m.g.listings < 3 ? `<span class="warn">${m.g.listings} listed</span>` : m.qty > 1 ? M(m.g.price * 1e4) + " each" : "", w: m.g.price === null ? "" : M(m.v) }))
       .concat(rest_.length ? [{ n: plural(rest_.length, "smaller one"), w: M(rest_.reduce((a, m) => a + m.v, 0)) }] : []), "Materials", "", "");
   }
   document.addEventListener("click", e => {
@@ -398,15 +401,18 @@
   function (el) {
     const P = this, lf = $(".k-lf", el);
     P.most = 12;
-    P.list = new Rows($("ul", el), it => `<button type="button" class="k-row k-cb"><span class="k-t">${it.r.itemId ? pic(it.r.itemId) : `<span class="k-pi">${A.profIcon(it.k.split(":")[0])}</span>`}</span><span class="k-nm"><b>${named(it.r.itemId, it.r.name)}<i class="k-star" aria-label="Favorite">★</i></b><span class="k-soft a"></span><span class="k-soft h"></span></span><span class="k-v"></span><span class="k-bar"><i class="z"></i><i class="x"></i><i class="y"></i></span></button>`,
+    P.list = new Rows($("ul", el), it => `<button type="button" class="k-row k-cb"><span class="k-t">${it.r.itemId ? pic(it.r.itemId) : `<span class="k-pi">${A.profIcon(it.k.split(":")[0])}</span>`}</span><span class="k-nm"><b>${named(it.r.itemId, it.r.name)}<i class="k-star" aria-label="Favorite">★</i></b><span class="k-soft a"></span><span class="k-soft h"></span><span class="k-soft p"></span></span><span class="k-v"></span><span class="k-bar"><i class="z"></i><i class="x"></i><i class="y"></i></span></button>`,
       (li, it) => {
         const t = it.t, none = bare(it.r), w = v => Math.min(100, 100 * Math.max(0, v) / it.max).toFixed(2) + "%", B = $$(".k-bar i", li), v = $(".k-v", li);
         [none ? t.mats : Math.min(t.mats, Math.max(t.sell - t.cut, 0) || t.mats), t.cut, t.mine].forEach((x, k) => { const width = w(x); if (B[k].style.width !== width) B[k].style.width = width; });
         v.innerHTML = none ? "" : M(t.mine); v.classList.toggle("neg", t.mine < 0);
         li.classList.toggle("fav", !!A.favs[it.k]);
+        // (p: in a few words, where there's no room for the rest)
+        $(".p", li).textContent = none ? (!it.r.itemId ? "can't be sold" : it.r.sell === null ? "none listed" : "no price now") : it.r.own.length ? `+ ${it.r.own.reduce((n, o) => n + o.qty, 0)} soulbound` : "";
+        li.classList.toggle("own", !none && it.r.own.length > 0);
         if (none) { $(".a", li).textContent = why(it.r); $(".h", li).innerHTML = `${M(t.mats)} materials`; return; }
-        $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + (it.r.made || it.r.qty) : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "");
-        $(".h", li).innerHTML = `${M(t.mats)} materials, ${M(t.cut)} cut`;
+        $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + (it.r.made || it.r.qty) : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "") + (it.r.own.length ? `${it.sold === null ? "" : ", "}plus ${esc(ownText(it.r))}` : "");
+        $(".h", li).innerHTML = `${M(t.mats)} materials, ${it.r.own.length ? "plus " + esc(ownText(it.r)) : M(t.cut) + " cut"}`;
       });
     P.arrow = new Arrow(lf);
     P.stage = new Stage($(".k-st", el));
@@ -448,8 +454,8 @@
       const speed = it.sold >= 5 ? A.speedText(r.itemId, A.settings().house) : "";
       const mats = matsTable(r, phone() ? 12 : clamp(Math.floor((P.stage.el.clientHeight - 600) / 38), 3, 10)), foot_ = `<div class="k-ft"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>1</b><button type="button" aria-label="One more">+</button></span>${btn("Add to shopping list", `data-craft="${esc(it.k)}"`, "")}<button type="button" class="k-lk k-copy">Copy for the addon</button><button type="button" class="k-lk k-fav"></button></div>${src ? `<p class="k-src"><b>Where to get it.</b> ${src}</p>` : ""}`;
       if (bare(r)) return `<div class="k-det" data-n="1"><h2>${r.itemId ? tip(r.itemId, r.name) : esc(r.name)}</h2><p>${A.skillText(r)}. ${!r.itemId ? "It makes no item, so there's nothing to sell at the auction house." : r.sell === null ? "Nobody has one listed right now, so there's no profit to show." : "One of its materials isn't listed right now, so there's no profit to show."}</p>
-        ${mats}<div class="k-sum"><div class="y"><span>${r.reagents.some(g => g.source === "missing") ? "The rest costs" : "Materials cost"}</span><b>${M(t.mats)}</b></div></div>${foot_}</div>`;
-      return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}</p>
+        ${mats}<div class="k-sum"><div class="y"><span>${r.reagents.some(g => g.price === null) ? "The rest costs" : "Materials cost"}</span><b>${M(t.mats)}</b></div></div>${foot_}</div>`;
+      return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}${r.own.length ? ` Nobody can sell you ${esc(r.own.map(o => o.name).join(" or "))}, so you get ${r.own.length === 1 && r.own[0].qty === 1 ? "it" : "them"} yourself. The profit is before that.` : ""}</p>
         <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${mats}
         <div class="k-sum"><div><span>Sells for${r.qty > 1 ? " (" + (r.made && r.made !== String(r.qty) ? r.qty + " on average" : r.qty) + ")" : ""}</span><b>${M(t.sell)}</b></div><div><span>Auction house cut</span><b>${M(t.cut)}</b></div><div class="y"><span>${t.mine < 0 ? "You lose" : "You keep"}</span><b>${M(Math.abs(t.mine))}</b></div></div>
         ${foot_}</div>`;
@@ -493,7 +499,8 @@
     if (P.show.value !== (any ? "all" : prefs.show || "daily")) P.show.set(any ? "all" : prefs.show || "daily");
     if (!any && P.show.value === "daily") rows = daily;
     rows = rows.filter(x => A.favs[x.k]).concat(rows.filter(x => !A.favs[x.k]));
-    if (typed_ || s.favOnly) rows = rows.concat(everyRow.filter(x => bare(x.r) && (!s.favOnly || A.favs[x.k])));
+    // Everything is everything: what can't be worked out right now stands at the end, the ones you could sell first
+    if (P.show.value === "all" && !(s.minListings > 0)) { const last = everyRow.filter(x => bare(x.r) && (!s.favOnly || A.favs[x.k])), rank = r => r.sell !== null ? 0 : r.itemId ? 1 : 2; rows = rows.concat([0, 1, 2].flatMap(n => last.filter(x => rank(x.r) === n))); }
     if (kept && !rows.includes(kept)) rows = [kept].concat(rows.filter(x => x.k !== kept.k));
     let most = P.most, on = P.on;
     if (P.find) { const f = rows.findIndex(x => Array.isArray(P.find) ? x.r.name === P.find[1] : x.k === P.find); if (f >= 0) { on = rows[f].k; most = P.most = Math.max(most, f + 3); } P.scroll = f >= 0; P.find = null; }
