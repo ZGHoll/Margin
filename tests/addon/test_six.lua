@@ -145,7 +145,7 @@ do
   local p = HB.pages.trade.frame
   local buy, sell, up = p.c[1], p.c[2], p.c[3]
   check("nothing yet: each column says what it's for", buy.sub:GetText() == "nothing on your list" and sell.sub:GetText() == "your bags" and up.sub:GetText() == "your auctions" and buy.L.empty:GetText() ~= "" and up.L.empty:GetText() ~= "", buy.sub:GetText())
-  check("no Buy, Post or Take down; Paste a list is there", not buy.go:IsShown() and buy.also:IsShown() and not sell.go:IsShown() and not sell.also:IsShown() and not up.go:IsShown())
+  check("no Buy, Post or Take down; Paste a list is there", not buy.go:IsShown() and p.paste:IsShown() and not sell.go:IsShown() and not p.de:IsShown() and not up.go:IsShown())
   MarginShop.addTable({ make = {}, buy = { { 2447, 4 }, { 999, 2 } } })
   a = { sell = { { id = 765, count = 12, value = 2400 }, { id = 2770, count = 1, value = 900 }, total = 3300 }, de = { { id = 1 }, { id = 2 } }, vendor = {}, keep = {} }
   s = { at = 1, listed = 3, under = 1, list = { { 765, 20, 100 }, { 2447, 1, 900, 1 }, { 2770, 1, 5000 } } }
@@ -154,7 +154,7 @@ do
   check("to sell: your bags' own answers", #sell.L.data == 2 and sell.L.data[1].item == 765 and sell.sub:GetText() == "2 things in your bags", sell.sub:GetText())
   check("up now: the undercut one first, in red, then by price", up.L.data[1].item == 2447 and up.L.data[1].name:find("ff7b7b", 1, true) ~= nil and up.L.data[2].item == 2770 and up.L.data[3].item == 765 and plain(up.sub:GetText()) == "1 undercut of 3", plain(up.sub:GetText()))
   check("away from the auction house nothing acts on it", not buy.go:IsShown() and not sell.go:IsShown() and not up.go:IsShown())
-  check("disenchanting is always there, with how many", sell.also:IsShown() and sell.also.text:GetText() == "Disenchant 2", sell.also.text:GetText())
+  check("disenchanting is always there, with how many", p.de:IsShown() and p.de.text:GetText() == "Disenchant 2", p.de.text:GetText())
   AuctionHouseFrame = CreateFrame("Frame") AuctionHouseFrame:Show()
   HB.refresh()
   check("at the auction house: the three buttons", buy.go:IsShown() and sell.go:IsShown() and up.go:IsShown())
@@ -165,7 +165,7 @@ do
   s.list[2][4], s.under = nil, 0 HB.refresh()
   check("nothing undercut: nothing to take down", not up.go:IsShown() and up.sub:GetText() == "3 up, none undercut", up.sub:GetText())
   a = { sell = { total = 0 }, de = {}, vendor = {}, keep = {} } HB.refresh()
-  check("nothing to post: no Post, no Disenchant", not sell.go:IsShown() and not sell.also:IsShown())
+  check("nothing to post: no Post, no Disenchant", not sell.go:IsShown() and not p.de:IsShown())
   MarginBags.answers = answers
   for i, page in ipairs({ "list", "bags", "auctions" }) do
     HB.go("trade") p.c[i].top.scripts.OnClick(p.c[i].top)

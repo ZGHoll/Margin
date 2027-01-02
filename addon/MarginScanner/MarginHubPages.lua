@@ -58,12 +58,12 @@ local function openItem(id, from)
   HB.pages.item.tab = from or "market"
   HB.open("item", id)
 end
-local function bottomButton(p, label, go, main, prev)
+local function pageButton(p, label, go, main)   -- one of the page's own (p.h.acts places them)
   local b = HB.button(p, label, go, main)
-  if prev then ns.MarginUI.after(b, prev) else b:SetPoint("BOTTOMLEFT", 0, 6) end
+  b:Show()
   return b
 end
-local function head(p) local h = HB.head(p, p.top) h.top = p.top return h end
+local head = HB.head
 -- A page with nothing on it yet: what's missing in big words, what to do about it, and the best thing to start with right now
 -- (Zach, 01/01/2027: "empty pages say something"). say{ title, line, label, name, value, unit, art or route, buttons = { { word, go }, ... } }; say(nil): gone.
 function HB.nothing(p, y)
@@ -276,12 +276,14 @@ HB.add("plan", { key = "house", hidden = true, build = function(p)
   p.L = HB.rows(p.box, { n = 5, valueW = 120, empty = "This copy has no auction prices yet. Update Margin Tools to get them." })
   p.hint = text(p, 12, "grey")
   p.hint:SetPoint("TOPLEFT", 3, -p.top - 252)
-  p.keep = bottomButton(p, "Keep current", function() HB.go("home") end)
+  p.keep = pageButton(p, "Keep current", function() HB.go("home") end)
+  p.h.acts({ p.keep })
 end, refresh = function(p)
   local d = gdb()
   local mine = ns.MarginHouse and ns.MarginHouse.houseForMe and ns.MarginHouse.houseForMe()
   local faction = UnitFactionGroup and UnitFactionGroup("player")
-  p.h.set("Your auction house", "Margin prices everything at the one you pick.", "", faction or "")
+  p.h.set("Your auction house", "Margin prices everything at the one you pick.")
+  set(p.box.note, faction or "")
   local rows = {}
   local rank = { ["PvP"] = 1, ["Normal"] = 2, ["RP"] = 3, ["RP PvP"] = 4 }
   local list = {}
@@ -447,15 +449,13 @@ HB.add("crafting", { key = "craft", tab = "crafts", hidden = true, build = funct
     HB.refresh()
   end)
   p.step.live = true
-  p.step.less:SetPoint("BOTTOMLEFT", 0, 6)
-  p.add = bottomButton(p, "Add to shopping list", function()
+  p.add = pageButton(p, "Add to shopping list", function()
     if not toList(p.craft, p.n, p.many) then return end
     p.added = p.added + p.n
     HB.refresh()
   end, true)
-  p.add:ClearAllPoints()
-  p.add:SetPoint("LEFT", p.step.more, "RIGHT", 14, 0)
-  p.price = bottomButton(p, "Its price", function() if p.craft then openItem(p.craft[6], "market") end end, false, p.add)
+  p.step.before(p.add, 14)
+  p.price = pageButton(p, "Its price", function() if p.craft then openItem(p.craft[6], "market") end end)
 end, refresh = function(p, name, fresh)
   local c
   if type(name) == "number" then   -- one of yours
@@ -469,17 +469,16 @@ end, refresh = function(p, name, fresh)
   p.many = made and made.many or false   -- (how many one craft makes isn't always known)
   local many = p.many or 1
   p.step.set(n * many, many, c and c[1] or nil)
-  local wide = p.added > 0 and p.add:GetWidth() or 60
   p.add:SetLabel(p.added > 0 and "Added " .. p.added * many or "Add " .. (n * many > 1 and n * many .. " " or "") .. "to shopping list")
-  ns.MarginUI.fit(p.add, p.add.text, 34, wide)   -- ("Added 5" stays as wide: another click never lands on Its price)
+  ns.MarginUI.fit(p.add, p.add.text, 34, HB.wide("Add 1000 to shopping list", 11) + 34)   -- (always as wide: the minus and plus in front of it stay under your mouse)
   if not c then p.h.set(tostring(name or ""), "Not among today's best crafts any more.", "", "") end
   p.box:SetShown(c ~= nil)
   p.sum:SetShown(c ~= nil and c[7] ~= nil)
   p.add:SetShown(c ~= nil and c[9] ~= nil and ns.MarginUI.on("ah"))
   p.step.show(p.add:IsShown())
   p.price:SetShown(c ~= nil and (c[6] or 0) > 0)
-  p.price:ClearAllPoints()
-  if p.add:IsShown() then ns.MarginUI.after(p.price, p.add) else p.price:SetPoint("BOTTOMLEFT") end
+  p.h.acts({ p.add, p.price })
+  if p.add:IsShown() then p.h.wide = p.h.wide + 14 + p.step.w end
   if not c then return end
   local sold = soldText(c)
   p.h.set((QUALITY[c[5]] or WHITE) .. c[1] .. "|r", c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (sold and (" \194\183 sells " .. sold) or ""), GREEN .. "+" .. coins(c[2]) .. "|r", "profit each")
@@ -504,8 +503,10 @@ end })
 HB.picks("crafts", { { "Best to make", "crafts" }, { function() return ns.MarginUI.on("cds") and "Cooldowns" or "To craft" end, "yours" },
   { function() local n = ns.MarginRequests and select(2, ns.MarginRequests.inbox()) or 0 return n > 0 and "Requests " .. n or "Requests" end, "requests" } })
 HB.add("crafting", { key = "yours", tab = "crafts", pick = true, label = "Cooldowns", show = function() return ns.MarginUI.on("cds") or ns.MarginUI.on("ah") end, build = function(p)
+  p.h = head(p)
+  p.top = p.top + 56
   local h = (PH - p.top - GAP) / 2
-  p.cds = HB.panel(p, 0, p.top, PW, h, "Cooldowns")
+  p.cds = HB.panel(p, 0, p.top, PW, h, "Every character")
   p.C = HB.rows(p.cds, { valueW = 110, more = p.cds.note,
     empty = "None seen yet. Mooncloth, transmutes, the Salt Shaker and the like show here once each crafter logs in." })
   -- an account's name, typed over its line (Enter keeps it, Esc leaves it; empty goes back to "Account 2")
@@ -552,6 +553,7 @@ HB.add("crafting", { key = "yours", tab = "crafts", pick = true, label = "Cooldo
   p.L = HB.rows(p.box, { valueW = 150, more = p.box.note, empty = "Nothing waiting. Add a craft's materials to your list and it shows here until it's made." })
 end, refresh = function(p, _, fresh)
   local cds, list = ns.MarginUI.on("cds"), ns.MarginUI.on("ah")
+  p.h.set(cds and "Cooldowns" or "To craft", cds and "What's ready on all your characters, and what's waiting to be made" or "What's waiting to be made")
   p.cds:SetShown(cds)
   p.box:SetShown(list)
   p.box:SetPoint("TOPLEFT", 0, -p.top - (cds and p.cds.h + GAP or 0))   -- (one part turned off: the other moves up)
@@ -861,7 +863,7 @@ end
 HB.add("farm", { key = "route", tab = "routes", hidden = true, feature = "gather", build = function(p)
   p.h = head(p)
   local top = p.top + 56
-  local h = PH - top - GAP - 26
+  local h = PH - top
   p.box = HB.panel(p, 0, top, LOOP_W, h, "Your loop")
   p.map = zoneMap(p.box)
   p.map:SetPoint("TOPLEFT", 13, -30)
@@ -962,15 +964,15 @@ HB.add("farm", { key = "route", tab = "routes", hidden = true, feature = "gather
     ns.MarginLoop.pick(p.route, "all", not ns.MarginLoop.picks(p.route).all)
     changed()
   end)
-  p.start = bottomButton(p, "Start route", function()
+  p.start = pageButton(p, "Start route", function()
     if ns.MarginRoute.running() and p.route and ns.MarginRoute.running().id == p.route.id then ns.MarginRoute.stop() elseif p.route then ns.MarginRoute.start(p.route) end
     HB.refresh()
   end, true)
-  p.show = bottomButton(p, "Show on map", function() if p.route then HB.showMap(p.route) end end, false, p.start)
-  p.turn = bottomButton(p, "Reverse", function()
+  p.show = pageButton(p, "Show on map", function() if p.route then HB.showMap(p.route) end end)
+  p.turn = pageButton(p, "Reverse", function()
     if p.route then ns.MarginLoop.turn(p.route) changed() end
-  end, false, p.show)
-  p.keep = bottomButton(p, "Avoid an area", function() avoiding = not avoiding HB.refresh() end, false, p.turn)
+  end)
+  p.keep = pageButton(p, "Avoid an area", function() avoiding = not avoiding HB.refresh() end)
 end, refresh = function(p, id, fresh)
   local r = routeById(id)
   if fresh or p.route ~= r then avoiding = nil end
@@ -993,9 +995,6 @@ end, refresh = function(p, id, fresh)
   end
   if #kinds == 0 then need = r.skill or 0 end
   local many = ore and "veins" or "herbs"
-  p.h.set(routeName(r), picked > 0 and ("skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked") or ("skill " .. need .. " gets most of it"),
-    stops > 0 and (math.floor((mins or 0) + 0.5) .. " min a loop") or "",
-    stops > 0 and ((est or 0) > 0 and (perHour(est) .. " \194\183 ") or "") .. plural(stops, "stop", "stops") .. " \194\183 about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" or "")
   p.map.zone(r.map)
   p.map.draw(pts, plan and LP.stops(r), LP.avoided(r.map), ns.MarginRoute.mapSize(r.map) or { 4000, 2667 })
   for _, b in ipairs(p.len) do
@@ -1036,6 +1035,14 @@ end, refresh = function(p, id, fresh)
   local run = ns.MarginRoute.running()
   p.start:SetLabel(run and run.id == r.id and "Stop route" or "Start route")
   for _, b in ipairs({ p.start, p.keep }) do ns.MarginUI.fit(b, b.text, 34, 60) end   -- (a new label keeps the row's padding)
+  p.h.acts({ p.start, p.show, p.turn, p.keep })
+  -- what it pays is the number, as on the lists; without a price, how long it is
+  local pays, loop = (est or 0) > 0, math.floor((mins or 0) + 0.5) .. " min a loop"
+  local goes = picked > 0 and "skill " .. need .. " \194\183 " .. picked .. " of " .. #kinds .. " " .. many .. " picked" or "skill " .. need .. " gets most of it"
+  local DOT = " \194\183 "
+  local front = (pays and loop .. DOT or "") .. plural(stops, "stop", "stops") .. DOT
+  p.h.set(routeName(r), stops == 0 and goes or HB.firstFit(p.h.room(true), front .. "about " .. math.floor((nph or 0) + 0.5) .. " " .. many .. " an hour" .. DOT .. goes, front .. goes, front .. "skill " .. need),
+    stops > 0 and (pays and coins(est) or loop) or "", pays and "an hour" or "")
 end })
 -- The zone's map with the route on it: the route has to be running for Margin to draw it.
 function HB.showMap(r)
@@ -1050,14 +1057,16 @@ function HB.showMap(r)
   HB.refresh()
 end
 HB.add("farm", { key = "here", tab = "where", pick = true, label = "In this zone", feature = "gather", build = function(p)
-  p.box = HB.panel(p, 0, p.top, PW, 120, "Routes here")
+  p.h = head(p)
+  p.box = HB.panel(p, 0, p.top + 56, PW, 120, "Routes here")
   p.L = HB.rows(p.box, { n = 3, valueW = 110, midW = 90, empty = "No route for this zone yet. New ones come from the spots players upload." })
-  p.found = HB.panel(p, 0, p.top + 120 + GAP, PW, PH - p.top - 130, "What you've found here")
-  p.F = HB.rows(p.found, { valueW = 90, midW = 110, more = p.found.note, n = math.floor((PH - p.top - 130 - 32 - 30) / HB.ROW), empty = "Nothing gathered here yet." })
-  p.all = HB.link(p.found, "Everything you've gathered", function() HB.go("nodes") end)
-  p.all:SetPoint("BOTTOMLEFT", 12, 8)
+  p.found = HB.panel(p, 0, p.top + 56 + 120 + GAP, PW, PH - p.top - 186, "What you've found here")
+  p.F = HB.rows(p.found, { valueW = 90, midW = 110, more = p.found.note, empty = "Nothing gathered here yet." })
+  p.all = pageButton(p, "Everything you've gathered", function() HB.go("nodes") end)
+  p.h.acts({ p.all })
 end, refresh = function(p, _, fresh)
-  set(p.box.note, GetZoneText and GetZoneText() or "")
+  local zone = GetZoneText and GetZoneText() or ""
+  p.h.set(zone ~= "" and zone or "In this zone", "What there is to gather where you are")
   local rows = {}
   for _, x in ipairs(ns.MarginRoute.routesHere()) do rows[#rows + 1] = routeRow(x) end
   p.L.set(rows, not fresh)
@@ -1409,13 +1418,11 @@ end, refresh = function(p, _, fresh)
 end })
 HB.add("trade", { key = "de", tab = "trade", pick = true, label = "Disenchant", feature = "de", show = function() return ns.MarginDEQueue and ns.MarginDEQueue.knowsDE and ns.MarginDEQueue.knowsDE() end,
   build = function(p)
-    p.box = HB.panel(p, 0, p.top, PW, 116, "Disenchant queue")
-    p.t = text(p.box, 12)
-    p.t:SetPoint("TOPLEFT", 13, -36)
-    p.t:SetText("Goes through your bags one press at a time, and says what's worth more sold.")
-    p.open = HB.button(p.box, "Open the queue", function() ns.MarginDEQueue.open() end, true)
-    p.open:SetPoint("BOTTOMLEFT", 13, 13)
-    p.log = HB.panel(p, 0, p.top + 126, PW, PH - p.top - 126, "What your disenchants gave")
+    p.h = head(p)
+    p.open = pageButton(p, "Open the queue", function() ns.MarginDEQueue.open() end, true)
+    p.h.acts({ p.open })
+    p.h.set("Disenchant", "Goes through your bags one press at a time, and says what's worth more sold.")
+    p.log = HB.panel(p, 0, p.top + 56, PW, PH - p.top - 56, "What your disenchants gave")
     p.L = HB.rows(p.log, { valueW = 100, midW = 110, more = p.log.note, empty = "Nothing disenchanted with Margin on yet." })
   end, refresh = function(p, _, fresh)
     -- MarginScannerDB.disenchant: { ["d:<item>"] = "times;material:total:hits,..." }, added up by material
@@ -1635,6 +1642,7 @@ local function buildItem(p)
   p.uses = HB.button(p, "Recipes", function() if p.id then HB.pages.usedin.tab = HB.pages.item.tab HB.open("usedin", p.id) end end)
   p.find = HB.button(p, "Search for it", function() if ns.MarginShop and p.id then ns.MarginShop.search(p.id) end end)
   p.buttons = { p.add, p.watch, p.uses, p.find }
+  p.acts = HB.acts(p, p.top)
 end
 -- A button's word, as wide as it was: a second click never lands on the one beside it.
 local function say(b, words, keep)
@@ -1643,16 +1651,16 @@ local function say(b, words, keep)
   b:SetLabel(words)
   ns.MarginUI.fit(b, b.text, 34, keep and b:GetWidth() or 60)
 end
-local function itemHead(p, name, value, unit, wide)   -- wide: what the buttons at the right take
+local function itemHead(p, name, value, unit, less, wide)   -- wide: what the buttons at the right take; less: the words beside the price when that leaves too little
   if ns.MARGIN_TEXT_FONT then
     local size = 28
-    while size > 15 and HB.wide(name, size) > PW - 63 - wide - 16 do size = size - 1 end
+    while size > 15 and HB.wide(name, size) > PW - 63 - 6 do size = size - 1 end
     p.name:SetFont(ns.MARGIN_TEXT_FONT, size, "")
   end
-  p.name:SetWidth(math.max(120, PW - 63 - wide - 10))
+  p.name:SetWidth(PW - 63)
   set(p.name, name)
   set(p.value, value)
-  set(p.unit, unit)
+  set(p.unit, HB.firstFit(PW - 63 - HB.wide(value, 18) - 7 - (wide > 0 and wide + 16 or 0), unit, less or "", ""))
 end
 local function refreshItem(p, id, fresh, deal)
   if fresh or p.id ~= id then p.added = 0 end
@@ -1671,26 +1679,20 @@ local function refreshItem(p, id, fresh, deal)
   if p.watch:IsShown() then say(p.watch, ns.MarginWatch.entry(id) and "Watching: under " .. ns.MarginGold.coins(ns.MarginWatch.entry(id)[2]) or "Tell me under a price") end
   p.uses:SetShown((id or 0) > 0 and ns.MarginLevel ~= nil and ns.MarginLevel.uses(id) ~= nil)
   p.find:SetShown(p.add:IsShown() and AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown() == true)
-  local wide, prev = 0, nil
-  for _, b in ipairs(p.buttons) do
-    if b:IsShown() then
-      b:ClearAllPoints()
-      if prev then ns.MarginUI.after(b, prev) else ns.MarginUI.alone(b) end
-      wide = wide + b:GetWidth() - (prev and ns.MarginUI.overlap(b) or 0)
-      prev = b
-    end
-  end
-  for _, b in ipairs(p.buttons) do if b:IsShown() then b:ClearAllPoints() b:SetPoint("TOPLEFT", PW - wide, -p.top - 12) break end end
+  local wide = p.acts(p.buttons)
   -- its name, what it goes for, and how that is next to what it usually goes for
-  local unit
-  if deal then unit = ((deal[9] or 1) > 1 and "each, " or "") .. deal[3] .. "% under its usual " .. coins(usual)
+  local unit, less
+  if deal then
+    local each = ((deal[9] or 1) > 1 and "each, " or "") .. deal[3]
+    unit, less = each .. "% under its usual " .. coins(usual), each .. "% under usual"
   elseif today and usual and sure ~= "rough" then
     local pc = math.floor(math.abs(today / usual - 1) * 100 + 0.5)
     unit = pc < 1 and "its usual price" or pc .. "% " .. (today > usual and "above" or "under") .. " its usual " .. coins(usual)
+    less = pc < 1 and "as usual" or pc .. "% " .. (today > usual and "above" or "under") .. " usual"
   elseif today then unit = "at " .. market()
   elseif normal then unit = (sure == "rough" and "or around that at " or "is what it usually goes for at ") .. market()
   else unit = "Not traded at " .. market() .. " lately" end
-  itemHead(p, deal and ((QUALITY[deal[4]] or WHITE) .. deal[1] .. "|r") or IT.colored(id), shown and coins(shown) or "", unit, wide)
+  itemHead(p, deal and ((QUALITY[deal[4]] or WHITE) .. deal[1] .. "|r") or IT.colored(id), shown and coins(shown) or "", unit, less, wide)
   local drawn, lo, hi = p.g.draw(h and h.line)
   p.chart:SetShown(drawn and true or false)
   if drawn then
@@ -1770,7 +1772,7 @@ HB.add("prices", { key = "flip", tab = "flips", hidden = true, still = true, fea
     for _, c in ipairs(p.cells) do c.name:Hide() c.value:Hide() end
     p.chart:Hide()
     p.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-    itemHead(p, tostring(name or ""), "", "Not among today's flips any more.", 0)
+    itemHead(p, tostring(name or ""), "", "Not among today's flips any more.", nil, 0)
   end
 end })
 
@@ -1895,8 +1897,8 @@ end, refresh = function(p, _, fresh)
 end })
 HB.add("farm", { key = "dungeon", tab = "dungeons", hidden = true, feature = "dungeons", build = function(p)
   p.h = head(p)
-  p.bandHigh = p.top + 90   -- its own painting behind the top of the page
-  local y = p.top + 76 + GAP
+  p.bandHigh = p.top + 74   -- its own painting behind the top of the page
+  local y = p.top + 66
   p.drops = HB.panel(p, 0, y, HALF, 121, "Worth the most")
   p.D = HB.rows(p.drops, { n = 3, empty = "No drop values for it yet." })
   p.mine = HB.panel(p, HALF + GAP, y, HALF, 121, "Your runs")
@@ -1918,7 +1920,7 @@ end, refresh = function(p, name, fresh)
   for _, x in ipairs(dungeonList()) do if x[1] == name then d = x end end
   p.bandArt = IT.art(name) or false
   p.h.set(tostring(name), d and (d[6] .. " players" .. (d[5] ~= "" and (" \194\183 level " .. d[5]) or "")) or "",
-    d and perHour(d[2]) or "", d and ("each \194\183 " .. d[4] .. " min" .. (d[7] == 1 and ", from real runs" or ", estimated")) or "")
+    d and coins(d[2]) or "", d and ("an hour each \194\183 " .. d[4] .. " min" .. (d[7] == 1 and ", from real runs" or ", estimated")) or "")
   set(p.drops.note, "per clear")
   local rows = {}
   for _, x in ipairs(d and d[8] or {}) do
@@ -1939,7 +1941,7 @@ end, refresh = function(p, name, fresh)
 end })
 -- Your runs with the dungeon behind them (Zach's pick, 12/29/2026): the newest big on its loading screen, how it did against
 -- your others there, the rest under it. A click opens that dungeon's page.
-local RUN_BIG, RUN_ROW, RUN_ART = 150, 48, 300
+local RUN_BIG, RUN_ROW, RUN_ART = 126, 48, 300
 local function runCard(p, w, h, art)   -- no box: a dungeon's picture melting in from the right (art: how wide, nil = the page's own picture has it), a light under the mouse
   local c = CreateFrame("Button", nil, p)
   c:SetSize(w + 26, h)   -- (13 past the page's edges on both sides, as HB.panel: what's written in it stands on them)
@@ -2012,15 +2014,15 @@ HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", bui
   p.big = c
   p.bandArt, p.bandHigh = false, p.top + RUN_BIG   -- (the newest run's dungeon is the page's picture)
   c:SetPoint("TOPLEFT", -13, -p.top)
-  c.name, c.when = text(c, 20), text(c, 12, "grey")
-  c.name:SetPoint("TOPLEFT", 14, -14)
-  c.when:SetPoint("TOPLEFT", 14, -40)
+  c.name, c.when = text(c, 24, "white"), text(c, 12)   -- (where every page has its name and the line under it)
+  c.name:SetPoint("TOPLEFT", 14, 0)
+  c.when:SetPoint("TOPLEFT", 14, -33)
   c.time, c.how = text(c, 20), text(c, 12, "grey")
   c.time:SetPoint("BOTTOMLEFT", 14, 38)
   c.how:SetPoint("BOTTOMLEFT", 14, 18)
   c.gold, c.rate = text(c, 20), text(c, 12, "grey")
   p.rows, p.first = {}, 1
-  for i = 1, math.floor((PH - p.top - RUN_BIG - 36) / (RUN_ROW + 4)) do
+  for i = 1, math.floor((PH - p.top - RUN_BIG - 8 - 20) / (RUN_ROW + 4)) do
     local b = runCard(p, PW, RUN_ROW, RUN_ART)
     b:SetPoint("TOPLEFT", -13, -p.top - RUN_BIG - 8 - (i - 1) * (RUN_ROW + 4))
     b.name, b.when = text(b, 12), text(b, 11, "grey")
@@ -2039,7 +2041,9 @@ HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", bui
     local to = math.max(1, math.min(p.first - d, (p.n or 0) - #p.rows + 1))
     if to ~= p.first then p.first = to HB.refresh() end
   end)
-  p.win = bottomButton(p, "Small window", function() ns.MarginGold.showRuns() end)
+  p.win = pageButton(p, "Small window", function() ns.MarginGold.showRuns() end)
+  p.win:SetFrameLevel(c:GetFrameLevel() + 2)   -- (on top of the newest run, which is a button too)
+  HB.acts(p, p.top)({ p.win })
   p.more = text(p, 11, "grey", "RIGHT")
   p.more:SetPoint("BOTTOMRIGHT", -3, 12)
 end, refresh = function(p, _, fresh)
@@ -2321,10 +2325,7 @@ HB.add("trade", { key = "list", tab = "trade", pick = true, label = "Shopping li
     if ns.MarginShop.canUndo() then ns.MarginShop.undoClear() else ns.MarginShop.clear() end
     HB.refresh()
   end)
-  p.clear:SetPoint("TOPRIGHT", 0, -p.top - 6)
-  p.h.room = 190
   p.paste = HB.button(p, "Paste a list", function() ns.MarginShop.open() end)
-  ns.MarginUI.before(p.paste, p.clear)
   local y = p.top + 56
   -- what's left to buy; with something a vendor sells on the list (12/22, Zach's mockup), that in a part of its own; then
   -- the crafts with their materials, or what you already have when it's for no craft
@@ -2388,7 +2389,10 @@ end, refresh = function(p, _, fresh)
       n, ok = share(PH - top - gaps, { { nb, math.min(nb, 3), HB.ROW, 40 }, { nsh, math.min(nsh, 2), HB.ROW, 40 }, { math.min(nc, CRAFTS), try == CRAFT_H and math.min(nc, CRAFTS) or math.min(nc, 2), try, try == CRAFT_H and 36 or 33 } })
       if ok then break end
     end
-  else n = share(PH - top - low - gaps, { { math.max(nb, l and 6 or 4), 4, HB.ROW, 40 }, { nsh, math.min(nsh, 3), HB.ROW, 40 }, { 3, 3, HB.ROW, 40 } }) end
+  else   -- (what you have: only the room it needs, the rest is for what's left to buy)
+    local nh = math.max(1, math.min(3, #have))
+    n = share(PH - top - low - gaps, { { math.max(nb, l and 6 or 4), 4, HB.ROW, 40 }, { nsh, math.min(nsh, 3), HB.ROW, 40 }, { nh, 1, HB.ROW, 40 } })
+  end
   local y = top
   local function put(panel, tall)
     panel:SetPoint("TOPLEFT", 0, -y)
@@ -2421,14 +2425,13 @@ end, refresh = function(p, _, fresh)
   p.bags:SetShown((l ~= nil or nc > 0) and ns.MarginBags ~= nil and ns.MarginBags.on ~= nil and ns.MarginBags.on() and true or false)   -- (nothing counted: nothing to ignore)
   p.clear:SetLabel(MS.canUndo() and "Undo" or "Clear")
   p.clear:SetShown(l ~= nil or undo ~= nil or nc > 0)
-  p.paste:ClearAllPoints()   -- (no Clear: Paste a list takes its place)
-  if p.clear:IsShown() then ns.MarginUI.before(p.paste, p.clear) else p.paste:SetPoint("TOPRIGHT", 0, -p.top - 6) end
   p.B.set(buy, not fresh)
   p.buy:Show()
   local empty = not l and nc == 0   -- (the clear you can still undo: said here too, its button stays)
   p.h.name:SetShown(not empty)
   p.h.sub:SetShown(not empty)
   p.paste:SetShown(not empty)
+  p.h.acts({ p.paste, p.clear })
   p.none.say()
   if empty then
     for _, x in ipairs({ p.buy, p.shop, p.have, p.craft, p.hint }) do x:Hide() end
@@ -2492,7 +2495,7 @@ local function goldHead(p)
   if not s then p.h.set("Gold per hour", "Starts by itself when you gather, skin or fish.", "", "") return end
   local cur = gdb().current
   p.h.set(s.zone or "Gold per hour", (s.live and ((cur and cur.paused) and "Paused at " or "") or "Last session \194\183 ") .. ns.MarginGold.clock(s.secs)
-    .. (s.nodes > 0 and (" \194\183 " .. plural(s.nodes, "node", "nodes")) or ""), coins(s.rate) .. "/hr", "earned " .. coins(s.total))
+    .. (s.nodes > 0 and (" \194\183 " .. plural(s.nodes, "node", "nodes")) or ""), coins(s.rate), "an hour \194\183 earned " .. coins(s.total))
 end
 HB.add("gold", { key = "gold", tab = "money", hidden = true, label = "Gold per hour", feature = "gold", build = function(p)
   p.h = head(p)
@@ -2502,12 +2505,13 @@ HB.add("gold", { key = "gold", tab = "money", hidden = true, label = "Gold per h
   p.day = HB.panel(p, HALF + GAP, y, HALF, 148, "Today")
   p.T = HB.rows(p.day, { n = 4, valueW = 110, empty = "Turn the gold ledger on in Settings to see your day." })
   y = y + 148 + GAP
-  p.last = HB.panel(p, 0, y, PW, PH - y - 36, "Last sessions")
+  p.last = HB.panel(p, 0, y, PW, PH - y, "Last sessions")
   p.L = HB.rows(p.last, { valueW = 90, midW = 80, more = p.last.note, empty = "Finished sessions show here." })
-  p.pause = bottomButton(p, "Pause", function() ns.MarginGold.togglePause() HB.refresh() end)
-  p.new = bottomButton(p, "New session", function() ns.MarginGold.endSession(" (new session started)") HB.refresh() end, false, p.pause)
-  p.win = bottomButton(p, "Small window", function() ns.MarginGold.show() end, false, p.new)
-  p.code = bottomButton(p, "Session code", function() ns.MarginGold.copyCode() end, false, p.win)
+  p.pause = pageButton(p, "Pause", function() ns.MarginGold.togglePause() HB.refresh() end)
+  p.new = pageButton(p, "New session", function() ns.MarginGold.endSession(" (new session started)") HB.refresh() end)
+  p.win = pageButton(p, "Small window", function() ns.MarginGold.show() end)
+  p.code = pageButton(p, "Session code", function() ns.MarginGold.copyCode() end)
+  p.h.acts({ p.pause, p.new, p.win, p.code })
 end, tick = goldHead, refresh = function(p, _, fresh)
   goldHead(p)
   local d = gdb()
@@ -2677,13 +2681,12 @@ HB.add("gold", { key = "ledger", tab = "money", hidden = true, label = "Ledger",
   p.U = HB.rows(p.up, { valueW = 110, empty = "Nothing yet." })
   p.down = HB.panel(p, HALF + GAP, y, HALF, PH - y - 28, "Spent")
   p.W = HB.rows(p.down, { valueW = 110, empty = "Nothing yet." })
-  p.sw = HB.link(p, "", function()
+  p.sw = pageButton(p, "", function()
     if p.day then HB.go("ledger") return end   -- (one day: back to all seven)
     p.span = p.span == 7 and 30 or 7
     HB.refresh(true)
   end)
   p.day = false
-  p.sw:SetPoint("BOTTOMLEFT", 3, 2)
   p.off = HB.link(p, "Turn off the ledger and clear it", function() ns.MarginLedger.command("off") HB.refresh() end)
   p.off:SetPoint("BOTTOMRIGHT", -3, 2)
 end, show = function() return ns.MarginLedger ~= nil and (not ns.MarginLedger.on or ns.MarginLedger.on()) end,
@@ -2701,6 +2704,7 @@ refresh = function(p, day, fresh)   -- day: only that one ("2027-01-01"), its ba
     .. " \194\183 " .. plural(t.chars, "character", "characters"), t.chars > 0 and LG.signed(t.total) or "", t.chars > 0 and "in all" or "") end
   p.sw.text:SetText(p.day and "The whole week" or p.span == 7 and "Show 30 days" or "Show 7 days")
   ns.MarginUI.refit(p.sw)
+  p.h.acts({ p.sw })
   -- the days, oldest first: what you're up over the line in green, what you're down under it in red
   local ledger, sums, high, low = (gdb() or {}).ledger or {}, {}, 0, 0
   for i = 1, p.span do

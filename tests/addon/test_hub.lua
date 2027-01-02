@@ -529,7 +529,7 @@ do
   local function n() local o = {} for _, x in ipairs(HR.lines(p.spec)) do o[#o + 1] = x.n end return table.concat(o, ",") end
   check("raid: counts as the site has them (2 h, 15 min, 30 min on two weapons, fixed)", n() == "2,16,16,10,6", n())
   check("raid: the night, the flasks, and what's left after your bags", L.total == 400000 + 16000 + 100000 + 240000 and L.flasks == 400000 and L.left == 400000 + 16000 + 60000, L.left)
-  check("raid: an item nobody lists is said, not priced", L.none == 1 and p.foot:GetText():find("1 item without a price", 1, true) ~= nil, p.foot:GetText())
+  check("raid: an item nobody lists is said, not priced", L.none == 1 and p.h.under:GetText():find("without 1 item that has no price", 1, true) ~= nil, p.h.under:GetText())
   check("raid: rows", #p.list == 5 and p.rows[4].mid:GetText():find("need 6", 1, true) ~= nil and p.rows[5].mid:GetText():find("have 6", 1, true) ~= nil and p.rows[3].value:GetText():find("none anywhere", 1, true) ~= nil)
   local function slots() local o = {} for _, x in ipairs(p.slots) do if x:IsShown() then o[#o + 1] = x end end return o end
   check("raid bag: a place for everything ticked, in the list's order", #slots() == 5 and slots()[1].x.id == p.list[1].x.id and slots()[5].x.id == p.list[5].x.id, #slots())
@@ -943,7 +943,7 @@ do
   HB.open("flip", "Crimson Silk Robe")
   local F = HB.pages.flip.frame.facts
   check("a flip's page: the listing, then the profit on all of it", F[2][1] == "All the cheap ones" and F[1][1]:find("on all 19", 1, true), F[1][1])
-  check("and its price is for one", HB.pages.flip.frame.unit:GetText():find("^each, 36%% under its usual") ~= nil, HB.pages.flip.frame.unit:GetText())
+  check("and its price is for one", HB.pages.flip.frame.unit:GetText():find("^each, 36%% under .*usual") ~= nil, HB.pages.flip.frame.unit:GetText())
   HB.open("home")
   do local x for _, a in ipairs(HB.worth()) do if a.key == "flip" then x = a end end check("Plan's flip says how many", x and x.unit == "for 19 of them", x and x.unit) end
   B.crafts = { { "A", 34300, "Leatherworking", 300, 1, 11, 1, 2, {}, 412 }, { "B", 335200, "Blacksmithing", 300, 1, 12, 1, 2, {}, 4 }, { "C", 1, "Tailoring", 0, 1, 13, 1, 2, {}, -1 }, { "D", 1, "Tailoring", 0, 1, 14, 1, 2, {} } }
@@ -1100,8 +1100,8 @@ do
   end
   two.scripts.OnClick(two)
   check("two hours: three clears", big() == "Long Spire" and rowsOf("dungeons")[2].mid:find("4 clears", 1, true) ~= nil and names() == "Long Spire,Tiny Hall,Fast Keep", names())
-  p.hero.go.scripts.OnClick(p.hero.go)
-  check("its button opens the dungeon", HB.current() == "dungeon")
+  p.L.rows[1].scripts.OnClick(p.L.rows[1])
+  check("its row opens the dungeon", HB.current() == "dungeon")
   HB.open("home") HB.open("dungeons")
   check("the pick is remembered", two.on and big() == "Long Spire")
   level = 20
@@ -1116,7 +1116,7 @@ do
   MarginPrices.dungeons = { [h] = { row("Long Spire", 595000, 60, "55-60", 1) } } HB.refresh()
   check("one that fits and nothing else", big() == "Long Spire" and names() == "Long Spire", names())
   MarginPrices.dungeons = { [h] = {} } HB.refresh()
-  check("no values: no picks, and the top says what the page is for", big() == "Dungeons" and not p.hero.go:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0, big())
+  check("no values: no picks, and the top says what the page is for", big() == "Dungeons" and not p.hero.also:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0, big())
   MarginPrices.dungeons = real HB.refresh()
   any.scripts.OnClick(any)
   check("Any again: nothing kept", d.dungeonTime == nil and #p.L.rows == full)

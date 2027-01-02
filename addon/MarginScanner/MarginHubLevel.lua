@@ -99,7 +99,7 @@ local function sells(plan) for _, s in ipairs(plan.steps) do if s.r and s.back >
 
 HB.add("crafting", { key = "level", label = "Level up", show = function() return LV.mine()[1] ~= nil end, build = function(p)
   p.picks = {}
-  for i = 1, 5 do   -- (a row under the tabs, when there's more than one)
+  for i = 1, 5 do   -- (at the right of the tabs, when there's more than one)
     local b = HB.pick(p)
     b:SetScript("OnClick", function(self)
       local d = gdb()
@@ -108,28 +108,22 @@ HB.add("crafting", { key = "level", label = "Level up", show = function() return
       d.levelProf = self.prof
       HB.refresh(true)
     end)
-    if i == 1 then b:SetPoint("TOPLEFT", 0, -p.top) else ns.MarginUI.after(b, p.picks[i - 1]) end
     p.picks[i] = b
   end
-  p.in_ = CreateFrame("Frame", nil, p)   -- (the rest, lower when that row is there)
-  p.in_:SetSize(PW, PH)
-  p.in_:SetPoint("TOPLEFT")
-  p.h = HB.head(p.in_, p.top)
-  p.bar = bar(p.in_, p.top + 54, function(s) HB.open("levelstep", s.from) end)
-  p.box = HB.panel(p.in_, 0, p.top + 54 + BAR_H + GAP, PW, PH - p.top - 54 - BAR_H - GAP - 26 - 34, "Step by step")
-  p.tall = p.box.h
+  p.h = HB.head(p)
+  p.bar = bar(p, p.top + 56, function(s) HB.open("levelstep", s.from) end)
+  p.box = HB.panel(p, 0, p.top + 56 + BAR_H + GAP, PW, PH - p.top - 56 - BAR_H - GAP - 20, "Step by step")
   p.L = HB.rows(p.box, { valueW = 84, lead = 62, more = p.box.note })
   p.hint = text(p, 11, "grey")
-  p.hint:SetPoint("BOTTOMLEFT", 3, 41)
+  p.hint:SetPoint("BOTTOMLEFT", 1, 3)
   p.hint:SetPoint("RIGHT", -3, 0)
   p.buy = HB.button(p, "Add the first step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan, true) HB.refresh() end
   end, true)
-  p.buy:SetPoint("BOTTOMLEFT", 0, 6)
   p.all = HB.button(p, "Add every step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan) p.added = p.plan.prof HB.refresh() end
   end)
-  ns.MarginUI.after(p.all, p.buy)
+  for _, b in ipairs({ p.buy, p.all }) do b:Show() end
 end, refresh = function(p, _, fresh)
   local mine = LV.mine()
   local m = current(mine)
@@ -142,12 +136,14 @@ end, refresh = function(p, _, fresh)
       b.pick(x == m)
     end
   end
-  local down = #mine > 1 and 36 or 0
-  if p.down ~= down then
-    p.down = down
-    p.in_:SetPoint("TOPLEFT", 0, -down)
-    p.box:SetHeight(p.tall - down)
-    p.L.show(math.min(p.L.all and #p.L.all or #p.L.rows, math.floor((p.tall - down - 38) / HB.ROW)))
+  if p.many ~= math.min(#mine, #p.picks) then   -- (as the other pages' picks: the last one at the edge)
+    p.many = math.min(#mine, #p.picks)
+    for i = p.many, 1, -1 do
+      local b = p.picks[i]
+      b:ClearAllPoints()
+      if i == p.many then b:SetPoint("TOPRIGHT", 0, -1) else ns.MarginUI.before(b, p.picks[i + 1]) end
+    end
+    if p.many > 0 then ns.MarginUI.alone(p.picks[1]) end
   end
   local plan = m and m[2] < TOP and LV.plan(m[1], m[2]) or nil
   p.plan = plan
@@ -184,16 +180,16 @@ end, refresh = function(p, _, fresh)
   p.buy:SetEnabled(how ~= "have")
   p.buy:SetAlpha(how == "have" and 0.45 or 1)
   p.all:SetLabel(p.added == plan.prof and "All on your list" or "Add every step")
+  p.h.acts({ p.buy, p.all })
 end })
 
 HB.add("crafting", { key = "levelstep", tab = "level", hidden = true, build = function(p)
-  p.h = HB.head(p, p.top)
+  p.h = HB.head(p)
   p.box = HB.panel(p, 0, p.top + 58, PW, 32 + 6 * HB.ROW + 8, "Materials")
   p.L = HB.rows(p.box, { n = 6, valueW = 100, midW = 130, more = p.box.note })
   p.sum = HB.panel(p, 0, p.top + 58 + 202 + GAP, PW, 3 * HB.ROW + 12)
   p.T = HB.rows(p.sum, { top = 6, n = 3, valueW = 110 })
   p.price = HB.button(p, "See its price", function() if p.s and p.s.r.item > 0 then HB.pages.item.tab = "level" HB.open("item", p.s.r.item) end end)
-  p.price:SetPoint("BOTTOMLEFT", 0, 6)
 end, refresh = function(p, from, fresh)
   local m = current(LV.mine())
   local plan, s = m and m[2] < TOP and LV.plan(m[1], m[2]) or nil, nil
@@ -203,6 +199,7 @@ end, refresh = function(p, from, fresh)
   p.s = s
   for _, w in ipairs({ p.box, p.sum }) do w:SetShown(s ~= nil) end
   p.price:SetShown(s ~= nil and s.r.item > 0)
+  p.h.acts({ p.price })
   if not s then p.h.set("Done", "You're past this step.", "", "") return end
   local name = step(s)
   local learn = s.known and "you know it" or s.recipe and "you'd buy its recipe" or s.r.from == 1 and "from a trainer at " .. s.r.learn or "you know it"

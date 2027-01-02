@@ -253,13 +253,13 @@ check("only your class", row(1):find("~86g/hr") ~= nil and row(3) == "Maraudon||
 p.all.scripts.OnClick(p.all)
 p.rows[1].scripts.OnClick(p.rows[1])
 local q = HB.pages.farm.frame
-check("a click opens that farm", HB.current() == "farm" and q.big.name.text == "Zul'Farrak, alone" and strip(q.big.you.text) == "You: ~50g/hr over 2 runs, 10:00 on average", q.big.you.text)
+check("a click opens that farm", HB.current() == "farm" and q.h.name.text == "Zul'Farrak, alone" and strip(q.h.sub.text) == "You: ~50g/hr over 2 runs, 10:00 on average" and q.h.under.text:find("^an hour .* by 31 players") ~= nil, q.h.sub.text .. " / " .. q.h.under.text)
 check("what players kill", strip(q.k[1][1].text) == "Antu'sul" and q.k[1][4].text == "97% of runs" and q.k[2][1].shown and not q.k[3][1].shown, q.k[1][4].text)
 check("your sessions", q.s[1][2].text == "2 runs in 22 min" and not q.s[2][1].shown, q.s[1][2].text)
 HB.open("farm", "The Stockade")
 check("a farm nobody else has: what you kill", q.kills.label.text == "What you kill" and q.k[1][4].text == "every run")
 HB.open("farm", "Somewhere New")
-check("a dungeon nobody has farmed", q.no.shown and q.none.shown and q.big.sub.text:find("no players' runs yet") ~= nil)
+check("a dungeon nobody has farmed", q.no.shown and q.none.shown and q.h.sub.text:find("no players' runs yet") ~= nil and q.h.big.text == "")
 MarginPrices.solo, MarginPrices.soloKills = nil, nil
 HB.open("farms")
 check("an older price file: the known ones, and yours", p.rows[1].shown and p.note.text:find("once enough players") ~= nil, p.note.text)
@@ -270,7 +270,7 @@ HB.open("runs")
 local u = HB.pages.runs.frame
 check("said on the page", u.rows[3].name.text == "Zul'Farrak farm" and u.rows[3].when.text:find("runs") == nil and u.rows[3].time.text == "2 runs in 22 min" and u.rows[3].rate.text:sub(1, 1) == "~", u.rows[3].name.text)
 u.rows[3].scripts.OnClick(u.rows[3])
-check("and opens the farm", HB.current() == "farm" and q.big.name.text == "Zul'Farrak, alone")
+check("and opens the farm", HB.current() == "farm" and q.h.name.text == "Zul'Farrak, alone")
 
 -- ---------------------------------------------------------------- the review's findings (12/29/2026)
 local function fresh(where) IN, GROUP, GHOST = false, 0, false g.run, g.farm, g.runs, g.fresh, g.farmNoLimit, g.farmFull = nil, nil, {}, nil, nil, nil WHERE = where or { "Zul'Farrak", 209 } W:Hide() if MF.frame then MF.frame.kind = false end later = {} pass(100000) end

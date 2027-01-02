@@ -36,7 +36,7 @@ local function session(p)   -- what moves by the second
   p.B.set(rows, true)
 end
 HB.add("gold", { key = "money", label = "Today and week", show = function() return ns.MarginUI.on("gold") or ledgerOn() or goalOn() end, build = function(p)
-  p.h = HB.head(p, p.top)
+  p.h = HB.head(p)
   local g = HB.panel(p, 0, p.top + 56, PW, GOAL_H, "Goal")
   p.goal = g
   g.bar, g.done = g:CreateTexture(nil, "ARTWORK", nil, 1), g:CreateTexture(nil, "ARTWORK", nil, 2)

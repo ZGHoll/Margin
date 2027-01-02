@@ -172,6 +172,9 @@ function HB.stepper(parent, h, onSet)
   end
   function s.show(on) less:SetShown(on) box:SetShown(on) more:SetShown(on) end
   s.less, s.box, s.more, s.w = less, box, more, w * 2 + 6 + (small and 36 or 44)
+  function s.before(b, gap)   -- in front of a button that hangs from the right
+    for _, x in ipairs({ { more, b, gap }, { box, more, 3 }, { less, box, 3 } }) do x[1]:ClearAllPoints() x[1]:SetPoint("RIGHT", x[2], "LEFT", -x[3], 0) end
+  end
   return s
 end
 -- One pick of a row of them (a tab, a spec, Herbs / Ore / Both): b.text is its word, b.pick(on) shows whether it's picked.
@@ -313,9 +316,12 @@ local function tallRow(L, b, r)
   if not L.act and (r.mid or "") ~= "" then low = low ~= "" and low .. S("grey") .. " \194\183 |r" .. r.mid or r.mid end
   local room = -right - ((r.value or "") ~= "" and L.valueW + 8 or 0)
   b.name:SetPoint("LEFT", x, low ~= "" and 8 or 0)
-  b.name:SetPoint("RIGHT", room, low ~= "" and 8 or 0)
   b.low:SetPoint("LEFT", x, -8)
-  b.low:SetPoint("RIGHT", room, -8)
+  function b.leave(w)   -- room for a button in front of its number
+    b.name:SetPoint("RIGHT", room - w, low ~= "" and 8 or 0)
+    b.low:SetPoint("RIGHT", room - w, -8)
+  end
+  b.leave(0)
   ns.MarginUI.setText(b.name, r.name or "")
   ns.MarginUI.setText(b.low, low)
   b.soft:SetShown(r.part ~= nil or r.on == true)
@@ -423,10 +429,13 @@ local function drawRows(L)
   if L.more then L.more:SetText(n > #L.rows and (L.first .. "-" .. math.min(n, L.first + #L.rows - 1) .. " of " .. n) or "") end
   place(L, L.off)
   light(L)
+  if L.hero then L.hero.seat() end
 end
 local function makeRow(L)
   local opts, b = L.opts, CreateFrame("Button", nil, L.clip)
   b.over, b.slot, b.r, b.tipped, b.mark, b.spark, b.lit = false, false, false, false, false, false, false
+  b.list = L
+  function b.leave() end   -- (only the tall ones have a button on them)
   b:SetFrameLevel(L.panel:GetFrameLevel() + 2)   -- (over the arrow)
   b:SetHeight(L.high)
   b.hot = setmetatable({ on = false }, Flag)
@@ -566,36 +575,77 @@ function HB.rows(panel, opts)
   return L
 end
 
--- A page's heading: a name, a grey line under it, and a big number at the right with its own grey line.
+-- A page's buttons (Zach, 01/01/2027: "Could button placement be better?", then "Go with 2"): one spot on every page, at the
+-- right, across from its name; the bottom is only for your auction house, Scan and Sync. y: where the page's name is. What
+-- comes back places them: the ones showing, in order, the last at the edge; it says how much room they take.
+HB.HERO = 88
+function HB.acts(on, y)
+  local sig = ""
+  return function(list)
+    local now, nxt, wide = "", nil, 0
+    for i, b in ipairs(list) do if b:IsShown() then now = now .. i .. " " end end
+    local moved = now ~= sig   -- (anchored to each other from the right: a new word on one needs nothing)
+    sig = now
+    for i = #list, 1, -1 do
+      local b = list[i]
+      if b:IsShown() then
+        if moved then
+          b:ClearAllPoints()
+          if nxt then ns.MarginUI.before(b, nxt) else b:SetPoint("BOTTOMRIGHT", on, "TOPRIGHT", 0, -y - HB.HERO + 10) end
+        end
+        wide = wide + b:GetWidth() - (nxt and ns.MarginUI.overlap(nxt) or 0)
+        nxt = b
+      end
+    end
+    if moved and nxt then ns.MarginUI.alone(nxt) end
+    return wide
+  end
+end
+-- A page's heading, as on the lists: its name, its number with a word or two beside it, and one line under them. No number: the
+-- line comes up. What's under a heading counts from p.top, which moves down with it. h.acts(list): the page's buttons.
 function HB.head(p, y)
-  local h = {}
-  h.name = text(p, 20, "white")
-  h.name:SetPoint("TOPLEFT", 1, -(y or 0))
-  h.sub = text(p, 12, "grey")
-  h.sub:SetPoint("TOPLEFT", 1, -(y or 0) - 28)
-  h.big = text(p, 26, "white", "RIGHT")
-  h.big:SetPoint("TOPRIGHT", -1, -(y or 0) + 3)
-  h.under = text(p, 12, "grey", "RIGHT")
-  h.under:SetPoint("TOPRIGHT", -1, -(y or 0) - 28)
-  h.left, h.room = 1, 1   -- where the name starts, and what's kept free at the right (a picture, buttons)
+  y = y or p.top
+  p.top, p.headed = y + HB.HERO - 58, true
+  local h = { top = y, wide = 0 }
+  h.name = text(p, 24, "white")
+  h.name:SetPoint("TOPLEFT", 1, -y)
+  h.big = text(p, 18, "white")
+  h.big:SetPoint("TOPLEFT", 1, -y - 31)
+  h.under = text(p, 12)
+  h.under:SetPoint("BOTTOMLEFT", h.big, "BOTTOMRIGHT", 7, 1)
+  h.sub = text(p, 12)
+  h.low = false
+  local place = HB.acts(p, y)
+  function h.room(low)   -- for the line: beside the buttons when it's as low as they are (low: as it will be)
+    if low == nil then low = h.low end
+    return HB.PW - 2 - (h.wide > 0 and low and h.wide + 16 or 0)
+  end
+  function h.acts(list)
+    h.wide = place(list)
+    h.sub:SetWidth(h.room())
+  end
   function h.set(name, sub, big, under)
-    ns.MarginUI.setText(h.big, big)
-    ns.MarginUI.setText(h.under, under)
-    -- the name and the line under it stop before the number (measured: an empty number has no place to anchor to)
-    local function room(t, s) return HB.PW - h.left - h.room - ((s or "") ~= "" and t:GetStringWidth() + 14 or 0) end
-    h.name:SetWidth(math.max(60, room(h.big, big)))
-    h.sub:SetWidth(math.max(60, room(h.under, under)))
+    local low = (big or "") ~= ""
+    if low ~= h.low or not h.drawn then
+      h.low, h.drawn = low, true
+      h.sub:SetPoint("TOPLEFT", 1, -y - (low and 57 or 33))
+    end
+    h.name:SetWidth(HB.PW - 2)
+    h.sub:SetWidth(h.room())
     ns.MarginUI.setText(h.name, name)
-    ns.MarginUI.setText(h.sub, sub)
+    ns.MarginUI.setText(h.big, big or "")
+    ns.MarginUI.setText(h.under, low and under or "")
+    ns.MarginUI.setText(h.sub, (tostring(sub or ""):gsub(S("grey"), S("soft"))))
   end
   return h
 end
 
 -- What a list's row says, big, over the picture at the top of its page (the website's "one answer"): its name, its number, one
--- line and a button that opens it. (r.open: the button's word for that row.) The first row to start with, then whichever one the mouse rests on: going up to the button
--- past other rows doesn't change it. opts: unit (what the number is), open (the button's word). r.unit, r.line and
--- r.also ({ word, what it does }, a second button) are the row's own; r.art a dungeon, r.route a farm route: its picture.
-HB.HERO = 88
+-- line. The first row to start with, then whichever one the mouse rests on. A click on a row opens it; the one thing you can do
+-- with it right there (r.also: { word, what it does }) is a button on the row itself, where your mouse is, in the colour of the
+-- main buttons (Zach, 01/01/2027: "on the line of the item it'll need to stand out a bit more"). opts: unit (what the number
+-- is), open (the folded bar's word for it; r.open: that row's). r.unit and r.line are the row's own; r.art a dungeon, r.route
+-- a farm route: its picture.
 local REST = 0.13   -- this long on a row before it goes on top
 function HB.hero(p, opts)
   local h = { L = false, r = false, lists = {}, turn = 0 }
@@ -609,16 +659,40 @@ function HB.hero(p, opts)
   h.unit:SetPoint("BOTTOMLEFT", h.value, "BOTTOMRIGHT", 7, 1)
   h.line = text(p, 12)
   h.line:SetPoint("TOPLEFT", 1, -y - 57)
-  h.go = HB.button(p, opts.open or "Open it", function() if h.r and h.r.go then h.r.go() end end)
-  h.go.word = opts.open or "Open it"
-  h.also = HB.button(p, "", function() if h.r and h.r.also then h.r.also[2]() end end)
-  h.also.word = ""
+  h.also = HB.button(p, "", function() if h.r and h.r.also then h.r.also[2]() end end, true)
+  h.also:SetHeight(24)
+  h.also.word, h.also.over, h.row = "", false, false
+  h.also:HookScript("OnEnter", function(self) self.over = true end)
+  h.also:HookScript("OnLeave", function(self) self.over = false end)
+  h.also:HookScript("OnHide", function(self) self.over = false end)
+  h.also:Hide()
+  function h.seat()   -- onto the picked row, wherever in its list that is now; its words stop before it
+    local also, row = h.r and h.r.also, nil
+    if also then for _, l in ipairs(h.lists) do for _, b in ipairs(l.rows) do if b.r and b:IsShown() and h.is(l, b.r) then row = row or b end end end end
+    if h.row and h.row ~= row then h.row.leave(0) end
+    h.also:SetShown(row ~= nil)
+    if not row then h.row = false return end
+    if h.also.word ~= also[1] then
+      local least = h.also.over and h.also:GetWidth() or 60
+      h.also.word = also[1]
+      h.also:SetLabel(also[1])
+      ns.MarginUI.fit(h.also, h.also.text, 34, least)   -- ("Added 1" under your mouse: it doesn't shrink away from it)
+    end
+    if h.row ~= row then
+      h.row = row
+      h.also:SetParent(row)
+      h.also:SetFrameLevel(row:GetFrameLevel() + 2)
+      h.also:ClearAllPoints()
+      h.also:SetPoint("RIGHT", row.value, "RIGHT", -row.list.valueW - 12, 0)
+    end
+    row.leave(h.also:GetWidth() + 14)
+  end
   function h.add(L) L.hero = h h.lists[#h.lists + 1] = L return L end
   function h.is(L, r) return h.r and h.L == L and r ~= nil and h.r.name == r.name and h.r.item == r.item and r.go ~= nil end
   function h.show(L, r)
     h.L, h.r = L or false, r or false
-    for _, x in ipairs({ h.value, h.unit, h.go }) do x:SetShown(r ~= nil) end
-    h.also:SetShown(r ~= nil and r.also ~= nil)
+    for _, x in ipairs({ h.value, h.unit }) do x:SetShown(r ~= nil) end
+    h.seat()
     for _, l in ipairs(h.lists) do
       for _, b in ipairs(l.rows) do if b.r then b.hot:SetShown(b.over and b.r.go ~= nil or h.is(l, b.r)) end end
       l.light()
@@ -631,29 +705,11 @@ function HB.hero(p, opts)
       HB.band()
       return
     end
-    local also = r.also and h.also
-    if also and h.also.word ~= r.also[1] then
-      h.also.word = r.also[1]
-      h.also:SetLabel(r.also[1])
-      ns.MarginUI.fit(h.also, h.also.text, 34, 60)
-    end
-    local open = r.open or opts.open or "Open it"
-    if h.go.word ~= open then
-      h.go.word = open
-      h.go:SetLabel(open)
-      ns.MarginUI.fit(h.go, h.go.text, 34, 60)
-    end
-    h.go:ClearAllPoints()
-    if also then
-      h.also:ClearAllPoints()
-      h.also:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -p.top + 10)
-      ns.MarginUI.before(h.go, h.also)
-    else h.go:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -p.top + 10) end
     ns.MarginUI.setText(h.name, HB.onArt(r.name))
     ns.MarginUI.setText(h.value, r.big or r.value or "")
     local unit = (r.big or r.value or "") ~= "" and (r.unit or opts.unit) or ""   -- (a row that only says something has no number)
     ns.MarginUI.setText(h.unit, unit)
-    local room = HB.PW - h.go:GetWidth() - (also and h.also:GetWidth() or 0) - 24
+    local room = HB.PW - 4
     local sub, mid = r.line or r.sub or "", r.line and "" or r.mid or ""
     sub, mid = sub:gsub(S("grey"), S("soft")), mid:gsub(S("grey"), S("soft"))   -- (over a picture: a lighter grey)
     ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("soft") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)

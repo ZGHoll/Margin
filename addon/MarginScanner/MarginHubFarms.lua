@@ -156,16 +156,8 @@ end })
 -- One farm: what players make and kill there, and your own sessions.
 local KILLS, KROW, SROW = 8, 20, 25
 HB.add("farm", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
-  local c = HB.runCard(p, PW, 98)
-  p.big = c
-  c:SetPoint("TOPLEFT", -13, -p.top)
-  c.name, c.sub, c.you = text(c, 20, "white"), text(c, 12, "grey"), text(c, 12, "goldHi")
-  c.name:SetPoint("TOPLEFT", 14, -15)
-  c.sub:SetPoint("TOPLEFT", 14, -43)
-  c.you:SetPoint("TOPLEFT", 14, -67)
-  c.rate = text(c, 20, "white", "RIGHT")
-  c.rate:SetPoint("TOPRIGHT", -14, -15)
-  p.kills = HB.panel(p, 0, p.top + 98 + GAP, PW, 100, "What players kill")
+  p.h = HB.head(p)
+  p.kills = HB.panel(p, 0, p.top + 56, PW, 100, "What players kill")
   p.k = {}
   for i = 1, KILLS do
     local r = { text(p.kills, 12, "white"), p.kills:CreateTexture(nil, "ARTWORK"), p.kills:CreateTexture(nil, "OVERLAY"), text(p.kills, 12, "grey", "RIGHT") }
@@ -201,15 +193,11 @@ HB.add("farm", { key = "farm", tab = "farms", hidden = true, feature = "dungeons
     if r then r.hideTracker = nil end
     if MF.view(r) then ns.MarginRun.open(true) else ns.MarginRun.show(true) end
   end)
-  p.win:SetPoint("BOTTOMLEFT", 0, 6)
 end, refresh = function(p, name)
   name = tostring(name)
   local e
   for _, x in ipairs(MF.list()) do if x.name == name then e = x end end
-  local c = p.big
   p.bandArt = ns.MarginItems.art(name) or false
-  set(c.name, name .. ", alone")
-  set(c.rate, e and e.rate > 0 and perHour(e.rate) or "")
   local d = gdb()
   local bits = { e and e.runs > 0 and plural(e.runs, "run", "runs") .. " by " .. plural(e.players, "player", "players") or "no players' runs yet" }
   if e and e.mins > 0 then bits[#bits + 1] = "about " .. e.mins .. " min" end
@@ -217,8 +205,10 @@ end, refresh = function(p, name)
   -- (only where a run is short enough for the limit to matter)
   local mins = e and e.mins > 0 and e.mins or m and m.secs / 60 or 0
   if not MF.noLimit() and mins <= 13 then bits[#bits + 1] = "5 fresh copies an hour" end
-  set(c.sub, table.concat(bits, " \194\183 "))
-  set(c.you, m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. ns.MarginGold.clock(m.secs) .. " on average" or grey((about(name):gsub("^%l", string.upper)) .. "."))
+  local DOT, pays = " \194\183 ", e and e.rate > 0
+  local you = m and "You: " .. perHour(m.rate) .. " over " .. m.runs .. " runs, " .. ns.MarginGold.clock(m.secs) .. " on average" or (about(name):gsub("^%l", string.upper)) .. "."
+  if not pays then bits[#bits + 1] = you end   -- (no number: one line under the name)
+  p.h.set(name .. ", alone", pays and you or table.concat(bits, DOT), pays and ns.MarginGold.coins(e.rate) or "", pays and "an hour" .. DOT .. table.concat(bits, DOT) or "")
   -- what they kill: the usual ones in gold, what most walk past in grey. Without players' runs, what you do.
   local kills, own = ns.MarginPrices and type(ns.MarginPrices.soloKills) == "table" and ns.MarginPrices.soloKills[name], false
   if not kills or #kills == 0 then
@@ -250,14 +240,15 @@ end, refresh = function(p, name)
   set(p.no, (own or e and e.runs > 0) and "Hardly a boss. The gold comes from everything else in there." or "Once players have farmed it, this says which bosses they kill and which they walk past.")
   local tall = 34 + math.max(1, n) * KROW + 8
   p.kills:SetHeight(tall)
-  local y = p.top + 98 + GAP + tall + GAP
+  local y = p.top + 56 + tall + GAP
   p.yours:ClearAllPoints()
   p.yours:SetPoint("TOPLEFT", 0, -y)
   local days = MF.days(name)
   local f = MF.state()
   local running = f and d and d.run and d.run.inAt or MF.view(d and d.run) ~= nil
   p.win:SetShown(running and true or false)
-  local room = PH - y - (running and 32 or 0)
+  p.h.acts({ p.win })
+  local room = PH - y
   local fit = math.max(1, math.min(#p.s, math.floor((room - 36) / SROW)))
   set(p.yours.note, #days > fit and "the last " .. fit .. " of " .. #days or "")
   p.yours:SetHeight(38 + math.max(1, math.min(fit, #days)) * SROW - 2)

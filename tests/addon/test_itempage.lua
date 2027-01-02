@@ -20,6 +20,7 @@ local function day(n) return date("%Y-%m-%d", time() - n * 86400) end
 local p
 local function facts() local t = {} for i, c in ipairs(p.cells) do if c.name:IsShown() then t[plain(c.name:GetText())] = plain(c.value:GetText()) t[i] = plain(c.name:GetText()) end end return t end
 local function at(f, k) for n, v in pairs(f) do if type(n) == "string" and n:find(k, 1, true) == 1 then return v, n end end end
+do local wide = HB.wide HB.wide = function(t, size) return wide((tostring(t or ""):gsub("|T.-|t", "x")), size) end end   -- (the mock measures a coin's code as letters)
 HB.open("item", 7)
 p = HB.pages.item.frame
 local f = facts()

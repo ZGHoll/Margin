@@ -173,7 +173,7 @@ local function arrow(f, sub)
   return a
 end
 HB.add("gold", { key = "goal", tab = "money", hidden = true, label = "Goal", show = function() local d = gdb() return not (d and d.goalOn == false) end, build = function(p)
-  p.h = HB.head(p, p.top)
+  p.h = HB.head(p)
   p.bar = CreateFrame("Frame", nil, p)
   p.bar:SetSize(PW, BAR)
   p.bar:SetPoint("TOPLEFT", 0, -p.top - 54)
@@ -241,7 +241,6 @@ HB.add("gold", { key = "goal", tab = "money", hidden = true, label = "Goal", sho
     HB.refresh()
     p.name:SetFocus()
   end)
-  p.change:SetPoint("BOTTOMLEFT", 0, 6)
   p.hide = HB.button(p, "Hide", function()
     local d = gdb()
     if d then d.goalOn = false end
@@ -263,8 +262,8 @@ end, refresh = function(p, _, fresh)
   for _, w in ipairs({ p.bar, p.week, p.quick }) do w:SetShown(not form) end
   p.change:SetShown(goal ~= nil)
   p.change:SetLabel(form and "Cancel" or "Change goal")
-  p.hide:ClearAllPoints()
-  if goal then ns.MarginUI.after(p.hide, p.change) else p.hide:SetPoint("BOTTOMLEFT", 0, 6) end
+  p.hide:Show()
+  p.h.acts({ p.change, p.hide })
   if form then
     if p.asked ~= form then
       p.name:SetText(goal and goal[1] or "") p.much:SetText(goal and tostring(math.floor(goal[2] / 10000)) or "")
@@ -282,7 +281,6 @@ end, refresh = function(p, _, fresh)
   local due = left > 0 and pace >= 100 and math.ceil(left / pace) or nil
   p.h.set(goal[1], n > 1 and "Your " .. n .. " characters together" or "Your other characters count once you've played them", whole(math.min(have, goal[2])) .. S("grey") .. " of " .. "|r" .. whole(goal[2]),
     left == 0 and S("goldHi") .. "you're there|r" or due and (due > 99 and "a long way at your pace" or "about " .. due .. (due == 1 and " day" or " days") .. " at your pace") or "")
-  p.h.big:SetFont(ns.MARGIN_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 20, "")
   local wide = TIP * 2 + far * (PW - TIP * 2)
   ns.MarginUI.tween("goal", fresh and 0 or p.wide or wide, wide, 0.4, function(v) p.bar.done.width(v) end)
   p.wide = wide

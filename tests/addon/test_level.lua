@@ -125,6 +125,7 @@ check("the other profession", g.levelProf == "Cooking" and plain(pg.L.data[1].le
 g.levelProf = nil HB.refresh(true)
 pg.L.data[1].go()
 local st = HB.pages.levelstep.frame
+check("its button sits across from the name, like on every page", st.price.point[1] == "BOTTOMRIGHT" and st.price.point[5] == -st.h.top - 78, st.price.point[1])
 check("a step opens its page: what it takes", HB.current() == "levelstep" and #st.L.data == #pg.plan.steps[1].need and st.box:IsShown())
 HB.go("levelstep", 299)
 check("...and the last one's", st.s and st.s.to == 300)

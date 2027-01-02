@@ -109,7 +109,7 @@ local function draw(b, list, group)
 end
 
 HB.add("trade", { key = "bags", tab = "trade", pick = true, label = "Your bags", feature = "ah", build = function(p)
-  p.h = HB.head(p, p.top)
+  p.h = HB.head(p)
   p.g = {}
   for i, g in ipairs(GROUPS) do
     local b = HB.panel(p, 0, 0, PW, 90)
@@ -175,7 +175,7 @@ end })
 
 -- What each would go for, when you're not at the auction house.
 HB.add("trade", { key = "bagsell", tab = "bags", hidden = true, feature = "ah", build = function(p)
-  p.h = HB.head(p, p.top)
+  p.h = HB.head(p)
   p.box = HB.panel(p, 0, p.top + 56, PW, PH - p.top - 56 - 26, "What each would go for")
   p.L = HB.rows(p.box, { valueW = 100, midW = 130, more = p.box.note, empty = "Nothing in your bags sells for more at the auction house than at a vendor." })
   p.hint = text(p, 12, "grey")

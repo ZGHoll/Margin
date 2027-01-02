@@ -16,13 +16,13 @@ local function quick(tab) return function() if ns.MarginAuction and ns.MarginAuc
 
 HB.picks("trade", { { "All", "trade" }, { "Shopping list", "list" }, { "Your bags", "bags" }, { "Auctions", "auctions" }, { "Disenchant", "de" } })
 
--- title; the page its name opens; the button at the auction house; one that's always there
+-- title; the page its name opens; its button, at the auction house only
 local COLUMNS = {
-  { "To buy", "list", "Buy these", function() quick("buy")() end, "Paste a list", function() ns.MarginShop.open() end },
-  { "To sell", "bags", "Post these", function() quick("sell")() end, "Disenchant", function() ns.MarginDEQueue.open() end },
+  { "To buy", "list", "Buy these", function() quick("buy")() end },
+  { "To sell", "bags", "Post these", function() quick("sell")() end },
   { "Up now", "auctions", "Take them down", function() quick("auctions")() end },
 }
-local HEAD_H = 54
+local HEAD_H, GO_H = 54, 36
 local function column(p, i, x, y, w, h)
   local c = COLUMNS[i]
   local b = HB.panel(p, x, y, w, h)
@@ -43,21 +43,19 @@ local function column(p, i, x, y, w, h)
   b.top:SetScript("OnHide", function() b.name:SetTextColor(1, 1, 1) end)
   b.top:SetScript("OnClick", function() ns.MarginUI.click() HB.go(c[2]) end)
   HB.says(b.top, function() return HB.pageSays(c[2]) end)
-  b.L = HB.rows(b, { top = HEAD_H, n = math.floor((h - HEAD_H - 44) / HB.ROW), valueW = 58, whole = "sub", more = b.more })
+  b.list = CreateFrame("Frame", nil, b)   -- (its rows: lower while the buttons are there)
+  b.list.w, b.list.h = b.w, h - HEAD_H
+  b.list:SetSize(b.w, h - HEAD_H)
+  b.L = HB.rows(b.list, { top = 0, n = math.floor((h - HEAD_H) / HB.ROW), valueW = 58, whole = "sub", more = b.more })
   b.go = HB.button(b, c[3], c[4], i == 1)
-  b.go:SetPoint("BOTTOMLEFT", 12, 11)
-  b.also = c[5] and HB.button(b, c[5], c[6]) or false
-  b.both = nil
-  -- the first of its two buttons only at the auction house: the other one takes its place
-  function b.buttons(main, also)
-    local now = (main and 1 or 0) + (also and 2 or 0)
-    if b.both == now then return end
-    b.both = now
-    b.go:SetShown(main)
-    if not b.also then return end
-    b.also:SetShown(also)
-    b.also:ClearAllPoints()
-    if main then ns.MarginUI.after(b.also, b.go) else ns.MarginUI.alone(b.also) b.also:SetPoint("BOTTOMLEFT", 12, 11) end
+  b.go:SetPoint("TOPLEFT", 13, -HEAD_H + 2)
+  b.low = nil
+  function b.buttons(any, mine)   -- any: one of the three has a button now (the lists stay level), mine: this one
+    b.go:SetShown(mine)
+    if b.low == any then return end
+    b.low = any
+    b.list:SetPoint("TOPLEFT", 0, -HEAD_H - (any and GO_H or 0))
+    b.L.show(math.floor((h - HEAD_H - (any and GO_H or 0)) / HB.ROW))
   end
   return b
 end
@@ -92,7 +90,11 @@ local function upNow(s)   -- undercut ones first, then the rest by price; what t
 end
 
 HB.add("trade", { key = "trade", first = true, label = "List and auctions", feature = "ah", build = function(p)
-  p.h = HB.head(p, p.top)
+  p.h = HB.head(p)
+  p.paste = HB.button(p, "Paste a list", function() ns.MarginShop.open() end)
+  p.paste:Show()
+  p.de = HB.button(p, "Disenchant", function() ns.MarginDEQueue.open() end)
+  p.count = 0
   local w, y = (PW - 2 * GAP) / 3, p.top + 56
   p.c = {}
   for i in ipairs(COLUMNS) do p.c[i] = column(p, i, (i - 1) * (w + GAP), y, w, PH - y) end
@@ -106,7 +108,7 @@ end, refresh = function(p, _, fresh)
   set(buy.sub, #rows > 0 and plural(#rows, "thing", "things") or "nothing on your list")
   buy.L.emptyText = "Add a craft's materials, or paste a list from margintools.app or Auctionator."
   buy.L.set(rows, not fresh)
-  buy.buttons(there and #rows > 0, true)
+  local canBuy = there and #rows > 0
   -- your bags
   local A = ns.MarginBags.answers()
   rows = {}
@@ -118,8 +120,10 @@ end, refresh = function(p, _, fresh)
   sell.L.emptyText = "Nothing in your bags sells for more at the auction house than at a vendor."
   sell.L.set(rows, not fresh)
   local de = ns.MarginUI.on("de") and ns.MarginDEQueue and ns.MarginDEQueue.knowsDE and ns.MarginDEQueue.knowsDE() and #A.de or 0
-  if de > 0 and sell.count ~= de then sell.count = de sell.also:SetLabel("Disenchant " .. de) ns.MarginUI.fit(sell.also, sell.also.text, 34, 60) end
-  sell.buttons(there and #rows > 0, de > 0)
+  if de > 0 and p.count ~= de then p.count = de p.de:SetLabel("Disenchant " .. de) ns.MarginUI.fit(p.de, p.de.text, 34, 60) end
+  p.de:SetShown(de > 0)
+  p.h.acts({ p.paste, p.de })
+  local canPost = there and #rows > 0
   -- your auctions
   rows, sum = upNow(s)
   local listed, under = s and s.listed or 0, s and s.under or 0
@@ -127,7 +131,9 @@ end, refresh = function(p, _, fresh)
   set(up.sub, not (s and s.at) and "your auctions" or listed == 0 and "none up" or under > 0 and RED .. under .. " undercut|r" .. grey(" of " .. listed) or listed .. " up, none undercut")
   up.L.emptyText = s and s.at and (listed == 0 and "No auctions listed." or "Each one shows after your next visit to the auction house.") or "Shows after your next visit to the auction house."
   up.L.set(rows, not fresh)
-  up.buttons(there and under > 0, false)
+  local canCancel = there and under > 0
+  local any = canBuy or canPost or canCancel
+  buy.buttons(any, canBuy) sell.buttons(any, canPost) up.buttons(any, canCancel)
 end })
 
 -- The auction house opened or closed: its buttons come and go.

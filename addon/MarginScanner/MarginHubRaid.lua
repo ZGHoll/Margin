@@ -350,7 +350,7 @@ local function over(p, b)
 end
 local function buildBag(p)
   p.over = false
-  p.bag = HB.panel(p, LIST_W + HB.GAP, 94, BAG_W, PH - 94 - 36, "Your bag")
+  p.bag = HB.panel(p, LIST_W + HB.GAP, 124, BAG_W, PH - 124, "Your bag")
   p.slots = {}
   p.bag.hint = text(p.bag, 11, "grey")   -- (a small place has no room for the word)
   p.bag.hint:SetPoint("BOTTOMLEFT", 13, 13)
@@ -680,7 +680,7 @@ HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build
   p.another:SetPoint("TOPRIGHT", 0, -3)
   p.h = HB.head(p, 40)
   p.hint = text(p, 12, "grey")   -- beside the spec's name, on its line (Zach, 12/22/2026)
-  p.box = HB.panel(p, 0, 94, LIST_W, PH - 94 - 36, "What to bring")
+  p.box = HB.panel(p, 0, 124, LIST_W, PH - 124, "What to bring")
   buildBag(p)
   p.scroll = text(p.box, 11, "grey")
   p.scroll:SetPoint("LEFT", p.box.label, "RIGHT", 12, 0)
@@ -699,11 +699,11 @@ HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build
   p.ask = HB.link(p.box, "Ask someone to craft", function() finish(p) HB.refresh() if p.spec then ns.MarginRequests.openAsk(p.spec) end end)
   p.ask:SetPoint("BOTTOMRIGHT", -13, 9)
   -- another class: every class and its specs, in the same panel's place
-  p.pick = HB.panel(p, 0, 94, PW, PH - 94 - 36, "Pick a class")
+  p.pick = HB.panel(p, 0, 124, PW, PH - 124, "Pick a class")
   p.K = HB.rows(p.pick, { valueW = 10, midW = 10 })
   p.pick:Hide()
   p.none = text(p, 12, "grey")
-  p.none:SetPoint("TOPLEFT", 3, -100)
+  p.none:SetPoint("TOPLEFT", 1, -130)
   p.none:SetWidth(PW - 6)
   p.none:SetWordWrap(true)
   -- the bottom: one gold button, and putting a changed list back
@@ -726,8 +726,6 @@ HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build
   end)
   p.undo = HB.button(p, "Undo", function() finish(p, true) HR.undo() p.open = false HB.refresh() end)
   p:HookScript("OnHide", function() finish(p) if HR.hideWindows then HR.hideWindows() end end)   -- another page: its small windows go too
-  p.foot = text(p, 12, "grey", "RIGHT")
-  p.foot:SetPoint("BOTTOMRIGHT", -3, 12)
 end, refresh = function(p, _, fresh)
   local r = data()
   if fresh then p.choosing = false end
@@ -741,7 +739,7 @@ end, refresh = function(p, _, fresh)
   p.none:SetText(ok and "" or "The raid lists come with the next price update.")
   if not ok then
     for _, b in ipairs(p.chips) do b:Hide() end
-    p.add:Hide() p.copy:Hide() p.reset:Hide() p.undo:Hide() p.hint:SetText("") p.foot:SetText("")
+    p.add:Hide() p.copy:Hide() p.reset:Hide() p.undo:Hide() p.hint:SetText("")
     p.h.set("Raid", "What a raid night takes, by class and spec", "", "")
     return
   end
@@ -781,14 +779,14 @@ end, refresh = function(p, _, fresh)
     not house() and "Pick your auction house at the top for prices."
       or not any and "Nothing is ticked. Tick what you want to bring."
       or "A full night: about " .. coins(rows.total) .. (rows.flasks > 0 and (" \194\183 " .. coins(rows.total - rows.flasks) .. " without the flasks") or ""),
-    ah and (rows.short > 0 and coins(rows.left) or GREEN .. "Ready|r") or "", ah and (rows.short > 0 and "left to buy" or "you have everything") or "")
+    ah and (rows.short > 0 and coins(rows.left) or GREEN .. "Ready|r") or "", ah and (rows.short > 0 and "left to buy" or "you have everything") .. (rows.none > 0 and grey(", without " .. rows.none .. (rows.none == 1 and " item" or " items") .. " that has no price") or "") or "")
   -- how it works, in what's left between the name and the number
-  local ranks, room = false, HB.wide(ah and (rows.short > 0 and coins(rows.left) or "Ready") or "", 26)
+  local ranks = false
   for _, e in ipairs(rows) do ranks = ranks or #e.ranks > 1 end
-  local wide = HB.wide(spec[2] .. " " .. spec[1], 20)
+  local wide = HB.wide(spec[2] .. " " .. spec[1], 24)
   p.hint:ClearAllPoints()
   p.hint:SetPoint("BOTTOMLEFT", p.h.name, "BOTTOMLEFT", wide + 12, 2)
-  set(p.hint, p.choosing and "" or HB.firstFit(PW - 6 - wide - 12 - room - 16,
+  set(p.hint, p.choosing and "" or HB.firstFit(PW - 6 - wide - 12,
     ranks and "Click an item for lower ranks, or a number to change it." or "Click a number to change it.",
     ranks and "Click an item for ranks, a number to change it." or "", "Click a number to change it.", ""))
   local changed = saved().c[key(spec)] ~= nil
@@ -805,17 +803,7 @@ end, refresh = function(p, _, fresh)
   p.copy:SetShown(any and not p.choosing)
   p.reset:SetShown(changed and not p.choosing)
   p.undo:SetShown(HR.canUndo(key(spec)) and not p.choosing)
-  local last, used = nil, 0
-  for _, b in ipairs({ p.add, p.copy, p.reset, p.undo }) do
-    b:ClearAllPoints()
-    if b:IsShown() then
-      if last then ns.MarginUI.after(b, last) else ns.MarginUI.alone(b) b:SetPoint("BOTTOMLEFT", 0, 6) end
-      last, used = b, used + b:GetWidth()
-    end
-  end
-  local none = rows.none .. (rows.none == 1 and " item" or " items") .. " without a price"
-  set(p.foot, p.choosing and "" or p.added and HB.firstFit(PW - used - 16, "On your shopping list", "")
-    or ah and rows.none > 0 and HB.firstFit(PW - used - 16, none .. ", so not counted", none, "") or "")
+  p.h.acts({ p.add, p.copy, p.reset, p.undo })
 
   if p.choosing then
     local classes, by = {}, {}

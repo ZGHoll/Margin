@@ -253,7 +253,7 @@ function HB.band(art, route)
   if whole then dark(b, 150, 150)
   else   -- the list starts here
     local top = p and p.top or 0
-    local clear = p and rawget(p, "bandHigh") or spec.hero and top + 12 or math.max(64, top + 44)
+    local clear = p and rawget(p, "bandHigh") or spec.hero and top + 12 or p and rawget(p, "headed") and top + 70 or math.max(64, top + 44)
     dark(b, math.max(0, clear - 74), math.min(clear, 74) + 26)
   end
   local was = b:IsShown()

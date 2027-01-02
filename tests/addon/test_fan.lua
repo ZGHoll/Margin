@@ -150,16 +150,16 @@ do
   HB.refresh()
   check("a redraw keeps it, with its new number", plain(h.name:GetText()) == "Third" and plain(h.value:GetText()):find("2", 1, true) ~= nil, h.value:GetText())
   MarginShop.clear()
-  check("a second button for crafts", h.also:IsShown() and h.also.word == "Add to list", h.also.word)
+  check("its button is on its row, in front of its number", h.also:IsShown() and h.also.word == "Add to list" and h.row == three and h.also.point[2] == three.value, h.also.word)
   h.also.scripts.OnClick(h.also) h.also.scripts.OnClick(h.also)
   check("it puts the materials on the list, once a click", h.also.word == "Added 2" and MarginShop.list().buy[1][2] == 8, h.also.word)
   check("the strip counts what's to buy", F.nav.trade.note:GetText() == "1", F.nav.trade.note:GetText())
   MarginShop.clear()
-  h.go.scripts.OnClick(h.go)
-  check("its button opens it", HB.current() == "craft" and select(2, HB.current()) == "Third")
+  three.scripts.OnClick(three)
+  check("its row opens it", HB.current() == "craft" and select(2, HB.current()) == "Third")
   MarginPrices.best[house] = { crafts = {} }
   HB.open("crafts") HB.refresh(true)
-  check("nothing to show: what the page is for", h.name:GetText() == "Crafts" and h.line:GetText() == "What sells for more than its materials cost." and not h.go:IsShown() and not h.also:IsShown(), h.line:GetText())
+  check("nothing to show: what the page is for", h.name:GetText() == "Crafts" and h.line:GetText() == "What sells for more than its materials cost." and not h.also:IsShown(), h.line:GetText())
   MarginPrices.best[house] = was
   C_Timer.After = after
   errs("the row on top")
