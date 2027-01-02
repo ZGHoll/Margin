@@ -22,7 +22,7 @@ do
 end
 
 local normal, name, hist, today, stocked = MarginAuction.normal, IT.name, IT.hist, IT.today, MarginVendor and MarginVendor.stocked
-local P = { [12360] = 200000, [22384] = 6400000, [22383] = 4700000, [501] = 1000, [777] = 90000 }
+local P = { [12360] = 200000, [22384] = 6400000, [22383] = 4700000, [501] = 1000, [777] = 90000, [778] = 3000000 }
 MarginAuction.normal = function(id) if P[id] then return P[id], "solid" end end
 IT.today = function() end
 IT.hist = function(id) return { sold = id == 22384 and 8 or 1, line = {} } end
@@ -37,7 +37,7 @@ check("nothing to say: nil", IT.alsoNeeds({ { 12360, 10 } }) == nil and IT.alsoN
 -- Crafting > Crafts: yours, and the price file's
 local B, keep = MarginPrices.best["1:113"], nil
 keep = { d.recipes, B and B.crafts }
-d.recipes = { [MarginBags.who()] = { Blacksmithing = "22384=1:12360*10," .. SKIN .. "*2|22383=1:12360*10|777=1:12360*1,888*1" } }
+d.recipes = { [MarginBags.who()] = { Blacksmithing = "22384=1:12360*10+" .. SKIN .. "*2|22383=1:12360*10|778=1:12360*10+" .. SKIN .. "*1|777=1:501*1+888*1" } }
 MarginPrices.best["1:113"] = B or {}
 MarginPrices.best["1:113"].crafts = { { "Persuader", 4080000, "Blacksmithing", 300, 4, 22384, 2000000, 6080000, { { 12360, "Arcanite Bar", 10, 2000000 }, { SKIN, "Skin of Shadow", 2, 0 } }, 80 } }
 if MarginHouse then MarginHouse.rev = (MarginHouse.rev or 0) + 1 end
@@ -46,7 +46,8 @@ check("no error", HB.lastError == nil, HB.lastError)
 local p = HB.pages.crafts.frame
 local got = {}
 for _, r in ipairs(p.M.data) do got[#got + 1] = plain(r.name) end
-check("yours has it, and not one with a material that just has no price now", table.concat(got, ",") == "Persuader,Sageblade", table.concat(got, ","))
+check("yours has it, and not one with a material that just has no price now", table.concat(got, ",") == "Persuader,Sageblade,Thing 778", table.concat(got, ","))
+check("worked out here, not in the price file: the footnote, and nothing counted for the skin", plain(p.M.data[3].sub):find("also needs Skin of Shadow", 1, true) ~= nil and HB.yourCrafts()[3][7] == 2000000, plain(p.M.data[3].sub) .. " " .. tostring(HB.yourCrafts()[3][7]))
 check("your row says what else it needs", plain(p.M.data[1].sub):find("also needs 2 Skin of Shadow", 1, true) ~= nil and plain(p.M.data[2].sub):find("also needs", 1, true) == nil, plain(p.M.data[1].sub))
 check("so does the price file's", plain(p.L.data[1].sub):find("also needs 2 Skin of Shadow", 1, true) ~= nil, plain(p.L.data[1].sub))
 check("the opening screen's number is one you can buy everything for", plain(HB.LIVE.crafting()):find("247", 1, true) ~= nil or plain(HB.LIVE.crafting()):find("246", 1, true) ~= nil, plain(HB.LIVE.crafting()))
