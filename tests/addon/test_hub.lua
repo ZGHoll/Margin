@@ -1146,7 +1146,7 @@ end
 do
   local function of(key) local o = {} for _, t in ipairs(HB.tabsOf(key)) do o[#o + 1] = t.label end return o end
   local function wide(words, pad) local w = 0 for _, s in ipairs(words) do w = w + math.max(56, #s * 6.4 + (pad or 30) + 6) end return w + 3 * (#words - 1) end
-  local fits = { farm = { "All", "Herbs", "Ore", "In this zone", "Dungeons", "Alone" }, crafting = { "Best to make", "Cooldowns", "Requests 12" }, prices = { "Busiest", "Map", "Moved most", "Watching" }, trade = { "All", "To buy", "To sell", "Up now", "Disenchant" } }
+  local fits = { farm = { "All", "Herbs", "Ore", "In this zone", "Dungeons", "Solo" }, crafting = { "Best to make", "Cooldowns", "Requests 12" }, prices = { "Busiest", "Map", "Moved most", "Watching" }, trade = { "All", "Shopping list", "Your bags", "Auctions", "Disenchant" } }
   for key, words in pairs(fits) do
     check(key .. ": its picks fit beside its tabs", wide(of(key)) + 10 + wide(words) <= HB.PW, wide(of(key)) + 10 + wide(words))
   end

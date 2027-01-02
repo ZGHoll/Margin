@@ -14,7 +14,7 @@ local function openItem(id) HB.pages.item.tab = "trade" HB.open("item", id) end
 local function icon(id) return IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark" end
 local function quick(tab) return function() if ns.MarginAuction and ns.MarginAuction.pickTab then ns.MarginAuction.pickTab(tab) end end end
 
-HB.picks("trade", { { "All", "trade" }, { "To buy", "list" }, { "To sell", "bags" }, { "Up now", "auctions" }, { "Disenchant", "de" } })
+HB.picks("trade", { { "All", "trade" }, { "Shopping list", "list" }, { "Your bags", "bags" }, { "Auctions", "auctions" }, { "Disenchant", "de" } })
 
 -- title; the page its name opens; the button at the auction house; one that's always there
 local COLUMNS = {
@@ -91,7 +91,7 @@ local function upNow(s)   -- undercut ones first, then the rest by price; what t
   return rows, sum
 end
 
-HB.add("trade", { key = "trade", first = true, label = "Today", feature = "ah", build = function(p)
+HB.add("trade", { key = "trade", first = true, label = "List and auctions", feature = "ah", build = function(p)
   p.h = HB.head(p, p.top)
   local w, y = (PW - 2 * GAP) / 3, p.top + 56
   p.c = {}

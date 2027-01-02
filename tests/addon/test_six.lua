@@ -22,7 +22,7 @@ local function on(...) for _, k in ipairs({ ... }) do UI.setFeature(k, true) end
 
 -- ================ sections, tabs, picks
 check("six sections, and Settings", table.concat(HB.ORDER or {}, " ") == "plan crafting farm prices trade gold settings", table.concat(HB.ORDER or {}, " "))
-check("their tabs", tabs("crafting") == "Crafts | Level up | Crates" and tabs("farm") == "Where to go | Your runs" and tabs("prices") == "Buy low | Market" and tabs("trade") == "Today | Raid supplies" and #HB.tabsOf("gold") == 1,
+check("their tabs", tabs("crafting") == "Crafts | Level up | Crates" and tabs("farm") == "Where to go | Dungeon runs" and tabs("prices") == "Buy low | Market" and tabs("trade") == "List and auctions | Raid supplies" and #HB.tabsOf("gold") == 1,
   table.concat({ tabs("crafting"), tabs("farm"), tabs("prices"), tabs("trade"), tabs("gold") }, " / "))
 HB.go("crafts")
 check("Crafts: cooldowns beside it, requests only when somebody asked", picks() == "Best to make* | Cooldowns", picks())
@@ -42,16 +42,16 @@ off("cds") HB.go("yours")
 check("cooldowns off: that pick is what's waiting to be made", picks() == "Best to make | To craft*", picks())
 on("cds")
 HB.go("where")
-check("Farm's picks", picks() == "All* | Herbs | Ore | In this zone | Dungeons | Alone", picks())
+check("Farm's picks", picks() == "All* | Herbs | Ore | In this zone | Dungeons | Solo", picks())
 off("gather") HB.go("where")
-check("gathering off: no herbs, ore or zone", picks() == "All* | Dungeons | Alone", picks())
+check("gathering off: no herbs, ore or zone", picks() == "All* | Dungeons | Solo", picks())
 on("gather") off("dungeons") HB.go("where")
 check("dungeons off: only gathering", picks() == "All* | Herbs | Ore | In this zone" and tabs("farm") == "Where to go", picks() .. " / " .. tabs("farm"))
 off("gather") HB.go("where")
 check("both off: no Farm at all", HB.current() ~= "where" and #HB.tabsOf("farm") == 0 and not F.nav.farm:IsShown(), HB.current())
 on("gather", "dungeons")
 HB.go("trade")
-check("Buy & sell's picks", picks() == "All* | To buy | To sell | Up now | Disenchant", picks())
+check("Buy & sell's picks", picks() == "All* | Shopping list | Your bags | Auctions | Disenchant", picks())
 off("ah") HB.go("trade")
 check("auction house off: disenchanting is still there", HB.current() == "de" and tabs("trade"):find("Raid supplies", 1, true) ~= nil, HB.current())
 on("ah")
@@ -111,6 +111,23 @@ do
   MarginRoute.allRanked, MarginLoop.skill, UnitLevel, MarginPrices.dungeons, MarginFarm.list = ranked, skill, lv, real, alone
   HB.farmList(true)
   errs("where to go")
+end
+
+do   -- Plan's best route is the one Farm has on top
+  local ranked, skill, lv = MarginRoute.allRanked, MarginLoop.skill, UnitLevel
+  local r1 = (MarginRoutes or MarginTools and MarginTools.MarginRoutes or {})[1]
+  if r1 then
+    MarginRoute.allRanked = function() return { { route = r1, est = 770000 } } end
+    MarginLoop.skill = function() return 300 end
+    HB.farmList(true)
+    local r = HB.bestRoute()
+    check("Plan and Farm agree on the best route", r and r.route == r1 and r.est == 770000)
+    MarginLoop.skill = function() return nil end
+    HB.farmList(true)
+    check("no gathering skill: Plan keeps the price file's", HB.bestRoute() == nil)
+  end
+  MarginRoute.allRanked, MarginLoop.skill, UnitLevel = ranked, skill, lv
+  HB.farmList(true)
 end
 
 -- ================ Buy & sell, side by side
@@ -177,6 +194,7 @@ do
   check("a goal: its name, how far, and its page", p.goal.label:GetText() == "EPIC MOUNT" and p.goal.bar:IsShown() and not p.goal.say:IsShown() and p.goal.open.text:GetText() == "Your goal", p.goal.label:GetText())
   check("today: four lines at most, what came in first", #p.A.data <= 4 and #p.A.data > 0 and plain(p.A.data[1].value):find("+", 1, true) == 1, names(p.A))
   check("the biggest three, and the rest added up", names(p.A) == "Auction sales,Quests,Auction buys and fees,Everything else" and plain(p.A.data[4].value):find("40", 1, true) ~= nil, names(p.A) .. " " .. plain(p.A.data[4].value))
+  check("the opening screen says the same number", plain(HB.LIVE.gold()) == plain(p.h.big:GetText()) .. " today", plain(HB.LIVE.gold()) .. " / " .. plain(p.h.big:GetText()))
   p.goal.open.scripts.OnClick(p.goal.open)
   check("your goal opens", HB.current() == "goal" and HB.tabOf("goal").key == "money")
   d.goalOn = false HB.go("money") HB.refresh(true)
@@ -188,6 +206,7 @@ do
   off("ledger")
   check("all three off: no Gold", #HB.tabsOf("gold") == 0 and not F.nav.gold:IsShown())
   on("ledger", "gold")
+  check("the week has a button of its own", p.w ~= nil and HB.pages.ledger ~= nil)
   LG.totals = totals
   d.goal, d.goalOn = goal, goalOn
   errs("gold on one page")

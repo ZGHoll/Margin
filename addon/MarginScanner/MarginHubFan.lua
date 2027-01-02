@@ -143,7 +143,7 @@ local function pageSays(key, own) return own or pages[key].label .. ": " .. (SAY
 local OLD = { home = "home today's best", crafts = "best crafts", yours = "your crafts mooncloth transmute", where = "best routes dungeons gathering", routes = "farm routes herbs ore gathering",
   here = "zone", nodes = "found spots", dungeons = "best dungeons", farms = "alone", boards = "records", flips = "flips deals", moves = "price moves moving today", watch = "price alerts",
   trade = "buy sell side by side", bags = "to sell", list = "to buy", auctions = "up now undercut", de = "dust shards enchanting", raid = "raid consumables", money = "gold today week", goal = "saving" }
-local NAMED = { trade = "Buy & sell", money = "Gold" }   -- (a tab's own word says too little by itself)
+local NAMED = { trade = "Buy & sell", money = "Gold", runs = "Dungeon runs" }   -- (a tab's own word says too little by itself)
 function HB.searchPages()
   local out = {}
   for key, s in pairs(pages) do
@@ -187,6 +187,11 @@ function HB.buildBand(f)
   b.all = b:CreateTexture(nil, "ARTWORK")
   b.all:SetAllPoints()
   UI.onTheme(function() local r, g, bl = UI.rgb("navy") b.all:SetColorTexture(r, g, bl, 0.28) end)
+  b.right = b:CreateTexture(nil, "ARTWORK")   -- (under a page's number, at the right)
+  b.right:SetPoint("TOPRIGHT")
+  b.right:SetPoint("BOTTOMRIGHT")
+  b.right:SetWidth(W * 0.4)
+  fade(b.right, "HORIZONTAL", "navy", 0, 0.66)
   b.low = b:CreateTexture(nil, "ARTWORK", nil, 1)
   b.low:SetPoint("BOTTOMLEFT")
   b.low:SetPoint("BOTTOMRIGHT")
@@ -224,6 +229,7 @@ function HB.band(art, route)
     b.art:SetTexCoord(crop(file, (W - 2) / h, 0.5, not art and a and a[3] or 0.42))
   end
   b.key = is
+  b.right:SetShown(not spec.hero)
   b:SetShown(file ~= nil or map ~= nil)
 end
 
@@ -371,9 +377,9 @@ function LIVE.trade()   -- undercut first, then what's in your bags, then what's
   return grey((f.todo or 0) > 0 and f.todo .. " to buy" or "Nothing waiting")
 end
 function LIVE.gold()
-  local t = ns.MarginLedger and ns.MarginLedger.ahToday and ns.MarginUI.on("ledger") and ns.MarginLedger.ahToday()
-  local up = t and (t.earned or 0) - (t.spent or 0) or 0
-  if up ~= 0 then return (up > 0 and GREEN .. "+" or RED .. "-") .. ns.MarginGold.coinsRound(math.abs(up)) .. " today|r" end
+  local t = ns.MarginLedger and ns.MarginUI.on("ledger") and (not ns.MarginLedger.on or ns.MarginLedger.on()) and ns.MarginLedger.totals(1)
+  local up = t and t.total or 0   -- (the same number as the page's)
+  if up ~= 0 then return ns.MarginLedger.signed(up) .. (up > 0 and GREEN or RED) .. " today|r" end
   return grey("Nothing yet today")
 end
 HB.LIVE = LIVE   -- (for tests)

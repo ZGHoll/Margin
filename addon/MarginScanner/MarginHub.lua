@@ -301,7 +301,7 @@ local function tallRow(L, b, r)
     local red, g, bl = ns.MarginUI.rgb("goldHi")
     b.soft.color(red, g, bl, r.on and 0.34 or 0.1)
   end
-  if r.on or r.part then b.soft.width(r.on and L.w - 8 or math.max(30, math.min(1, r.part) * (L.w - 8))) end
+  if r.on or r.part then b.soft.width(r.on and L.w - 8 or math.max(30, math.min(1, r.part) * (L.w - 8 - L.valueW))) end
 end
 local function drawRows(L)
   local n = #L.data

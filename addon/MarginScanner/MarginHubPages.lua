@@ -523,8 +523,9 @@ local function refreshHome(p, _, fresh)
     local d = b.dungeon
     if d and ns.MarginUI.on("dungeons") then fillCard(c[3], shortDungeon(d[1]), perHour(d[2]), d[3] .. " players" .. (d[4] ~= "" and (" \194\183 " .. d[4]) or ""), function() HB.open("dungeon", d[1]) end, nil, IT.art(d[1]))
     else fillCard(c[3]) end
-    local r = b.route
-    local route = r and routeById(r[1])
+    local r, mine = b.route, HB.bestRoute and HB.bestRoute()
+    if mine then r = { mine.route.id, mine.route.zone, mine.route.prof, mine.est, mine.route.skill or 0 } end   -- (one you can do, as Farm has it)
+    local route = r and (mine and mine.route or routeById(r[1]))
     if r and ns.MarginUI.on("gather") then fillCard(c[4], r[2] .. (r[3] == "Mining" and " ore" or " herbs"), perHour(r[4]), r[5] > 0 and ("skill " .. r[5] .. "+") or r[3],
       route and function() HB.open("route", route.id) end or nil, nil, nil, route)
     else fillCard(c[4]) end
@@ -712,6 +713,7 @@ local function cooldownOf()
 end
 local function matCost(id) return (IT.cost(id)) end
 local LEAST = 100   -- a craft that makes less than a silver isn't worth a row
+local function worthADay(c) return c[2] * ((c[10] or -1) >= 0 and math.min(math.max(c[10], 1), 100) or 5) end   -- profit, and how many sell: what both lists go by, and their bars
 local function yourCrafts()
   local all, h = ns.MarginRequests and ns.MarginRequests.all and ns.MarginRequests.all() or {}, house()
   if not h then return {}, #all end
@@ -746,7 +748,7 @@ local function yourCrafts()
     end
     -- profit times how many sell a day, ten at most: a bolt that makes 1 silver isn't your best craft because thousands
     -- sell, nor a robe that makes 6 gold when nobody knows if it sells (counted as one every other day)
-    for _, c in ipairs(list) do c.score = c[2] * ((c[10] or -1) >= 0 and math.min(math.max(c[10], 1), 100) or 5) end
+    for _, c in ipairs(list) do c.score = worthADay(c) end
     table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a[6] < b[6] end)
     mineList, mineSig = list, sig
   end
@@ -802,7 +804,7 @@ end, refresh = function(p, _, fresh)
   end
   p.M.emptyText = known > 0 and "Nothing your characters can make turns a profit at today's prices." or "Open your profession once, and what you can make shows here."
   share(p, p.mine, p.M, p.box, p.L, #rows, MINE)
-  p.M.set(parts(rows, function(i) return mine[i][2] end), not fresh)
+  p.M.set(parts(rows, function(i) return worthADay(mine[i]) end), not fresh)
   local list, full = crafts()
   rows = {}
   for _, c in ipairs(list) do
@@ -810,7 +812,10 @@ end, refresh = function(p, _, fresh)
       sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), mid = soldText(c) and grey(soldText(c)) or "",
       value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[1]) end }
   end
-  parts(rows, function(i) return list[i][2] end)
+  -- (the file's order: profit for what sells in a few hours, tools/best_of_day.js; a cooldown counts once, so a bar is never longer than the one above it)
+  local bars = {}
+  for i, c in ipairs(list) do bars[i] = math.min(bars[i - 1] or math.huge, c[2] * math.max(1, math.min(20, math.floor((c[10] or 0) / 40)))) end
+  parts(rows, function(i) return bars[i] end)
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
   p.L.set(rows, not fresh)
 end })
@@ -1006,7 +1011,7 @@ local function routeKind()
 end
 HB.picks("where", { { "All", "where" }, { "Herbs", "routes", set = function() setKind("herb") end, on = function() return routeKind() == "herb" end, says = "Herbs: loops to farm, best gold an hour first." },
   { "Ore", "routes", set = function() setKind("ore") end, on = function() return routeKind() == "ore" end, says = "Ore: loops to farm, best gold an hour first." },
-  { "In this zone", "here" }, { "Dungeons", "dungeons" }, { "Alone", "farms" } })
+  { "In this zone", "here" }, { "Dungeons", "dungeons" }, { "Solo", "farms" } })
 local kindOf   -- item id -> "herb" or "ore": what the routes of each profession give
 local function itemKind(id)
   if not kindOf then
@@ -2318,7 +2323,7 @@ local function aboutRun(r)
 end
 HB.aboutRun = aboutRun   -- (for tests)
 HB.picks("runs", { { "Yours", "runs" }, { "Leaderboards", "boards" } })
-HB.add("farm", { key = "runs", label = "Your runs", feature = "dungeons", build = function(p)
+HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", build = function(p)
   local c = runCard(p, PW, RUN_BIG, PW - 60)
   p.big = c
   c:SetPoint("TOPLEFT", 0, -p.top)
@@ -2975,7 +2980,7 @@ HB.add("gold", { key = "ledger", tab = "money", hidden = true, label = "Ledger",
   end)
   p.day = false
   p.sw:SetPoint("BOTTOMLEFT", 3, 2)
-  p.off = HB.link(p, "Turn off and clear", function() ns.MarginLedger.command("off") HB.refresh() end)
+  p.off = HB.link(p, "Turn off the ledger and clear it", function() ns.MarginLedger.command("off") HB.refresh() end)
   p.off:SetPoint("BOTTOMRIGHT", -3, 2)
 end, show = function() return ns.MarginLedger ~= nil and (not ns.MarginLedger.on or ns.MarginLedger.on()) end,
 refresh = function(p, day, fresh)   -- day: only that one ("2027-01-01"), its bar lit among the week's
@@ -2992,14 +2997,16 @@ refresh = function(p, day, fresh)   -- day: only that one ("2027-01-01"), its ba
     .. " \194\183 " .. plural(t.chars, "character", "characters"), t.chars > 0 and LG.signed(t.total) or "", t.chars > 0 and "in all" or "") end
   p.sw.text:SetText(p.day and "The whole week" or p.span == 7 and "Show 30 days" or "Show 7 days")
   ns.MarginUI.refit(p.sw)
-  -- the days, oldest first: green up, red down, all as tall as the busiest
-  local ledger, sums, top = (gdb() or {}).ledger or {}, {}, 1
+  -- the days, oldest first: what you're up over the line in green, what you're down under it in red
+  local ledger, sums, high, low = (gdb() or {}).ledger or {}, {}, 0, 0
   for i = 1, p.span do
     local sum = 0
     for _, row in pairs(ledger[date("%Y-%m-%d", time() - (p.span - i) * 86400)] or {}) do for _, c in pairs(row) do sum = sum + c end end
     sums[i] = sum
-    top = math.max(top, math.abs(sum))
+    high, low = math.max(high, sum), math.min(low, sum)
   end
+  local each = 78 / math.max(1, high - low)
+  local base = 26 + math.floor(-low * each + 0.5)
   local w = (PW - 40) / p.span
   for i, b in ipairs(p.bars) do
     local on = i <= p.span
@@ -3007,8 +3014,8 @@ refresh = function(p, day, fresh)   -- day: only that one ("2027-01-01"), its ba
     b[2]:SetShown(on and (p.span == 7 or i == 1 or i == p.span))
     if on then
       b[1]:ClearAllPoints()
-      b[1]:SetPoint("BOTTOM", p.days, "BOTTOMLEFT", 20 + (i - 0.5) * w, 26)
-      b[1]:SetSize(p.span == 7 and 40 or 12, math.max(2, math.abs(sums[i]) / top * 78))
+      b[1]:SetPoint(sums[i] < 0 and "TOP" or "BOTTOM", p.days, "BOTTOMLEFT", 20 + (i - 0.5) * w, base)
+      b[1]:SetSize(p.span == 7 and 40 or 12, math.max(2, math.abs(sums[i]) * each))
       local lit = not p.day or p.day == date("%Y-%m-%d", time() - (p.span - i) * 86400)
       b[1]:SetColorTexture(ns.MarginUI.rgb(sums[i] >= 0 and "pos" or "neg", lit and 1 or 0.3))
       b[2]:ClearAllPoints()

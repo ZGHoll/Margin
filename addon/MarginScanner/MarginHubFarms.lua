@@ -1,4 +1,4 @@
--- Margin Tools: Farm > Alone (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
+-- Margin Tools: Farm > Solo (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
 -- their own runs with the reset and the walk back in, best paid first; yours beside it. A farm has no number until enough
 -- players have run it (three runs by two of them), and says so. The hourly price file has it (MarginPrices.solo).
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
@@ -81,7 +81,7 @@ end
 local ROW, ART = 54, 330
 HB.add("farm", { key = "farms", tab = "where", pick = true, label = "Solo farms", feature = "dungeons", build = function(p)
   p.cls = false
-  p.me, p.all = HB.pick(p, "For your class"), HB.pick(p, "All")
+  p.me, p.all = HB.pick(p, "For your class"), HB.pick(p, "Any class")
   p.me:SetPoint("TOPRIGHT", 0, -p.top)
   ns.MarginUI.before(p.all, p.me)
   for _, b in ipairs({ p.all, p.me }) do

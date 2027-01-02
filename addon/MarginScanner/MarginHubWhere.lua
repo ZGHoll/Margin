@@ -64,6 +64,11 @@ function HB.farmList(fresh)
   table.sort(list, function(a, b) if a.pay ~= b.pay then return a.pay > b.pay end return a.at < b.at end)
   return list, listAll
 end
+-- The best farm route you can do, the same on Plan as here (nil without Herbalism or Mining).
+function HB.bestRoute()
+  local l, any = HB.farmList()
+  for _, x in ipairs(any and {} or l) do if x.kind == "route" then return x.x end end
+end
 function HB.topFarm() local l = HB.farmList() return l[1] and l[1].pay end   -- (what the opening screen says)
 
 HB.farmRow = {
@@ -84,7 +89,7 @@ HB.farmRow = {
     local e = x.e
     local mins = e.mine and math.floor(e.mine.secs / 60 + 0.5) or e.mins
     return { art = IT.art(e.name), name = WHITE .. e.name .. "|r", open = "See the farm", go = function() HB.open("farm", e.name) end,
-      sub = "Alone" .. grey(" \194\183 " .. (e.mine and "what you made yourself" or "what players made") .. ((mins or 0) > 0 and " \194\183 " .. mins .. " minutes a run" or "")) }
+      sub = "Solo" .. grey(" \194\183 " .. (e.mine and "what you made yourself" or "what players made") .. ((mins or 0) > 0 and " \194\183 " .. mins .. " minutes a run" or "")) }
   end,
 }
 HB.add("farm", { key = "where", first = true, label = "Where to go", hero = true, show = function() return ns.MarginUI.on("gather") or ns.MarginUI.on("dungeons") end, build = function(p)
