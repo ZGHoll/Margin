@@ -295,6 +295,7 @@ local function stripButton(f, key)
   local b = CreateFrame("Button", nil, f)
   b:SetHeight(SH)
   b.key, b.hot = key, false
+  b.w, b.to, b.rest, b.fix, b.near = 0, 0, 0, 0, 0   -- how wide: now, where it's going, with no mouse on it, without any room round its name
   b.shape = arrow(b, NOTCH)
   b.a, b.b = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "BORDER")   -- its picture: the upper and the lower half
   b.art = false
@@ -305,8 +306,12 @@ local function stripButton(f, key)
   end
   b.note:SetPoint("LEFT", b.name, "RIGHT", 5, 0)
   setText(b.name, key == "all" and "All" or SECTION[key][1])
-  b:SetScript("OnEnter", function(self) self.hot = true HB.paintStrip() end)
-  b:SetScript("OnLeave", function(self) self.hot = false HB.paintStrip() end)
+  b:SetScript("OnEnter", function(self) self.hot = true HB.paintStrip() HB.aimStrip(self) end)
+  b:SetScript("OnLeave", function(self)
+    self.hot = false
+    HB.paintStrip()
+    C_Timer.After(0.05, function() if HB.window().wide == self and not self.hot then HB.aimStrip() end end)   -- (straight onto the next one: that one takes over)
+  end)
   b:SetScript("OnHide", function(self) self.hot = false end)
   b:SetScript("OnClick", function(self)
     UI.click()
@@ -321,6 +326,8 @@ function HB.buildStrip(f)
   s:SetPoint("TOPLEFT", 18, -HEAD - 1)
   s:SetSize(HB.PW, SH)
   f.strip, f.nav, f.sig, f.addedAt, f.gold, f.grow = s, { all = stripButton(s, "all") }, "", false, false, false
+  f.row, f.wide = {}, false   -- the ones that show, left to right, and the one the mouse made wider
+  s:SetScript("OnHide", function() HB.restStrip() end)
   for _, key in ipairs(FAN) do f.nav[key] = stripButton(s, key) end
 end
 local function face(b, w, joined)   -- the picture, cut to the button's own arrow
@@ -331,11 +338,56 @@ local function face(b, w, joined)   -- the picture, cut to the button's own arro
   b.b:SetShown(file ~= nil)
   if not file then return end
   local l, r, u, d = crop(file, w / SH, a[2], a[3])
+  local zx, zy = (r - l) * 0.06 * b.near, (d - u) * 0.06 * b.near   -- (closer while the mouse is on it)
+  l, r, u, d = l + zx, r - zx, u + zy, d - zy
   b.a:SetTexture(file)
   b.b:SetTexture(file)
   local n, mid = joined and NOTCH or 0, (u + d) / 2
   cut(b.a, b, 0, 0, w, SH / 2, 0, n, NOTCH, 0, l, r, u, mid)
   cut(b.b, b, 0, SH / 2, w, SH / 2, n, 0, 0, NOTCH, l, r, mid, d)
+end
+-- The one under the mouse grows and the others make room, as on the opening screen (Zach, 01/01/2027: "Is it possible to do
+-- that here too?"): each gives up at most this much of the room round its name.
+local STRETCH, GIVE = 60, 0.55
+local function drawStrip(f)   -- as they stand right now
+  local x = 0
+  for i, b in ipairs(f.row) do
+    local joined = i > 1
+    b:SetPoint("TOPLEFT", x, 0)
+    b:SetWidth(b.w)
+    b.name:SetPoint("LEFT", (joined and NOTCH or 0) + (b.w - b.fix) / 2, 0)
+    face(b, b.w, joined)
+    x = x + b.w - NOTCH + GAP
+  end
+end
+local function stripGoals(f)
+  local spare = 0
+  for _, b in ipairs(f.row) do if b ~= f.wide then spare = spare + math.max(0, b.rest - b.fix) * GIVE end end
+  local more = f.wide and math.min(STRETCH, spare) or 0
+  for _, b in ipairs(f.row) do b.to = b == f.wide and b.rest + more or b.rest - (spare > 0 and more * math.max(0, b.rest - b.fix) * GIVE / spare or 0) end
+end
+function HB.aimStrip(b)
+  local f = HB.window()
+  b = UI.motion() and b or false
+  if f.wide == b then return end
+  f.wide = b
+  stripGoals(f)
+  for _, x in ipairs(f.row) do x.w0, x.near0 = x.w, x.near end
+  UI.tween("strip", 0, 1, 0.2, function(k)
+    for _, x in ipairs(f.row) do
+      x.w = x.w0 + (x.to - x.w0) * k
+      x.near = x.near0 + ((x == f.wide and 1 or 0) - x.near0) * k
+    end
+    drawStrip(f)
+  end)
+end
+function HB.restStrip()   -- (hidden: the next time it shows, all as they were)
+  local f = HB.window()
+  if not f or not f.wide then return end
+  UI.drop("strip")
+  f.wide = false
+  for _, b in ipairs(f.row) do b.w, b.to, b.near = b.rest, b.rest, 0 end
+  drawStrip(f)
 end
 -- Which names there are (a part that's off leaves no hole) and how wide each is: the strip always fills its row.
 function HB.layoutStrip()
@@ -359,19 +411,19 @@ function HB.layoutStrip()
   f.sig = sig
   local n = #list
   local pad = (room - sum - n * (2 * NOTCH) + NOTCH + (n - 1) * (NOTCH - GAP)) / n   -- (the first has no notch)
-  local x = 0
+  UI.drop("strip")
+  f.row = list
+  if f.wide and not f.wide.hot then f.wide = false end
   for i, b in ipairs(list) do
-    local joined = i > 1
-    local w = (joined and NOTCH or 0) + b.need + pad + NOTCH
+    b.fix = (i > 1 and NOTCH or 0) + b.need + NOTCH
+    b.rest = b.fix + pad
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", x, 0)
-    b:SetWidth(w)
-    b.shape.join(joined)
-    b.name:SetPoint("LEFT", (joined and NOTCH or 0) + pad / 2, 0)
-    face(b, w, joined)
+    b.shape.join(i > 1)
     b:Show()
-    x = x + w - NOTCH + GAP
   end
+  stripGoals(f)
+  for _, b in ipairs(list) do b.w, b.near = b.to, b == f.wide and 1 or 0 end   -- (a number on one changed: as wide as they should be, at once)
+  drawStrip(f)
   HB.paintStrip()
 end
 function HB.paintStrip()

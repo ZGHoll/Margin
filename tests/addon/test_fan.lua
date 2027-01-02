@@ -273,4 +273,40 @@ do
   MarginGold.db().fade = nil
   errs("the growing panels")
 end
+-- ...and the row of sections the same way
+do
+  HB.go("crafts") UI.finishTweens()
+  local R = strip()
+  local rest = {}
+  for i, b in ipairs(R) do rest[i] = b.w end
+  local function row()   -- edge to edge, every point in the next one's notch
+    local x = 0
+    for _, b in ipairs(R) do if math.abs(b.point[2] - x) > 0.01 then return false end x = x + b:GetWidth() - 7 end
+    return math.abs(x + 7 - HB.PW) < 0.5
+  end
+  local b = R[4]
+  b.scripts.OnEnter(b)
+  UI.tweenFrame.scripts.OnUpdate(UI.tweenFrame, 0.05)
+  check("the section under the mouse grows, the row stays whole", b.w > rest[4] + 1 and row(), b.w - rest[4])
+  UI.finishTweens()
+  local wide, ok = b.w, true
+  for i, x in ipairs(R) do if x ~= b and (x.w >= rest[i] or x.w < x.fix + 2) then ok = false end end
+  check("the others make room, never into a name", ok and row() and wide > rest[4] + 20 and wide <= rest[4] + 60.01, wide - rest[4])
+  check("its name stays in the middle", math.abs(b.name.point[2] - (10 + (b.w - b.fix) / 2)) < 0.01, b.name.point[2])
+  HB.refresh()
+  check("a redraw leaves it", b.w == wide)
+  b.scripts.OnLeave(b) UI.finishTweens()
+  local back = true
+  for i, x in ipairs(R) do if math.abs(x.w - rest[i]) > 0.01 or x.near ~= 0 then back = false end end
+  check("the mouse gone: as it was", back and row() and not F.wide)
+  R[2].scripts.OnEnter(R[2]) R[2].scripts.OnLeave(R[2]) R[3].scripts.OnEnter(R[3]) UI.finishTweens()
+  check("onto the next one: that one", F.wide == R[3] and R[3].w > rest[3] and R[2].w < rest[2] and row())
+  F.strip.scripts.OnHide(F.strip)
+  check("hidden meanwhile: as it was next time", not F.wide and math.abs(R[3].w - rest[3]) < 0.01 and row())
+  R[3].hot = false
+  MarginGold.db().fade = false
+  b.scripts.OnEnter(b) check("Animations off: nothing moves", math.abs(b.w - rest[4]) < 0.01 and row()) b.scripts.OnLeave(b)
+  MarginGold.db().fade = nil
+  errs("the growing row")
+end
 done()
