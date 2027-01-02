@@ -7,8 +7,9 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 Zach picked "One answer" of four layouts. Live since 01/01/2027. What each part does: DECISIONS.md ("Plan is one answer"), NEWLOOK.md. Test: `tests/browser/test_answer.py`.
 
-**Waits on Zach:** the addon's window. The first four (Quiet, Top row, Slim rail, Pocket) "still need work"; a second round built on One answer (One answer, Portrait, Bar, Fan) is in his artifact "Margin layouts", in
-#mockups and in `8 Mockups and tests/One answer, addon windows`. Nothing of it is in the addon yet; it would be part of 2.1.
+**Waits on Zach:** the addon's window (01/01/2027). Zach liked Bar and Fan of the second round ("Keep bar and fan in mind"), but it has to be "intuitive and make sense to navigate. Things still need to be easy to find."
+Third round, every page reachable and every section's name in view: Fan (average 1.1 clicks to a page), Bar, Side list and Four arrows (1.5 to 1.6, as today's window); nowhere more than two clicks from any page to any other.
+In Zach's artifact "Margin layouts", in #mockups and in `8 Mockups and tests/Easy to find, addon windows`. Nothing of it is in the addon yet; it would be part of 2.1.
 
 ## Margin's Discord (12/23/2026)
 
