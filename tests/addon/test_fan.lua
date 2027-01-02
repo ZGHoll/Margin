@@ -54,7 +54,7 @@ do   -- what each page is for, said while the mouse is on its name
   local none = {}
   for key, s in pairs(HB.pages) do if not s.hidden and s.section ~= "settings" and not HB.SAYS[key] then none[#none + 1] = key end end
   check("every page says what it's for", #none == 0, table.concat(none, ","))
-  local l = P.panels[4].pages[1]
+  local l for _, b in ipairs(P.panels) do if b.key == "prices" then l = b.pages[1] end end
   check("the first under Prices is Buy low", plain(l.text:GetText()) == "Buy low", l.text:GetText())
   fire(l, "OnEnter")
   check("its hint is at the bottom of the window", F.hint:IsShown() and F.hint:GetText() == "Buy low: listed well under what they usually go for." and not F.yours:IsShown(), F.hint:GetText())
@@ -63,7 +63,7 @@ do   -- what each page is for, said while the mouse is on its name
 end
 
 -- ================ the strip
-local NAMES = { "all", "plan", "crafting", "farm", "prices", "trade", "gold" }
+local NAMES = { "all", "crafting", "gathering", "dungeons", "raid", "prices", "trade", "gold" }
 local function strip()   -- the buttons showing, in order, and where the last one ends
   local out, x = {}, 0
   for _, k in ipairs(NAMES) do
@@ -75,7 +75,7 @@ end
 HB.go("crafts")
 check("inside a page the strip is there", F.strip:IsShown())
 local all, fin = strip()
-check("every section on it, and no more", #all == 7, #all)
+check("every section on it, and no more", #all == 8, #all)
 check("from edge to edge", math.abs(fin - HB.PW) < 0.5, fin)
 do   -- each one's point sits in the next one's notch, 3 px apart
   local ok = true
@@ -105,16 +105,16 @@ do   -- the pictures go right into the points (Zach, 01/01/2027): an upper and a
       for _, x in ipairs(b.a.u) do if x < 0 or x > 1 then bad[#bad + 1] = b.key .. " outside" end end
     end
   end
-  check("a picture on every one", #seen == 6, table.concat(seen, ","))
+  check("a picture on every one", #seen == 7, table.concat(seen, ","))
   check("into the notch and right into the point", #bad == 0, table.concat(bad, ","))
 end
 UI.setFeature("dungeons", false) UI.setFeature("gather", false)
 do
   local now, x = strip()
-  check("a part that's off leaves no hole", #now == 6 and math.abs(x - HB.PW) < 0.5 and not F.nav.farm:IsShown(), #now .. " " .. x)
+  check("a part that's off leaves no hole", #now == 6 and math.abs(x - HB.PW) < 0.5 and not F.nav.gathering:IsShown() and not F.nav.dungeons:IsShown(), #now .. " " .. x)
   HB.go("all")
   local n = 0 for _, b in ipairs(P.panels) do if b:IsShown() then n = n + 1 end end
-  check("nor in the fan", n == 5 and P.panels[6].x > P.panels[4].x and math.abs(P.panels[6].x + P.panels[6].w - (HB.W - 2)) < 0.5, n)
+  check("nor in the fan", n == 5 and P.panels[7].x > P.panels[5].x and math.abs(P.panels[7].x + P.panels[7].w - (HB.W - 2)) < 0.5, n)
 end
 UI.setFeature("dungeons", true) UI.setFeature("gather", true)
 for _, k in ipairs({ "gather", "ah", "dungeons", "raid", "gold", "ledger", "moves", "de", "cds" }) do UI.setFeature(k, false) end
@@ -227,6 +227,31 @@ do
   HB.fold(true) HB.fold(false) HB.fold(true) HB.fold(false)
   check("folding makes nothing new", #FRAMES == n, #FRAMES - n)
   errs("at the end")
+end
+-- what each section's number is of, under it: on two lines when it has to, a click opens that very thing
+do
+  HB.fold(false) HB.open("all")
+  local was, W0 = HB.top, HB.wide
+  HB.wide = function(s, size) return #plain(s) * (size or 12) * 0.5 end
+  local opened
+  HB.top = function(k) if k == "gathering" then return { key = "route1", name = "|cffffffffWestern Plaguelands|r", num = 410000, value = "41g", line = "Herbs.", go = function() opened = true end } end end
+  HB.refresh(true)
+  local g, c for _, b in ipairs(P.panels) do if b.key == "gathering" then g = b elseif b.key == "crafting" then c = b end end
+  check("its name, on two lines", g.what:IsShown() and g.what.text:GetText() == "Western\nPlaguelands", g.what.text:GetText())
+  check("nothing to say: no line", not c.what:IsShown())
+  g.what.scripts.OnClick(g.what)
+  check("a click opens it", opened == true)
+  fire(g.what, "OnEnter") check("and the window says what it is", F.hint:GetText() == "Herbs.", F.hint:GetText()) fire(g.what, "OnLeave")
+  HB.top, HB.wide = was, W0
+  HB.refresh(true)
+  errs("the names under the numbers")
+end
+-- the bottom row never stands on the pages above it, and everything on it is inside the window
+do
+  local low = P.low
+  local most = 0
+  for _, b in ipairs(P.panels) do for _, l in ipairs(b.pages) do if l:IsShown() then most = math.max(most, -l.point[5] + 14) end end end
+  check("the row along the bottom is under every page's name", most > 0 and most <= -low.point[3], most .. " " .. -low.point[3])
 end
 -- the panel under the mouse grows, the others make room as far as their words leave it (Zach, 01/01/2027)
 do

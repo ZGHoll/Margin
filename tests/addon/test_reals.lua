@@ -568,6 +568,29 @@ do
   MarginRun.name = name
 end
 
+-- ---- how big its windows are (01/01/2027: "pretty small on 1440p")
+do
+  local w = R.windows()
+  local at, got = 1, {}
+  w.GetScale = function() return at end
+  w.SetScale = function(_, v) at = v got[#got + 1] = v end
+  w.GetLeft, w.GetTop = function() return 100 end, function() return 500 end
+  local tall = UIParent.GetHeight
+  UIParent.GetHeight = function() return 1200 end
+  check("a quarter bigger than the rest of Margin", R.size("reals") == 1.25 * MarginGold.scale(), R.size("reals"))
+  MarginGold.setScale(1.2)
+  check("the size in Margin's settings moves it at once", math.abs(at - 1.5) < 1e-9, at)
+  check("held by its top left corner", w.point[1] == "TOPLEFT" and math.abs(w.point[4] * at - 100) < 1e-6 and math.abs(w.point[5] * at - 500) < 1e-6, tostring(w.point[4]))
+  MarginGold.setScale(1)
+  R.db().size = { reals = 2 }
+  check("its own size, from its corner", R.size("reals") == 1200 / 640 and R.size("realsSmall") == 1.15, R.size("reals"))
+  UIParent.GetHeight = function() return 768 end
+  check("never taller than the screen", R.size("reals") == 768 / 640, R.size("reals"))
+  R.db().size = nil
+  UIParent.GetHeight = tall
+  w.GetScale, w.SetScale, w.GetLeft, w.GetTop = nil, nil, nil, nil
+end
+
 -- ---- with an older Margin Tools: one line, and nothing breaks
 local keep = MarginTools
 MarginTools = nil REALS = nil

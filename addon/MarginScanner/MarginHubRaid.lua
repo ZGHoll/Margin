@@ -161,6 +161,15 @@ function HR.wants(spec, rows)
   return out
 end
 
+-- How many of the things ticked for your raid you don't have all of (nil: this character never used the page).
+function HR.missing()
+  local spec = data() and HR.picked() and HR.spec()
+  if not spec then return end
+  local n = 0
+  for _, x in ipairs(HR.lines(spec)) do if x.on and x.short > 0 then n = n + 1 end end
+  return n, HR.specName(spec)
+end
+
 -- ---------------------------------------------------------------- the page
 local function sameRow(p, x) return p.open == x.orig end
 
@@ -673,7 +682,7 @@ local function pickSpec(p, s)
   HB.refresh()
 end
 
-HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build = function(p)
+HB.add("raid", { key = "raid", label = "Raid supplies", feature = "raid", build = function(p)
   p.first, p.list, p.choosing, p.open, p.follow, p.added, p.spec, p.editing = 1, {}, false, false, false, false, false, false
   p.chips = {}
   p.another = HB.link(p, "Another class", function() finish(p) p.choosing = not p.choosing HB.refresh() end)

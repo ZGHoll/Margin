@@ -74,7 +74,7 @@ check("the tab is remembered", d.settingsTab == "ROUTES AND GATHERING")
 S.openAt("TOOLTIPS")
 check("search result opens its setting's tab", shownPage() == "TOOLTIPS", shownPage())
 local tiles
-for _, r in ipairs(W.rows) do if r.spec.label == "Also on Plan" then tiles = r end end
+for _, r in ipairs(W.rows) do if r.spec.label == "Also on the opening screen" then tiles = r end end
 check("home tiles: one checklist of the six", tiles and tiles.chips.ledger == nil and tiles.chips.gold ~= nil and tiles.chips.cds ~= nil)
 -- 12/19: names were blank in the game (set while their page had no place yet): set after the page is placed, every time
 for gi, g in ipairs(S.GROUPS) do

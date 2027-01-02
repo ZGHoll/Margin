@@ -283,6 +283,7 @@ function Flag:Show() self.on = true end
 function Flag:Hide() self.on = false end
 function Flag:IsShown() return self.on end
 HB.ROW = ROW
+HB.SAYROOM = W - 18 - 300   -- (the words at the bottom end before Upload code)
 local function markColumn(L, ruler)   -- where the pictures go: past the longest name (measured again when the list changes)
   local key, wide = #L.data .. (L.data[1] and L.data[1].name or ""), 0
   if L.markKey == key then return L.markAt end
@@ -661,7 +662,6 @@ function HB.hero(p, opts)
   h.line = text(p, 12)
   h.line:SetPoint("TOPLEFT", 1, -y - 57)
   h.also = HB.button(p, "", function() if h.r and h.r.also then h.r.also[2]() end end, true)
-  h.also:SetHeight(24)
   h.also.word, h.also.over, h.row = "", false, false
   h.also:HookScript("OnEnter", function(self) self.over = true end)
   h.also:HookScript("OnLeave", function(self) self.over = false end)
@@ -684,7 +684,13 @@ function HB.hero(p, opts)
       h.also:SetParent(row)
       h.also:SetFrameLevel(row:GetFrameLevel() + 2)
       h.also:ClearAllPoints()
-      h.also:SetPoint("RIGHT", row.value, "RIGHT", -row.list.valueW - 12, 0)
+      if row.list.tall then
+        h.also:SetHeight(24)
+        h.also:SetPoint("RIGHT", row.value, "RIGHT", -row.list.valueW - 12, 0)
+      else   -- its point ends where the column of middle words does, in the middle of its row (Zach: "It's not matched with anything and feels off center")
+        h.also:SetHeight(20)
+        h.also:SetPoint("RIGHT", row.mid, "RIGHT", 0, 0)
+      end
     end
     row.leave(h.also:GetWidth() + 14)
   end
@@ -756,10 +762,11 @@ end
 
 -- ---------------------------------------------------------------- pages
 -- HB.add(section, { key, label (its tab), feature, show (an extra test), build(p), refresh(p, arg) })
--- Six sections (Zach, 01/01/2027: "condense our menus ... Less to click through, more obvious options"). A tab can be more than one
+-- Seven sections (Zach, 01/01/2027: "condense our menus ... Less to click through, more obvious options", then Gathering, Dungeons
+-- and Raid each on their own, "Most people attribute farming to dungeons and gathering to profs", and no Plan). A tab can be more than one
 -- list: its picks, at the right of the tabs, are one click each (HB.picks). A page with pick = true is one of those, tab = whose.
-local ORDER = { "plan", "crafting", "farm", "prices", "trade", "gold", "settings" }
-local SECTION = { plan = { "Plan" }, crafting = { "Crafting" }, farm = { "Farm" }, prices = { "Prices" }, trade = { "Buy & sell" }, gold = { "Gold" }, settings = { "Settings" } }
+local ORDER = { "crafting", "gathering", "dungeons", "raid", "prices", "trade", "gold", "settings" }
+local SECTION = { crafting = { "Crafting" }, gathering = { "Gathering" }, dungeons = { "Dungeons" }, raid = { "Raid" }, prices = { "Prices" }, trade = { "Buy & sell" }, gold = { "Gold" }, settings = { "Settings" } }
 local pages, bySection = {}, {}
 for _, s in ipairs(ORDER) do bySection[s] = {} end
 HB.pages, HB.ORDER, HB.SECTION, HB.bySection = pages, ORDER, SECTION, bySection
@@ -989,7 +996,7 @@ local function build()
   f.reload = HB.link(yours, "Reload", function() reloadNow() end)
   f.reload:SetPoint("LEFT", f.age, "RIGHT", 10, 0)
   f.reload:Hide()
-  f.hint = text(low, 12)
+  f.hint = text(low, 12)   -- what's under your mouse, in HB.SAYROOM
   f.hint:SetPoint("LEFT", 18, 2)
   f.hint:Hide()
   f.sync = HB.button(low, "Sync", function() ns.MarginHome.sync() end)
@@ -1090,6 +1097,7 @@ local function slide(spec, dir)
 end
 local currentTab                   -- the tab the page on screen came from (an item's page changes its own)
 function HB.go(key, arg, back)
+  if key == "home" then key = "all" end   -- (the page with everything on it, by the name it had)
   local spec = pages[key]
   if spec and not usable(spec) then   -- (this part is off: another of the same tab's lists, if there is one)
     local k = picksOf(key)[1]
@@ -1173,7 +1181,7 @@ function HB.shut()
   if d then d.barUp = nil end
   frame:Hide()
 end
--- How it was last: folded up, or open on the fan with everything on it (a new player's first time: Start here, on Plan).
+-- How it was last: folded up, or open on the fan with everything on it (a new player's first time: with Start here under it).
 function HB.bring()   -- the window itself: open, and out of its bar
   ensure()
   if not frame:IsShown() then HB.open("all") elseif frame.folded then HB.fold(false) end
@@ -1183,7 +1191,7 @@ function HB.toggle()
   local d = gdb()
   if frame:IsShown() then HB.shut()
   elseif d and d.hubFold then HB.showBar()
-  else HB.open(ns.MarginHome.startShown and ns.MarginHome.startShown() and "home" or "all") end
+  else HB.open("all") end
 end
 function HB.prebuild()
   if not gdb() then return end

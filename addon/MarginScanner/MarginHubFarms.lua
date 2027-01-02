@@ -1,4 +1,4 @@
--- Margin Tools: Farm > Solo (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
+-- Margin Tools: Dungeons > Alone (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
 -- their own runs with the reset and the walk back in, best paid first; yours beside it. A farm has no number until enough
 -- players have run it (three runs by two of them), and says so. The hourly price file has it (MarginPrices.solo).
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
@@ -79,7 +79,7 @@ function MF.list(cls)
 end
 
 local ROW, ART = 54, 330
-HB.add("farm", { key = "farms", tab = "where", pick = true, label = "Solo farms", feature = "dungeons", build = function(p)
+HB.add("dungeons", { key = "farms", tab = "where", pick = true, label = "Alone", feature = "dungeons", build = function(p)
   p.cls = false
   p.me, p.all = HB.pick(p, "For your class"), HB.pick(p, "Any class")
   p.me:SetPoint("TOPRIGHT", 0, -p.top)
@@ -155,7 +155,7 @@ end })
 
 -- One farm: what players make and kill there, and your own sessions.
 local KILLS, KROW, SROW = 8, 20, 25
-HB.add("farm", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
+HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
   p.h = HB.head(p)
   p.kills = HB.panel(p, 0, p.top + 56, PW, 100, "What players kill")
   p.k = {}

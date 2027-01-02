@@ -1112,7 +1112,8 @@ MT.houseLabel = function() setup() return houseLabel() end
 MT.houseShort = function(name) return (tostring(name or MT.houseLabel()):gsub(" %(.-%)$", ""):gsub(" \194\183 ", " ")) end
 -- Window size (Settings -/+ on the home screen, /margin size): one scale for every Margin Tools window, for big
 -- screens like 1440p and 4K. Stored as db.scale, 0.7 to 2.
-local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome", "MarginToolsReals", "MarginToolsRealsSmall", "MarginToolsRealsMinimal", "MarginToolsRealsAsk" }
+local SCALED = { "MarginToolsSettings", "MarginToolsNote", "MarginToolsDisenchantMore", "MarginToolsHome", "MarginToolsGold", "MarginToolsArrow", "MarginToolsAuctionStrip", "MarginToolsShopPaste", "MarginToolsProfessiontrade", "MarginToolsProfessioncraft", "MarginToolsProfessionmodern", "MarginToolsUploadCode", "MarginToolsLedger", "MarginToolsRuns", "MarginToolsWelcome" }
+MT.onScale = {}   -- windows with a size of their own on top of it (Real Quick): functions, called after a change
 MT.sizeGrip = function(f, pinned) return sizeGrip(f, pinned) end
 MT.scale = function() setup() return db.scale or 1 end
 MT.setScale = function(v)
@@ -1123,6 +1124,7 @@ MT.setScale = function(v)
     local f = _G[name]
     if f and f.SetScale then f:SetScale(v) end
   end
+  for _, fn in ipairs(MT.onScale) do pcall(fn, v) end
   return v
 end
 MT.houseChoices = function() setup() return houseChoices() end

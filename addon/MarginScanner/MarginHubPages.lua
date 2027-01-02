@@ -114,7 +114,7 @@ function HB.nothing(p, y)
   return n
 end
 
--- ================================================================ Plan (home)
+-- ================================================================ what several pages share, and your auction house
 -- The middle of where a route runs, as parts of its zone's map.
 local function middle(r)
   if not r then return end
@@ -246,7 +246,7 @@ local function moveRows(from)
   end
   return out
 end
--- On Plan, where the full name doesn't fit (Zach, 12/29/2026): "SM: Cathedral".
+-- Where the full name doesn't fit (Zach, 12/29/2026): "SM: Cathedral".
 local function shortDungeon(name) return (tostring(name):gsub("^Scarlet Monastery: ", "SM: ")) end
 local function runRows(only, long)
   local d, out = gdb(), {}
@@ -270,7 +270,7 @@ local function runRows(only, long)
 end
 
 -- ---- picking your auction house
-HB.add("plan", { key = "house", hidden = true, build = function(p)
+HB.add("prices", { key = "house", hidden = true, build = function(p)
   p.h = head(p)
   p.box = HB.panel(p, 0, p.top + 58, PW, 180, "Auction houses")
   p.L = HB.rows(p.box, { n = 5, valueW = 120, empty = "This copy has no auction prices yet. Update Margin Tools to get them." })
@@ -607,7 +607,7 @@ local function routeRow(x)
     line = r.prof .. " " .. (r.skill or 1) .. "+ \194\183 a " .. math.floor((ns.MarginRoute.info(r) or 0) + 0.5) .. " minute loop",
     also = { ns.MarginRoute.running() == r and "Stop route" or "Start route", function() if ns.MarginRoute.running() == r then ns.MarginRoute.stop() else ns.MarginRoute.start(r) end HB.refresh() end } }
 end
--- Herbs / Ore / Both (Zach, 12/22/2026), remembered per character: on Your nodes, and what Farm's Herbs and Ore set.
+-- Herbs / Ore / Both (Zach, 12/22/2026), remembered per character: on Your nodes, and what Farm routes' picks set.
 local function gatherKind()
   local s = (gdb() or {}).gatherShow
   return s and s[ns.MarginBags.who()] or nil   -- "herb", "ore", or nil for both
@@ -619,15 +619,12 @@ local function setKind(k)
   d.gatherShow[ns.MarginBags.who()] = k
 end
 local function wanted(r, k) return not k or (r.prof == "Mining") == (k == "ore") end
--- Herbs and Ore are two picks of Farm with one page between them; opened by name: the one you picked last, else what you can gather.
-local function routeKind()
-  local k = gatherKind()
-  if k then return k end
-  return ns.MarginLoop.skill("Mining") and not ns.MarginLoop.skill("Herbalism") and "ore" or "herb"
-end
-HB.picks("where", { { "All", "where" }, { "Herbs", "routes", set = function() setKind("herb") end, on = function() return routeKind() == "herb" end, says = "Herbs: loops to farm, best gold an hour first." },
-  { "Ore", "routes", set = function() setKind("ore") end, on = function() return routeKind() == "ore" end, says = "Ore: loops to farm, best gold an hour first." },
-  { "In this zone", "here" }, { "Dungeons", "dungeons" }, { "Solo", "farms" } })
+-- All, Herbs and Ore are one page: what you picked last stays. All is what you can gather, both kinds with both skills.
+local routeKind = gatherKind
+local function kindPick(word, k, says) return { word, "routes", set = function() setKind(k) end, on = function() return routeKind() == k end, says = says } end
+HB.picks("routes", { kindPick("All", nil, "All: loops for herbs and ore, best gold an hour first."), kindPick("Herbs", "herb", "Herbs: loops to farm, best gold an hour first."),
+  kindPick("Ore", "ore", "Ore: loops to farm, best gold an hour first.") })
+HB.picks("where", { { "All", "where" }, { "With a group", "dungeons" }, { "Alone", "farms" } })
 local kindOf   -- item id -> "herb" or "ore": what the routes of each profession give
 local function itemKind(id)
   if not kindOf then
@@ -693,7 +690,7 @@ local function bySkill(all, kind)   -- of every route (kind: only "herb" or "ore
   return can, up
 end
 HB.bySkill, HB.routeRow = bySkill, routeRow
-HB.add("farm", { key = "routes", tab = "where", pick = true, label = "Routes", hero = true, feature = "gather", build = function(p)
+HB.add("gathering", { key = "routes", label = "Farm routes", hero = true, feature = "gather", build = function(p)
   local top = HB.hero(p, { unit = "an hour", open = "See the loop" })
   local c = answerCard(p, NEXT_H, "route")
   p.next = c
@@ -732,7 +729,9 @@ end, refresh = function(p, _, fresh)
   end
   local list = can and #can > 0 and can or nil
   set(p.box.label, list and "What you can farm now, best first" or "Farm routes, best first")
-  for _, x in ipairs(list or all) do if wanted(x.route, kind) then rows[#rows + 1] = routeRow(x) end end
+  for _, x in ipairs(list or all) do   -- (nothing your skill can do yet: every route of a profession you have)
+    if wanted(x.route, kind) and (list or not can or ns.MarginLoop.skill(x.route.prof)) then rows[#rows + 1] = routeRow(x) end
+  end
   p.L.set(rows, not fresh)
 end })
 -- One route (Zach's mockup, 12/21/2026): its loop on the zone's map, and what to go for. Every pick redraws the loop,
@@ -860,7 +859,7 @@ local function tickLine(parent, y, w)   -- a box to tick, its name, a number at 
   b:SetScript("OnLeave", function(self) self.tint() end)
   return b
 end
-HB.add("farm", { key = "route", tab = "routes", hidden = true, feature = "gather", build = function(p)
+HB.add("gathering", { key = "route", tab = "routes", hidden = true, feature = "gather", build = function(p)
   p.h = head(p)
   local top = p.top + 56
   local h = PH - top
@@ -1056,7 +1055,7 @@ function HB.showMap(r)
   end
   HB.refresh()
 end
-HB.add("farm", { key = "here", tab = "where", pick = true, label = "In this zone", feature = "gather", build = function(p)
+HB.add("gathering", { key = "here", label = "In this zone", feature = "gather", build = function(p)
   p.h = head(p)
   p.box = HB.panel(p, 0, p.top + 56, PW, 120, "Routes here")
   p.L = HB.rows(p.box, { n = 3, valueW = 110, midW = 90, empty = "No route for this zone yet. New ones come from the spots players upload." })
@@ -1095,7 +1094,7 @@ function HB.nodeRows(map, kind)   -- kind: only "herb" or "ore"
   end
   return rows
 end
-HB.add("farm", { key = "nodes", tab = "where", hidden = true, label = "Your nodes", feature = "gather", build = function(p)
+HB.add("gathering", { key = "nodes", tab = "here", hidden = true, label = "Your nodes", feature = "gather", build = function(p)
   kindPicker(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Everything you've gathered")
   p.L = HB.rows(p.box, { valueW = 90, midW = 110, more = p.box.note, empty = "Herbs and ore you gather are saved here, spot by spot, and make the routes better for everyone." })
@@ -1836,7 +1835,7 @@ local function inTime(t)
   return fits, over
 end
 local function clears(n) return n == 1 and "1 clear" or n .. " clears" end
-HB.add("farm", { key = "dungeons", tab = "where", pick = true, label = "Dungeons", hero = true, feature = "dungeons", build = function(p)
+HB.add("dungeons", { key = "dungeons", tab = "where", pick = true, label = "Dungeons", hero = true, feature = "dungeons", build = function(p)
   local top = HB.hero(p, { unit = "an hour each", open = "See its drops" })
   p.times = {}
   p.long = text(p, 12, "grey")
@@ -1895,7 +1894,7 @@ end, refresh = function(p, _, fresh)
   if #rows == 0 and not house() then rows[1] = { name = "Pick your auction house first", go = function() HB.go("house") end } end
   p.L.set(parts(rows, function(i) return pay[i] end), not fresh)
 end })
-HB.add("farm", { key = "dungeon", tab = "dungeons", hidden = true, feature = "dungeons", build = function(p)
+HB.add("dungeons", { key = "dungeon", tab = "dungeons", hidden = true, feature = "dungeons", build = function(p)
   p.h = head(p)
   p.bandHigh = p.top + 74   -- its own painting behind the top of the page
   local y = p.top + 66
@@ -2009,7 +2008,7 @@ local function aboutRun(r)
 end
 HB.aboutRun = aboutRun   -- (for tests)
 HB.picks("runs", { { "Yours", "runs" }, { "Leaderboards", "boards" } })
-HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", build = function(p)
+HB.add("dungeons", { key = "runs", label = "Dungeon runs", feature = "dungeons", build = function(p)
   local c = runCard(p, PW, RUN_BIG)
   p.big = c
   p.bandArt, p.bandHigh = false, p.top + RUN_BIG   -- (the newest run's dungeon is the page's picture)
@@ -2124,7 +2123,7 @@ local function drawBoards(p)
   set(p.box.note, n > #p.rows and (p.first .. "-" .. math.min(n, p.first + #p.rows - 1) .. " of " .. n .. " \194\183 scroll") or n > 0 and "click one for its board" or "")
   for _, t in ipairs(p.heads) do t:SetShown(n > 0) end
 end
-HB.add("farm", { key = "boards", tab = "runs", pick = true, label = "Leaderboards", feature = "dungeons", build = function(p)
+HB.add("dungeons", { key = "boards", tab = "runs", pick = true, label = "Leaderboards", feature = "dungeons", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "This week's records")
   p.data, p.first, p.rows, p.heads = {}, 1, {}, {}
   -- the columns, from the right
@@ -2752,7 +2751,7 @@ HB.add("settings", { key = "settings", label = "Settings", build = function(p) n
 function HB.answer()
   local l = HB.nextLines and HB.nextLines()[1]
   if l and (l.gold or 0) > 0 then
-    return { page = "home", name = l.name, value = coins(l.gold), unit = l.plus and "profit" or "", line = l.sub or "", go = l.go }
+    return { page = l.section or "all", section = l.section, name = l.name, value = coins(l.gold), unit = l.plus and "profit" or "", line = l.sub or "", go = l.go }
   end
   local b = best()
   local c, d = b and b.craft, b and b.dungeon

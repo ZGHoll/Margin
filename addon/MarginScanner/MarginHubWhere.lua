@@ -1,6 +1,6 @@
--- Margin Tools: Farm > Where to go (Zach, 01/01/2027: "condense our menus"). Farm routes, dungeons and dungeons farmed alone in one
--- list, best gold an hour first: what your level and your Herbalism or Mining can do. The picks beside the tabs are each kind's own
--- page. Another kind of place goes in with HB.farmKinds: a function that adds its rows.
+-- Margin Tools: what pays the most an hour that your level and skills can do, for Gathering and for Dungeons (they were one list, Farm,
+-- for a day: Zach, 01/01/2027: "Most people attribute farming to dungeons and gathering to profs"). Dungeons > Best gold is its list:
+-- with a group and alone together. Another kind of place goes in with HB.farmKinds: a function that adds its rows.
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local HB, IT = ns.MarginHub, ns.MarginItems
 local S, coins = HB.S, HB.coins
@@ -15,7 +15,7 @@ local function levels(d)   -- a dungeon's, as numbers
 end
 
 -- Each adds { pay = copper an hour, kind, ... } to out. all: whatever your level and skills are.
-HB.farmKinds = {
+HB.farmKinds = { gathering = {
   function(out, all)   -- farm routes: the best one of each zone and profession
     if not (ns.MarginUI.on("gather") and ns.MarginRoute and ns.MarginRoute.allRanked) then return end
     local skill = { Herbalism = ns.MarginLoop.skill("Herbalism") or false, Mining = ns.MarginLoop.skill("Mining") or false }
@@ -29,6 +29,7 @@ HB.farmKinds = {
       end
     end
   end,
+}, dungeons = {
   function(out, all)   -- dungeons within two levels of yours (the site's rule)
     if not ns.MarginUI.on("dungeons") then return end
     local lv = level()
@@ -46,40 +47,32 @@ HB.farmKinds = {
       if pay > 0 and (all or e.mine or level() >= (top[e.name] or 60)) then out[#out + 1] = { pay = pay, kind = "alone", e = e } end
     end
   end,
-}
--- The list, worked out once a minute and when something it goes by changes (80 routes). Second answer: nothing fits you, so it's everything.
-local list, listFor, listAll = {}, nil, false
-function HB.farmList(fresh)
-  local d, M = gdb(), ns.MarginLoop
+} }
+-- A section's list, worked out once a minute and when something it goes by changes (80 routes). Second answer: nothing fits you, so it's everything.
+local kept = {}
+function HB.farmList(section, fresh)
+  local d, M, was = gdb(), ns.MarginLoop, kept[section]
   local key = table.concat({ tostring(d and d.house), tostring(ns.MarginPrices and ns.MarginPrices.time), level(), tostring(M.skill("Herbalism") or 0), tostring(M.skill("Mining") or 0),
     tostring(ns.MarginUI.on("gather")), tostring(ns.MarginUI.on("dungeons")), d and #(d.runs or {}) or 0, math.floor(GetTime() / 60) }, " ")
-  if key == listFor and not fresh then return list, listAll end
-  list, listFor, listAll = {}, key, false
-  for _, add in ipairs(HB.farmKinds) do pcall(add, list, false) end
+  if was and key == was.key and not fresh then return was.list, was.any end
+  local list, any = {}, false
+  for _, add in ipairs(HB.farmKinds[section]) do pcall(add, list, false) end
   if not list[1] then
-    listAll = true
-    for _, add in ipairs(HB.farmKinds) do pcall(add, list, true) end
+    any = true
+    for _, add in ipairs(HB.farmKinds[section]) do pcall(add, list, true) end
   end
   for i, x in ipairs(list) do x.at = i end
   table.sort(list, function(a, b) if a.pay ~= b.pay then return a.pay > b.pay end return a.at < b.at end)
-  return list, listAll
+  kept[section] = { key = key, list = list, any = any }
+  return list, any
 end
--- The best farm route you can do, the same on Plan as here (nil without Herbalism or Mining).
+-- The best farm route you can do (nil without Herbalism or Mining).
 function HB.bestRoute()
-  local l, any = HB.farmList()
-  for _, x in ipairs(any and {} or l) do if x.kind == "route" then return x.x end end
+  local l, any = HB.farmList("gathering")
+  return not any and l[1] and l[1].x or nil
 end
-function HB.topFarm() local l = HB.farmList() return l[1] and l[1].pay end   -- (what the opening screen says)
 
-HB.farmRow = {
-  route = function(x, here)
-    local r, row = x.x.route, HB.routeRow(x.x)
-    local ore = r.prof == "Mining"
-    local id = r.mix and r.mix[1] and r.mix[1][1] or ore and 2770 or 765
-    local mins = math.floor((ns.MarginRoute.info(r) or 0) + 0.5)
-    return { icon = IT.iconFor(id) or "Interface\\Icons\\INV_Misc_QuestionMark", name = row.name, go = row.go, also = row.also, route = r, open = "See the loop",
-      sub = (r.map == here and S("goldHi") .. "you're here|r" .. grey(" \194\183 ") or "") .. (ore and "Ore" or "Herbs") .. grey(" \194\183 skill " .. (r.skill or 1) .. "+" .. (mins > 0 and " \194\183 a " .. mins .. " minute loop" or "")) }
-  end,
+HB.farmRow = {   -- a row of Best gold, by its kind
   dungeon = function(x)
     local d = x.d
     return { art = IT.art(d[1]), name = WHITE .. d[1] .. "|r", unit = "an hour each", open = "See its drops", go = function() HB.open("dungeon", d[1]) end,
@@ -89,22 +82,21 @@ HB.farmRow = {
     local e = x.e
     local mins = e.mine and math.floor(e.mine.secs / 60 + 0.5) or e.mins
     return { art = IT.art(e.name), name = WHITE .. e.name .. "|r", open = "See the farm", go = function() HB.open("farm", e.name) end,
-      sub = "Solo" .. grey(" \194\183 " .. (e.mine and "what you made yourself" or "what players made") .. ((mins or 0) > 0 and " \194\183 " .. mins .. " minutes a run" or "")) }
+      sub = "Alone" .. grey(" \194\183 " .. (e.mine and "what you made yourself" or "what players made") .. ((mins or 0) > 0 and " \194\183 " .. mins .. " minutes a run" or "")) }
   end,
 }
-HB.add("farm", { key = "where", first = true, label = "Where to go", hero = true, show = function() return ns.MarginUI.on("gather") or ns.MarginUI.on("dungeons") end, build = function(p)
+HB.add("dungeons", { key = "where", first = true, label = "Best gold", hero = true, feature = "dungeons", build = function(p)
   local top = HB.hero(p, { unit = "an hour", open = "Show me" })
-  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "For your level and skills, best gold an hour first")
+  p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "For your level, best gold an hour first")
   p.L = top.add(HB.rows(p.box, { valueW = 100, more = p.box.note, tall = true, empty = "No prices for this market yet. Update Margin Tools to get them." }))
 end, refresh = function(p, _, fresh)
-  local all, any = HB.farmList(fresh)
-  local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") or nil
+  local all, any = HB.farmList("dungeons", fresh)
   local rows, most = {}, all[1] and all[1].pay or 1
   for i, x in ipairs(all) do
-    local r = HB.farmRow[x.kind](x, here)
+    local r = HB.farmRow[x.kind](x)
     r.value, r.big, r.part = coins(x.pay), coins(x.pay), (x.pay / most) ^ 0.6 * 0.96
     rows[i] = r
   end
-  ns.MarginUI.setText(p.box.label, any and "Nothing for your level and skills yet, so here's everything" or "For your level and skills, best gold an hour first")
+  ns.MarginUI.setText(p.box.label, any and "Nothing for your level yet, so here's everything" or "For your level, best gold an hour first")
   p.L.set(rows, not fresh)
 end })

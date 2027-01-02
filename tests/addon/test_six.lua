@@ -1,5 +1,5 @@
--- Margin Tools: six sections instead of eleven (Zach, 01/01/2027: "condense our menus ... Less to click through, more obvious options").
--- Their tabs and picks, Farm's one list, Buy & sell side by side, Gold on one page, and every page found by its old name too.
+-- Margin Tools: seven sections instead of eleven (Zach, 01/01/2027: "condense our menus ... Less to click through, more obvious options",
+-- then Gathering, Dungeons and Raid each on their own and no Plan). Their tabs and picks, the best gold in each, Buy & sell side by side, Gold on one page, and every page found by its old name too.
 dofile((arg and arg[0] or ""):match("^(.*[/\\])") and (arg[0]:match("^(.*[/\\])") .. "setup.lua") or "tests/addon/setup.lua")
 local A = (ROOT and ROOT .. "/addon/MarginScanner/") or ADDON
 for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPlan", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests", "MarginLevels", "MarginLevel", "MarginHubLevel", "MarginWatch", "MarginHubCrates", "MarginHubGoal", "MarginHubMoney", "MarginHubFarms" }) do dofile(A .. f .. ".lua") end
@@ -21,9 +21,9 @@ local function off(...) for _, k in ipairs({ ... }) do UI.setFeature(k, false) e
 local function on(...) for _, k in ipairs({ ... }) do UI.setFeature(k, true) end end
 
 -- ================ sections, tabs, picks
-check("six sections, and Settings", table.concat(HB.ORDER or {}, " ") == "plan crafting farm prices trade gold settings", table.concat(HB.ORDER or {}, " "))
-check("their tabs", tabs("crafting") == "Crafts | Level up | Crates" and tabs("farm") == "Where to go | Dungeon runs" and tabs("prices") == "Buy low | Market" and tabs("trade") == "List and auctions | Raid supplies" and #HB.tabsOf("gold") == 1,
-  table.concat({ tabs("crafting"), tabs("farm"), tabs("prices"), tabs("trade"), tabs("gold") }, " / "))
+check("seven sections, and Settings", table.concat(HB.ORDER or {}, " ") == "crafting gathering dungeons raid prices trade gold settings", table.concat(HB.ORDER or {}, " "))
+check("their tabs", tabs("crafting") == "Crafts | Level up | Crates" and tabs("gathering") == "Farm routes | In this zone" and tabs("dungeons") == "Best gold | Dungeon runs" and tabs("raid") == "Raid supplies"
+  and tabs("prices") == "Buy low | Market" and #HB.tabsOf("trade") == 1 and #HB.tabsOf("gold") == 1, table.concat({ tabs("crafting"), tabs("gathering"), tabs("dungeons"), tabs("raid"), tabs("prices"), tabs("trade"), tabs("gold") }, " / "))
 HB.go("crafts")
 check("Crafts: cooldowns beside it, requests only when somebody asked", picks() == "Best to make* | Cooldowns", picks())
 pick("Cooldowns")
@@ -42,23 +42,32 @@ off("cds") HB.go("yours")
 check("cooldowns off: that pick is what's waiting to be made", picks() == "Best to make | To craft*", picks())
 on("cds")
 HB.go("where")
-check("Farm's picks", picks() == "All* | Herbs | Ore | In this zone | Dungeons | Solo", picks())
-off("gather") HB.go("where")
-check("gathering off: no herbs, ore or zone", picks() == "All* | Dungeons | Solo", picks())
+check("Dungeons' picks", picks() == "All* | With a group | Alone", picks())
+HB.go("routes")
+check("Gathering's picks: both kinds until you pick one", picks() == "All* | Herbs | Ore", picks())
+pick("Ore")
+check("what you picked stays", picks() == "All | Herbs | Ore*" and HB.current() == "routes", picks())
+HB.go("where") HB.go("routes")
+check("...also when you come back", picks() == "All | Herbs | Ore*", picks())
+pick("All")
+off("gather") HB.go("routes")
+check("gathering off: no Gathering at all", HB.current() ~= "routes" and #HB.tabsOf("gathering") == 0 and not F.nav.gathering:IsShown() and F.nav.dungeons:IsShown(), HB.current())
 on("gather") off("dungeons") HB.go("where")
-check("dungeons off: only gathering", picks() == "All* | Herbs | Ore | In this zone" and tabs("farm") == "Where to go", picks() .. " / " .. tabs("farm"))
-off("gather") HB.go("where")
-check("both off: no Farm at all", HB.current() ~= "where" and #HB.tabsOf("farm") == 0 and not F.nav.farm:IsShown(), HB.current())
+check("dungeons off: no Dungeons", HB.current() ~= "where" and #HB.tabsOf("dungeons") == 0 and not F.nav.dungeons:IsShown() and F.nav.gathering:IsShown(), HB.current())
+off("raid") HB.refresh()
+check("raid off: no Raid", #HB.tabsOf("raid") == 0 and not F.nav.raid:IsShown())
+on("raid") HB.go("home")
+check("Home, as it was called: the page with everything", HB.current() == "all")
 on("gather", "dungeons")
 HB.go("trade")
 check("Buy & sell's picks", picks() == "All* | Shopping list | Your bags | Auctions | Disenchant", picks())
 off("ah") HB.go("trade")
-check("auction house off: disenchanting is still there", HB.current() == "de" and tabs("trade"):find("Raid supplies", 1, true) ~= nil, HB.current())
+check("auction house off: disenchanting is still there", HB.current() == "de", HB.current())
 on("ah")
 errs("tabs and picks")
 
 -- ================ an item keeps the section it was opened from, and Back
-for _, x in ipairs({ { "market", "prices" }, { "trade", "trade" }, { "bags", "trade" }, { "dungeons", "farm" } }) do
+for _, x in ipairs({ { "market", "prices" }, { "trade", "trade" }, { "bags", "trade" }, { "dungeons", "dungeons" }, { "here", "gathering" } }) do
   HB.go(x[1]) HB.pages.item.tab = x[1] HB.open("item", 2447)
   check("an item opened from " .. x[1] .. " stays in its section", HB.tabOf("item").section == x[2], HB.tabOf("item").section)
   check("no picks on it", picks() == "", picks())
@@ -67,7 +76,7 @@ for _, x in ipairs({ { "market", "prices" }, { "trade", "trade" }, { "bags", "tr
 end
 errs("an item's page")
 
--- ================ Farm: where to go
+-- ================ the best gold an hour: for gathering, and for dungeons
 do
   local ranked, skill, lv, real, alone = MarginRoute.allRanked, MarginLoop.skill, UnitLevel, MarginPrices.dungeons, MarginFarm.list
   local function R(id, prof, sk, est, map) return { route = { id = id, zone = "Zone " .. id, prof = prof, skill = sk, map = map or 1400 + id:byte() }, est = est } end
@@ -78,56 +87,54 @@ do
   UnitLevel = function() return level end
   local function D(name, rate, levels) return { name, rate, rate / 2, 30, levels, 5, 1, {} } end
   MarginPrices.dungeons = { ["1:113"] = { D("High Hall", 900000, "58-60"), D("Mid Hall", 300000, "44-48"), D("Low Hall", 100000, "17-26") } }
+  local function zones() local o = {} for i, x in ipairs((HB.farmList("gathering", true))) do o[i] = x.x.route.zone end return table.concat(o, ",") end
   local farms = {}
   MarginFarm.list = function() return farms end
   herb, mine, level = 200, nil, 46
   HB.go("where") HB.refresh(true)
   local p = HB.pages.where.frame
-  check("what your skill and level can do, best gold first; one a zone", names(p.L) == "Mid Hall,Zone c,Zone x", names(p.L))
+  check("dungeons for your level, best gold first, no routes among them", names(p.L) == "Mid Hall", names(p.L))
   check("the best one is on top", plain(p.hero.name:GetText()) == "Mid Hall", p.hero.name:GetText())
-  check("a route says what it takes", plain(p.L.data[2].sub):find("Herbs \194\183 skill 195+", 1, true) ~= nil, plain(p.L.data[2].sub))
-  check("no Skins or ore without the skill", not names(p.L):find("Zone b", 1, true))
-  level = 47 mine = 300 HB.refresh(true)
-  check("mining learned: its routes too", names(p.L) == "Zone b,Mid Hall,Zone c,Zone x", names(p.L))
+  check("routes your skill can do, one a zone", zones() == "Zone c,Zone x" and HB.bestRoute().route.id == "c", zones())
+  mine = 300
+  check("mining learned: its routes too", zones() == "Zone b,Zone c,Zone x", zones())
+  level = 47
   farms = { { name = "Low Hall", rate = 350000, mins = 20 }, { name = "Mid Hall", rate = 250000, mine = { rate = 60000, secs = 600, n = 2 } }, { name = "High Hall", rate = 999999, mins = 9 } }
   HB.refresh(true)
-  check("alone: once you're past it, or where you farmed yourself, at what you made", names(p.L) == "Zone b,Low Hall,Mid Hall,Zone c,Zone x,Mid Hall", names(p.L))
-  check("yours says it's yours", plain(p.L.data[6].sub):find("what you made yourself", 1, true) ~= nil, plain(p.L.data[6].sub))
-  local GM = C_Map and C_Map.GetBestMapForUnit
-  C_Map = C_Map or {}
-  C_Map.GetBestMapForUnit = function() return 2000 end
-  HB.refresh(true)
-  check("the route where you are says so", plain(p.L.data[5].sub):find("you're here", 1, true) == 1, plain(p.L.data[5].sub))
-  C_Map.GetBestMapForUnit = GM
+  check("alone: once you're past it, or where you farmed yourself, at what you made", names(p.L) == "Low Hall,Mid Hall,Mid Hall", names(p.L))
+  check("yours says it's yours", plain(p.L.data[3].sub):find("Alone \194\183 what you made yourself", 1, true) == 1, plain(p.L.data[3].sub))
+  check("the opening screen has the first of the list", HB.top("dungeons").name == "Low Hall" and HB.top("dungeons").num == 350000 and HB.top("dungeons").line:find("^Alone, what players made") ~= nil, HB.top("dungeons").line)
   farms, herb, mine, level = {}, nil, nil, 5 HB.refresh(true)
-  check("a new character: everything, and it says so", names(p.L) == "High Hall,Zone a,Zone b,Mid Hall,Zone c,Zone x,Low Hall" and p.box.label:GetText():find("Nothing for your level", 1, true) == 1, names(p.L) .. " " .. p.box.label:GetText())
-  check("Farm on the opening screen says the best of it", HB.topFarm() == 900000, HB.topFarm())
-  level = 20 HB.refresh(true)
-  check("level 20, no professions: its own dungeon", names(p.L) == "Low Hall" and p.box.label:GetText():find("For your level", 1, true) == 1, names(p.L))
-  for _, x in ipairs(HB.farmList()) do check("every kind has its row: " .. x.kind, HB.farmRow[x.kind] ~= nil) end
-  MarginPrices.dungeons, routes = { ["1:113"] = {} }, {} HB.refresh(true)
+  check("a new character: every dungeon, and it says so", names(p.L) == "High Hall,Mid Hall,Low Hall" and p.box.label:GetText():find("Nothing for your level", 1, true) == 1, names(p.L) .. " " .. p.box.label:GetText())
+  level, herb = 20, 300 HB.refresh(true)
+  check("level 20: its own dungeon, whatever you can gather", names(p.L) == "Low Hall" and p.box.label:GetText():find("For your level", 1, true) == 1, names(p.L))
+  level = 5 HB.refresh(true)
+  check("a skill for routes doesn't empty the dungeons", names(p.L) == "High Hall,Mid Hall,Low Hall", names(p.L))
+  for _, x in ipairs((HB.farmList("dungeons"))) do check("every kind has its row: " .. x.kind, HB.farmRow[x.kind] ~= nil) end
+  MarginPrices.dungeons, routes = { ["1:113"] = {} }, {} HB.refresh(true) HB.farmList("gathering", true)
   check("no prices: said so", #p.L.data == 0 and p.L.empty:GetText():find("No prices for this market", 1, true) == 1, p.L.empty:GetText())
-  check("and nothing on the opening screen", HB.topFarm() == nil)
+  check("and nothing on the opening screen", HB.top("dungeons") == nil)
   MarginRoute.allRanked, MarginLoop.skill, UnitLevel, MarginPrices.dungeons, MarginFarm.list = ranked, skill, lv, real, alone
-  HB.farmList(true)
+  HB.farmList("gathering", true) HB.farmList("dungeons", true)
   errs("where to go")
 end
 
-do   -- Plan's best route is the one Farm has on top
+do   -- the best route is one you can do
   local ranked, skill, lv = MarginRoute.allRanked, MarginLoop.skill, UnitLevel
   local r1 = (MarginRoutes or MarginTools and MarginTools.MarginRoutes or {})[1]
   if r1 then
     MarginRoute.allRanked = function() return { { route = r1, est = 770000 } } end
     MarginLoop.skill = function() return 300 end
-    HB.farmList(true)
+    HB.farmList("gathering", true)
     local r = HB.bestRoute()
-    check("Plan and Farm agree on the best route", r and r.route == r1 and r.est == 770000)
+    check("the best route you can do", r and r.route == r1 and r.est == 770000)
+    check("...is what the opening screen has", HB.top("gathering").name == r1.zone and HB.top("gathering").num == 770000)
     MarginLoop.skill = function() return nil end
-    HB.farmList(true)
-    check("no gathering skill: Plan keeps the price file's", HB.bestRoute() == nil)
+    HB.farmList("gathering", true)
+    check("no gathering skill: the price file's own, if any", HB.bestRoute() == nil)
   end
   MarginRoute.allRanked, MarginLoop.skill, UnitLevel = ranked, skill, lv
-  HB.farmList(true)
+  HB.farmList("gathering", true)
 end
 
 -- ================ Buy & sell, side by side
@@ -227,7 +234,7 @@ do
   MarginDEQueue.knowsDE = function() return true end
   local function found(q) MarginHome.freshSearch() local o = {} for _, x in ipairs(MarginHome.search(q)) do if x.kind == "Page" then o[#o + 1] = x end end return o end
   for q, page in pairs({ ["flips"] = "flips", ["buy low"] = "flips", ["price moves"] = "moves", ["solo farms"] = "farms", ["best dungeons"] = "dungeons", ["your crafts"] = "yours", ["leaderboards"] = "boards", ["your nodes"] = "nodes",
-    ["gathering"] = "where", ["buy & sell"] = "trade", ["raid consumables"] = "raid", ["level up"] = "level", ["crates"] = "crates", ["watching"] = "watch", ["disenchant"] = "de", ["shopping list"] = "list" }) do
+    ["gathering"] = "routes", ["plan"] = "all", ["farm"] = "where", ["buy & sell"] = "trade", ["raid consumables"] = "raid", ["level up"] = "level", ["crates"] = "crates", ["watching"] = "watch", ["disenchant"] = "de", ["shopping list"] = "list" }) do
     local hits, there = found(q), false
     for _, x in ipairs(hits) do x.go() if HB.current() == page then there = true end end
     check("search: " .. q, there, #hits)

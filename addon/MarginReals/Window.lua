@@ -640,14 +640,40 @@ end
 -- ---------------------------------------------------------------- the window
 local PAGES = { "road", "dungeons", "spend", "earned" }
 local function clock(left) local m = math.max(1, math.ceil(left / 60)) return m >= 60 and math.floor(m / 60) .. " h" .. (m % 60 > 0 and " " .. m % 60 .. " min" or "") or m .. " min" end
+-- Its windows are bigger than the rest of Margin's by themselves, because there's so little in them (Zach, 01/01/2027: "pretty small on
+-- 1440p"): the size from Margin's settings times each one's own, which its corner changes. Never taller than the screen.
+local OWN, TALL = { reals = 1.25, realsAsk = 1.25, realsSmall = 1.15, realsMinimal = 1.15 }, 640   -- (TALL: about as high as it gets)
+local windows = {}
+local function most() local h = UIParent:GetHeight() return type(h) == "number" and h > 400 and h / TALL or 2 end
+function R.size(key)
+  local s = R.db().size
+  return math.max(0.6, math.min(2.5, most(), M.MarginGold.scale() * (type(s) == "table" and tonumber(s[key]) or OWN[key] or 1)))
+end
+local function resize(f, key)   -- by its top left corner
+  local v, was, l, t = R.size(key), f:GetScale() or 1, f:GetLeft(), f:GetTop()
+  if math.abs(v - was) < 0.001 then return end
+  f:SetScale(v)
+  if not (type(l) == "number" and type(t) == "number") then return end
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l * was / v, t * was / v)
+end
+if M.MarginGold.onScale then table.insert(M.MarginGold.onScale, function() for f, key in pairs(windows) do resize(f, key) end end) end
 local function frame(name, w, key, x, y)
   local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
   f:SetSize(w, 300)
   f:SetPoint("TOP", UIParent, "TOP", x, y)   -- (by its top: a page of another height moves nothing under the mouse)
   f:SetFrameStrata("MEDIUM")
   UI.overHome(f, "MEDIUM")
-  f:SetScale(M.MarginGold.scale())
+  f:SetScale(R.size(key))
+  windows[f] = key
   UI.movable(f, key)
+  M.MarginRun.grip(f, { get = function() return R.size(key) end, done = function() UI.savePlace(f, key) end, set = function(_, v)
+    local db = R.db()
+    db.size = type(db.size) == "table" and db.size or {}
+    db.size[key] = math.floor(math.max(0.5, math.min(2.5, v / M.MarginGold.scale())) * 100 + 0.5) / 100
+    f:SetScale(R.size(key))
+    return R.size(key)
+  end })
   f:HookScript("OnDragStop", function(self)   -- held by its top wherever you drop it (the game may hold it by its middle or its foot, and it'd grow under your mouse)
     local l, t = self:GetLeft(), self:GetTop()   -- (before its points go: without any it has no top)
     if not (type(l) == "number" and type(t) == "number") then return end

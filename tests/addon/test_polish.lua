@@ -21,24 +21,23 @@ P.names = "2447^1^Peacebloom|14046^1^Runecloth Bag"
 MarginItems.reset()
 UnitLevel = function() return 60 end
 
--- ================ Plan: one answer
-HB.toggle() HB.go("home") UI.finishTweens()
-local F, p = MarginToolsHub, HB.pages.home.frame
-errs("Plan opens")
-local function arrows(r) local t = {} for _, b in ipairs(p.rows[r]) do if b:IsShown() then t[#t + 1] = b.x.key:match("^%a+") end end return table.concat(t, " ") end
-check("most gold first, the top one is the answer", arrows(1) == "dungeon route craft flip" and p.on == "dungeon", arrows(1))
-check("an answer says what it is in words", p.big.line:GetText():find("^5 players, level 58%-60, about 37 minutes a clear. Righteous Orb and Runecloth pay the most%.$") ~= nil, p.big.line:GetText())
-check("behind the whole page: its own picture", p.bandArt ~= false and HB.pages.home.whole == true)
-local craft = p.rows[1][3]
-craft.scripts.OnEnter(craft) UI.finishTweens()
-check("the mouse on another: it takes its place, all of it", p.on:find("^craft") ~= nil and plain(p.big.name:GetText()) == "Runecloth Bag" and plain(p.big.unit:GetText()) == "profit each" and p.big.line:GetText():find("About 106 sell a day", 1, true) ~= nil, p.big.line:GetText())
-check("the heading goes with it", p.title:GetText() == "Best craft at " .. HB.market() .. " right now" and plain(p.rows[1][1].value:GetText()):find("/hr$") ~= nil and plain(craft.value:GetText()):find("each$") ~= nil, p.title:GetText())
-check("two buttons, side by side", p.big.buttons[1]:IsShown() and p.big.buttons[2]:IsShown() and p.big.buttons[2].word == "Add to list")
-p.big.buttons[2].scripts.OnClick(p.big.buttons[2])
-check("the second puts it on the list", MarginShop.list() ~= nil or #MarginShop.toCraft() > 0)
-HB.refresh()
-check("a redraw keeps the one you were reading", p.on:find("^craft") ~= nil, p.on)
-craft.scripts.OnLeave(craft)
+-- ================ the opening screen: the best thing in each section, and what's ready along the bottom
+HB.toggle() HB.go("all") UI.finishTweens()
+local F, p = MarginToolsHub, HB.pages.all.frame.low
+errs("it opens")
+local function best(k) local x = HB.top(k) return x and plain(x.name) end
+check("the best of each", best("dungeons") == "Stratholme: Live" and best("gathering") == R.zone and best("crafting") == "Runecloth Bag" and best("prices") == "Peacebloom" and HB.top("raid") == nil)
+check("it says what it is in words", HB.top("dungeons").line:find("^5 players, level 58%-60, about 37 minutes a clear. Righteous Orb and Runecloth pay the most%.$") ~= nil, HB.top("dungeons").line)
+check("a route's words", HB.top("gathering").line:find("minute loop") ~= nil, HB.top("gathering").line)
+do   -- a cooldown that isn't ready isn't the best craft; one that needs something you can't buy neither
+  local was = HB.yourCrafts
+  local c = { "Mooncloth", 342500, "Tailoring", 250, 1, 14342, 1, 2, {}, 50, cd = { ready = false } }
+  HB.yourCrafts = function() return { c } end
+  check("your cooldown isn't ready: not that one", best("crafting") == "Runecloth Bag", best("crafting"))
+  c.cd.ready = true
+  check("ready: yours", best("crafting") == "Mooncloth" and HB.top("crafting").line:find("your cooldown is ready", 1, true) ~= nil, HB.top("crafting").line)
+  HB.yourCrafts = was
+end
 do   -- a route: its map fills the page behind it, nothing outside, and its words
   local layers, files, seen = C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo
   C_Map.GetMapArtLayers = function() return { { tileWidth = 256, tileHeight = 256, layerWidth = 1002, layerHeight = 668 } } end
@@ -62,10 +61,6 @@ do   -- a route: its map fills the page behind it, nothing outside, and its word
   draw(R.map, R, 1.25)
   check("drawn once", #made == n)
   C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo = layers, files, seen
-  local b = p.rows[1][2]
-  b.scripts.OnEnter(b)
-  check("a route's words and its two buttons", p.big.line:GetText():find("minute loop") ~= nil and p.big.buttons[1].word == "See the loop" and p.big.buttons[2].word == "Start route" and p.bandRoute ~= false, p.big.line:GetText())
-  b.scripts.OnLeave(b)
 end
 do   -- level 15: a dungeon for level 15 isn't claimed to be "most", but the empty page suggests it
   UnitLevel = function() return 15 end
@@ -77,30 +72,33 @@ do   -- no house, no prices
   local keep, P0 = d.house, P.best
   d.house, MarginHouse.detected = nil, nil
   HB.refresh(true)
-  check("no auction house yet: it says what to do", plain(p.big.name:GetText()) == "Pick your auction house" and p.big.buttons[1].word == "Pick yours", plain(p.big.name:GetText()))
-  p.big.buttons[1].scripts.OnClick(p.big.buttons[1])
-  check("its button opens them", HB.current() == "house", HB.current())
+  check("no auction house yet: it says what to do, and no numbers that are somewhere else's", p.label:GetText() == "Start with this" and p.arrows[1].x.name == "Pick your auction house" and best("dungeons") == nil and best("gathering") == nil, p.arrows[1].x and p.arrows[1].x.name)
+  p.arrows[1].scripts.OnClick(p.arrows[1], "LeftButton")
+  check("a click opens them", HB.current() == "house", HB.current())
   d.house, MarginHouse.detected = keep, "1:113"
-  P.best = {} HB.go("home") HB.refresh(true)
-  check("no prices for it: says so, no button", p.on == "none" or p.rows[2][1]:IsShown(), p.on)
+  P.best = {} HB.go("all") HB.refresh(true)
+  check("no prices for it: says so", p.arrows[1].x.name == "No prices for it yet" and not p.arrows[1].x.go, p.arrows[1].x.name)
   P.best = P0 HB.refresh(true)
   errs("without prices")
 end
-do   -- the folded bar says what Plan does
-  p.rows[1][1].scripts.OnEnter(p.rows[1][1]) p.rows[1][1].scripts.OnLeave(p.rows[1][1])
-  check("the bar has the big answer", HB.picked and plain(HB.picked.name) == "Stratholme: Live", HB.picked and HB.picked.name)
-  HB.fold(true, true) errs("folded on Plan") HB.fold(false, true) UI.finishTweens()
+do   -- the folded bar: the row that was on top of your page, else what's ready for you or pays most
+  HB.go("where") HB.refresh(true)
+  check("the bar has your page's top row", HB.picked and plain(HB.picked.name) == "Stratholme: Live", HB.picked and HB.picked.name)
+  HB.fold(true, true) errs("folded on a list")
+  HB.fold(false, true) HB.go("all") HB.fold(true, true)
+  check("folded on the opening screen: still something to do", F.bar.what ~= false and plain(F.bar.name:GetText()) ~= "", F.bar.name:GetText())
+  errs("folded there") HB.fold(false, true) UI.finishTweens()
 end
 
 -- ================ what moves, and where it ends
 d.fade = nil
 local seen = {}   -- (the mock keeps no alpha: this does)
 local function watched(f) if not seen[f] then seen[f] = 1 f.SetAlpha = function(_, a) seen[f] = a end end return seen[f] end
-for _, k in ipairs({ "market", "crafts", "gold", "flips", "home" }) do HB.go(k) watched(HB.pages[k].frame) end watched(p.big)
+for _, k in ipairs({ "market", "crafts", "gold", "flips" }) do HB.go(k) watched(HB.pages[k].frame) end
 HB.go("market") UI.finishTweens()
 local M = HB.pages.market.frame
 check("a page that came in stands where it belongs, all there", watched(M) == 1 and M.point[2] == 0, watched(M))
-HB.go("home") HB.go("market") HB.go("crafts") UI.finishTweens()
+HB.go("gold") HB.go("market") HB.go("crafts") UI.finishTweens()
 check("clicked on quickly: only the last one is on, whole", HB.pages.crafts.frame:IsShown() and not M:IsShown() and watched(HB.pages.crafts.frame) == 1)
 HB.go("all") UI.finishTweens()
 local panel
@@ -146,8 +144,6 @@ check("its back button goes back a page", HB.current() == "market", HB.current()
 d.fade = false
 HB.go("all") panel.scripts.OnClick(panel)
 check("animations off: straight to the page", HB.tabOf(HB.current()).section == "prices" and not HB.growing and watched(HB.pages[HB.current()].frame) == 1)
-HB.go("home") local b = p.rows[1][1] b.scripts.OnEnter(b) b.scripts.OnLeave(b)
-check("...the answer too", watched(p.big) == 1)
 d.fade = nil
 errs("moving about")
 

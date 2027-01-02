@@ -1,4 +1,4 @@
--- Margin Tools: what's ready for you, on Plan (Zach's pick, 12/29/2026). What brings you gold right now, most first: sales waiting in
+-- Margin Tools: what's ready for you, along the bottom of the opening screen (Zach's pick, 12/29/2026). What brings you gold right now, most first: sales waiting in
 -- the mail, a ready cooldown, undercut auctions, things to post, things to disenchant. Its buttons only open pages: nothing buys,
 -- posts or cancels from here. Right-click one: hidden for today. All of it: Settings > Look.
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
@@ -116,7 +116,7 @@ local function bags(out)
   end
 end
 
--- As Plan's big answer says them: a sentence, what its number is, and whose picture (MarginHubPlan.lua).
+-- What the window says about each at the bottom: a sentence, what its number is, and whose picture the folded bar shows.
 local SAYS = { mail = { "gold", function(l) return (l.mid or "") ~= "" and l.mid:gsub("(%d+)d$", "%1 days"):gsub("(%d+)h$", "%1 hours"):gsub(" 1 (%a+)s$", " 1 %1") or "waiting for you" end, "Sold at the auction house. Take the gold out at any mailbox." },
   under = { "trade", function() return "in all of it" end }, post = { "trade", function() return "from your bags" end }, de = { "prices", function() return "in dust and shards" end } }
 local function said(l)

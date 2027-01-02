@@ -1,4 +1,4 @@
--- What's ready for you, on Plan (12/29/2026; arrows in its second row since 01/01/2027): each only when there's something, most gold
+-- What's ready for you, along the bottom of the opening screen (12/29/2026; there since 01/01/2027): each only when there's something, most gold
 -- first, clicks that only open pages, right-click hides one for today.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local A = ROOT .. "/addon/MarginScanner/"
@@ -7,6 +7,7 @@ for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPl
 fireAll("PLAYER_LOGIN")
 local HB, d = MarginHub, MarginGold.db()
 d.house, d.startDone = "1:113", true
+MarginPrices.best = { ["1:113"] = { crafts = {}, flips = {} } }
 MarginHouse.detected = "1:113"
 C_Item.GetItemNameByID = function(id) return ({ [14342] = "Mooncloth", [14256] = "Felcloth", [13468] = "Black Lotus", [14047] = "Runecloth", [13463] = "Dreamfoil" })[id] end
 C_Item.GetItemInfo = function(id) return C_Item.GetItemNameByID(tonumber(id)) end
@@ -18,8 +19,8 @@ MarginBags.answers = function() return ANS end
 MarginCooldowns.list = function() return {} end
 check("nothing to do: no lines", keys() == "", keys())
 HB.open("home")
-local p = HB.pages.home.frame
-local low = p.rows[2]
+local p = HB.pages.all.frame.low
+local low = p.arrows
 local function arrows(r) local t = {} for _, b in ipairs(r) do if b:IsShown() then t[#t + 1] = b.x.key end end return table.concat(t, " ") end
 check("...and no such arrows", not arrows(low):find("next", 1, true), arrows(low))
 
@@ -56,22 +57,24 @@ ANS.sell.total = 9000
 check("under a gold in all: not worth a line", not keys():find("post"), keys())
 ANS.sell.total = 453700
 
--- on Plan
+-- on the opening screen
 HB.refresh()
-check("four arrows first, and what it all comes to", arrows(low):find("^nextpost nextcd:mooncloth nextunder nextde") ~= nil and plain(low.label:GetText()):find("ready for you") ~= nil, arrows(low) .. " / " .. plain(low.label:GetText()))
-check("Your auctions after them only while there's room", not arrows(low):find("auctions") or #p.rows[2] >= 5)
+check("four arrows first, and what it all comes to", arrows(low):find("^nextpost nextcd:mooncloth nextunder nextde") ~= nil and plain(p.label:GetText()):find("^Ready for you, ") ~= nil, arrows(low) .. " / " .. plain(p.label:GetText()))
+check("Your auctions after them only while there's room", not arrows(low):find("auctions") or #low >= 5)
 local went HB.showSell = function() went = "sell" end
 low[1].scripts.OnClick(low[1], "LeftButton")
 check("a click opens its page", went == "sell")
-low[1].scripts.OnEnter(low[1])   -- (the mock's timers run at once: the mouse has rested)
-check("the mouse resting on one: it's the big answer, its number and a sentence", p.on == "nextpost" and plain(p.big.name:GetText()) == "Post 4 things" and plain(p.big.unit:GetText()) == "from your bags" and plain(p.big.line:GetText()):find("^Dreamfoil") ~= nil, plain(p.big.line:GetText()))
-went = nil p.big.buttons[1].scripts.OnClick(p.big.buttons[1])
-check("so does its button", went == "sell")
+do   -- (the mock keeps hooks apart)
+  local hint = MarginToolsHub.hint
+  for _, fn in ipairs(type(low[1].hooks.OnEnter) == "table" and low[1].hooks.OnEnter or { low[1].hooks.OnEnter }) do fn(low[1]) end
+  check("the mouse on one: the window says what it is, and how to hide it", plain(hint:GetText()):find("^Dreamfoil") ~= nil, plain(hint:GetText()))
+  HB.hint()
+end
 local cancels = 0 C_AuctionHouse = C_AuctionHouse or {} C_AuctionHouse.CancelAuction = function() cancels = cancels + 1 end
 local row for _, b in ipairs(low) do if b.x and b.x.hide == "under" then row = b end end
 row.scripts.OnClick(row, "LeftButton")
 check("undercut: only opens Auctions", HB.current() == "auctions" and cancels == 0, HB.current())
-HB.go("home")
+HB.go("all")
 low[1].scripts.OnClick(low[1], "RightButton")
 check("right-click: gone for today", not keys():find("post") and not arrows(low):find("nextpost", 1, true), keys())
 NOW = NOW + 86400

@@ -1,5 +1,6 @@
 -- Margin Tools: how you get around the window (Zach's pick, 01/01/2027: "Fan with Bar").
---  * It opens on the fan: a slanted picture for each section with its name, what it has for you now and every page in it.
+--  * It opens on the fan: a slanted picture for each section with its name, the best thing in it right now and every page in it, and
+--    what's ready for you along the bottom (MarginHubPlan.lua; it was a section of its own, Plan, at first).
 --  * Inside a page the fan is a strip along the top: every section's name, always in the same place, each on its own picture.
 --  * Fold up makes the window a bar that can stay on screen while you play: the row you had on top of your page, and the names.
 --  * What's under the mouse is said in plain words at the bottom of the window.
@@ -9,7 +10,7 @@ local HB, IT, UI = ns.MarginHub, ns.MarginItems, ns.MarginUI
 local S, coins, text, setText = HB.S, HB.coins, HB.text, UI.setText
 local W, HEAD, TOP = HB.W, HB.HEAD, HB.TOP
 local pages, SECTION = HB.pages, HB.SECTION
-local FAN = { "plan", "crafting", "farm", "prices", "trade", "gold" }
+local FAN = { "crafting", "gathering", "dungeons", "raid", "prices", "trade", "gold" }
 local GREEN, RED = "|cff6bd978", "|cffff9d97"   -- (on pictures: a lighter red than elsewhere)
 local function soft(t) return HB.S("soft") .. t .. "|r" end
 UI.onTheme(function(s) GREEN = s.green or GREEN end)
@@ -19,10 +20,9 @@ local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) 
 
 -- What each page is for, in a few plain words (shown while the mouse is on its name).
 local SAYS = {
-  home = "what pays most right now, and what's ready for you",
   crafts = "what sells for more than its materials cost", yours = "cooldowns on all your characters, and what's waiting to be made",
   requests = "players who want something you can make", level = "the cheapest way to raise a profession", crates = "the cheapest way to fill each Waylaid Crate",
-  where = "routes, dungeons and solo farms in one list, best gold an hour first",
+  where = "what each dungeon pays an hour, with a group and alone, best first",
   routes = "loops to farm, best gold an hour first", here = "what there is to gather where you are", nodes = "every herb and vein you've found",
   market = "every item that sells, most gold traded first", flips = "listed well under what they usually go for", moves = "what went up or down since yesterday",
   watch = "your own price alerts", de = "gear worth more as dust and shards",
@@ -36,7 +36,7 @@ HB.SAYS = SAYS
 
 -- ---------------------------------------------------------------- pictures
 -- Each section's: a dungeon's loading screen, how far along it the best part is, and how far down.
-local ART = { plan = { "Stratholme", 0.5, 0.4 }, crafting = { "Blackrock Depths", 0.22, 0.45 }, farm = { "Zul'Farrak", 0.6, 0.45 }, prices = { "Scarlet Monastery", 0.5, 0.35 },
+local ART = { crafting = { "Blackrock Depths", 0.22, 0.45 }, gathering = { "Maraudon", 0.5, 0.45 }, dungeons = { "Zul'Farrak", 0.6, 0.45 }, raid = { "Blackrock Spire", 0.72, 0.42 }, prices = { "Scarlet Monastery", 0.5, 0.35 },
   trade = { "The Deadmines", 0.42, 0.45 }, gold = { "Scholomance", 0.9, 0.45 }, settings = { "Gnomeregan", 0.2, 0.45 } }
 function HB.sectionArt(key) local a = ART[key] return a and IT.art(a[1]) or nil end
 -- The part of a picture that fills a space shape times as wide as it's high: left, right, top, bottom of it.
@@ -132,7 +132,7 @@ end
 function HB.hint(words)
   local f = HB.window()
   if not f then return end
-  setText(f.hint, words or "")
+  setText(f.hint, words and HB.firstFit(HB.SAYROOM, words, words:match("^.-%.%f[%s]") or words) or "")   -- (too long: its first sentence)
   f.hint:SetShown(words ~= nil)
   f.yours:SetShown(words == nil)
 end
@@ -143,15 +143,15 @@ function HB.says(b, words)   -- words: the text, or what gives it
 end
 local function pageSays(key, own) return own or pages[key].label .. ": " .. (SAYS[key] or "") .. "." end   -- (own: a pick that says it itself)
 -- For the search: every page you can go to, with the names it had before.
-local OLD = { home = "home today's best", crafts = "best crafts", yours = "your crafts mooncloth transmute", where = "best routes dungeons gathering", routes = "farm routes herbs ore gathering",
-  here = "zone", nodes = "found spots", dungeons = "best dungeons", farms = "alone", boards = "records", flips = "flips deals", moves = "price moves moving today", watch = "price alerts",
+local OLD = { all = "home plan today's best pays most ready for you", crafts = "best crafts", yours = "your crafts mooncloth transmute", where = "best dungeons farm gold", routes = "farm routes herbs ore gathering",
+  here = "zone", nodes = "found spots", dungeons = "best dungeons", farms = "solo farms alone", boards = "records", flips = "flips deals", moves = "price moves moving today", watch = "price alerts",
   trade = "buy sell side by side", bags = "to sell", list = "to buy", auctions = "up now undercut", de = "dust shards enchanting", raid = "raid consumables", money = "gold today week", goal = "saving" }
-local NAMED = { trade = "Buy & sell", money = "Gold", runs = "Dungeon runs" }   -- (a tab's own word says too little by itself)
+local NAMED = { all = "Everything at a glance", where = "Best gold in dungeons", trade = "Buy & sell", money = "Gold", runs = "Dungeon runs", dungeons = "Dungeons with a group", farms = "Farming a dungeon alone", raid = "Raid supplies" }   -- (a tab's own word says too little by itself)
 function HB.searchPages()
   local out = {}
   for key, s in pairs(pages) do
     if OLD[key] and HB.usable(key) and (key ~= "goal" or not s.show or s.show()) then
-      out[#out + 1] = { key = key, name = NAMED[key] or s.label, section = SECTION[s.section][1], old = OLD[key], go = function() HB.open(key) end }
+      out[#out + 1] = { key = key, name = NAMED[key] or s.label, section = (SECTION[s.section] or { "All" })[1], old = OLD[key], go = function() HB.open(key) end }
     end
   end
   for _, key in ipairs({ "level", "crates", "runs", "requests" }) do
@@ -161,7 +161,7 @@ function HB.searchPages()
   return out
 end
 -- What a section is for, and what the number beside its name counts.
-local SECTIONSAYS = { crafting = "what to make, what's off cooldown, and the cheapest way up", farm = "where to go for gold, out in the world or in a dungeon",
+local SECTIONSAYS = { crafting = "what to make, what's off cooldown, and the cheapest way up", gathering = "loops for herbs and ore, and what there is where you are", dungeons = "what pays the most, with a group or alone", raid = "what to bring for your class, and what you still need",
   prices = "what's cheap right now, and what every item goes for", trade = "your shopping list, your bags and your auctions, side by side" }
 local function sectionSays(key)
   local t, f = HB.tabsOf(key), HB.window()
@@ -469,7 +469,8 @@ end
 
 -- ---------------------------------------------------------------- the fan
 local K, FH, LY = 44, 478, 300   -- how far a panel leans, how high it is, where its pages start
-local NY, VY = 228, 258           -- where its name is, and what it has for you
+local LOW = 410                  -- where the row along the bottom is
+local NY, VY = 212, 240           -- where its name is, and what it has for you
 local WIDER, CLOSER, MOVE = 90, 0.07, 0.24   -- the one under the mouse: how much wider at the most, how much closer its picture comes, how long it takes
 local function part(b)   -- the part of its picture a panel shows right now
   local a = ART[b.key]
@@ -480,18 +481,21 @@ end
 local LINE, MOST = 30, 5
 -- What each section has for you now, in two or three words (nil: nothing to say).
 local LIVE = {}
-local lines, ready = {}, 0   -- what's ready for you, as of this redraw
-function LIVE.plan() local total = ready return total > 0 and GREEN .. ns.MarginGold.coinsRound(total) .. " ready|r" or nil end
-function LIVE.crafting()
-  local mine = HB.yourCrafts and HB.yourCrafts() or {}
-  local b = HB.best and HB.best()
-  local c
-  for _, x in ipairs(mine) do if not IT.alsoNeeds(x[9], 3) then c = x break end end   -- (no room for a footnote here: one you can buy everything for)
-  c = c or b and b.craft
-  return c and GREEN .. "+" .. ns.MarginGold.coinsRound(c[2]) .. " a craft|r" or nil
+local function per(key, word, sign)
+  return function() local x = HB.top(key) return x and x.num > 0 and GREEN .. (sign or "") .. ns.MarginGold.coinsRound(x.num) .. " " .. word .. "|r" or nil end
 end
-function LIVE.farm() local x = HB.topFarm and HB.topFarm() return x and GREEN .. ns.MarginGold.coinsRound(x) .. " an hour|r" or nil end
-function LIVE.prices() local _, order = IT.moves() return #order > 0 and soft(plural(#order, "big move", "big moves")) or nil end
+LIVE.crafting, LIVE.gathering, LIVE.dungeons = per("crafting", "a craft", "+"), per("gathering", "an hour"), per("dungeons", "an hour")
+local flip = per("prices", "a flip", "+")
+function LIVE.prices()
+  local t = flip()
+  if t then return t end
+  local _, order = IT.moves()
+  return #order > 0 and soft(plural(#order, "big move", "big moves")) or nil
+end
+function LIVE.raid()
+  local n = ns.MarginHubRaid.missing()
+  return n and (n > 0 and RED .. n .. " missing|r" or GREEN .. "All packed|r") or grey("By class")
+end
 function LIVE.trade()   -- undercut first, then what's in your bags, then what's left to buy
   local f = HB.window()
   if (f.under or 0) > 0 then return RED .. f.under .. " undercut|r" end
@@ -507,6 +511,30 @@ function LIVE.gold()
 end
 HB.LIVE = LIVE   -- (for tests)
 local function live(key) local ok, t = pcall(LIVE[key]) return ok and t or "" end
+-- What that number is of: its name, on two lines if it has to, and what a click on it opens.
+local function named(key)
+  if key == "raid" then
+    local n, spec = ns.MarginHubRaid.missing()
+    return n and { name = spec, line = "What you ticked for your raids, and what you still need of it.", go = function() HB.go("raid") end } or nil
+  end
+  local x = HB.top(key)
+  return x and x.num > 0 and x or nil
+end
+local function twoLines(t, room, size)
+  t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  for _, a in ipairs({ "^Pattern: ", "^Plans: ", "^Formula: ", "^Recipe: ", "^Schematic: " }) do t = t:gsub(a, "") end
+  if HB.wide(t, size) <= room then return t end
+  local one, two, full = nil, nil, false
+  for w in t:gmatch("%S+") do
+    local a = one and one .. " " .. w or w
+    if not two and (not one or HB.wide(a, size) <= room) then one = a
+    else
+      local b = two and two .. " " .. w or w
+      if not full and (not two or HB.wide(b .. "...", size) <= room) then two = b else full = true end
+    end
+  end
+  return one .. (two and "\n" .. two .. (full and "..." or "") or "")
+end
 
 -- ---------------------------------------------------------------- going in
 -- A section opens out of its own slanted picture (Zach, 01/01/2027): it grows over the window, then the page comes through it.
@@ -589,8 +617,8 @@ local function word(parent, size)   -- a word that's a button, at the left of it
   b.text = text(b, size)
   b.text:SetPoint("LEFT")
   if b.text.SetShadowOffset then b.text:SetShadowOffset(1, -1) b.text:SetShadowColor(0, 0, 0, 0.9) end
-  b.go, b.words = false, false
-  local function rest() b.text:SetTextColor(UI.rgb("btnText")) end
+  b.go, b.words, b.rest = false, false, "btnText"
+  local function rest() b.text:SetTextColor(UI.rgb(b.rest)) end
   b:SetScript("OnEnter", function() b.text:SetTextColor(UI.rgb("goldHi")) parent.lit(true) end)   -- (its picture stays lit under it)
   b:SetScript("OnLeave", function() rest() parent.lit(false) end)
   b:SetScript("OnHide", rest)
@@ -667,6 +695,11 @@ local function buildFan(p)
   p.seams = CreateFrame("Frame", nil, p)
   p.seams:SetAllPoints()
   p.seams:SetFrameLevel(p.back:GetFrameLevel() + 1)
+  p.low = CreateFrame("Frame", nil, p)   -- what's ready for you, over the pictures
+  p.low:SetPoint("TOPLEFT", 17, -LOW)
+  p.low:SetSize(HB.PW, FH - LOW)
+  p.low:SetFrameLevel(p.back:GetFrameLevel() + 6)
+  HB.buildLow(p.low)
   for _, z in ipairs({ { 0.16, 0.46, 0, 0.66 }, { 0.46, 1, 0.66, 1 } }) do   -- dark under the words: two soft steps down to the window's own colour
     local t = p.seams:CreateTexture(nil, "BACKGROUND")
     t:SetPoint("TOPLEFT", 0, -FH * z[1])
@@ -693,13 +726,19 @@ local function buildFan(p)
     b.x, b.w, b.to, b.near, b.back, b.spare, b.file, b.first, b.last = 0, 0, 0, 0, 0, 0, false, false, false
     b:SetScript("OnClick", function() UI.click() open() end)
     HB.says(b, function() return sectionSays(key) end)
-    b.name = word(b, 21)
+    b.name = word(b, 20)
     b.name:SetHeight(28)
     b.name.go = open
     b.now = text(b, 13)
+    b.what = word(b, 11)   -- (what that number is of)
+    b.what.text:ClearAllPoints()
+    b.what.text:SetPoint("TOPLEFT")
+    b.what.text:SetWordWrap(true)
+    b.what:SetHeight(28)
+    b.what.rest = "soft"
     b.pages = {}
-    b.all = { b.name }
-    for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) b.all[j + 1] = b.pages[j] end
+    b.all = { b.name, b.what }
+    for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) b.all[#b.all + 1] = b.pages[j] end
     p.panels[i] = b
     p.lines[i] = p.seams.CreateLine and p.seams:CreateLine(nil, "ARTWORK") or false
     if p.lines[i] then
@@ -736,10 +775,11 @@ local function put(b, w, x, y)   -- a word at x of its panel, its middle at y; t
   w:ClearAllPoints()
   w:SetPoint("LEFT", b, "TOPLEFT", x - (b.first and 0 or K / 2), -y)
 end
-local function refreshFan(p)
+-- A section with one tab shows that tab's own pages instead.
+local LISTS = { trade = { { "list", "Shopping list" }, { "bags", "Your bags" }, { "auctions", "Auctions" }, { "de", "Disenchant" } },
+  gold = { { "money", "Today & week" }, { "ahday", "AH today" }, { "ledger", "Ledger" }, { "gold", "Gold per hour" } } }
+local function drawFan(p)
   HB.notes()
-  lines, ready = {}, 0
-  if HB.nextLines and ns.MarginHome.nextOn() then lines, ready = HB.nextLines() end
   layoutFan(p)
   for _, b in ipairs(p.panels) do
     if b:IsShown() then
@@ -752,18 +792,20 @@ local function refreshFan(p)
       b.now:SetPoint("LEFT", b, "TOPLEFT", at(VY) - (b.first and 0 or K / 2), -VY)
       setText(b.now, live(b.key))
       widest = math.max(widest, b.now:GetStringWidth())
-      local rows = {}
-      if b.key == "plan" then   -- what's ready for you, each straight to where you do it
-        for _, l in ipairs(lines) do
-          if #rows < 4 then rows[#rows + 1] = { l.short or l.name, l.go or function() HB.go("home") end, l.name .. "." } end
-        end
-        if #rows == 0 then rows[1] = { "What pays now", function() HB.go("home") end, pageSays("home") } end
-      else
-        local t = HB.tabsOf(b.key)
-        local function into(k) return function() HB.grow(b, function() HB.go(k) end) end end
-        for _, x in ipairs(#t > 1 and t or {}) do rows[#rows + 1] = { x.label, into(x.key), pageSays(x.key) } end
-        if #rows == 0 and t[1] then rows[1] = { t[1].label, into(t[1].key), pageSays(t[1].key) } end
+      local x = named(b.key)
+      b.what:SetShown(x ~= nil)
+      if x then
+        local two = twoLines(x.name, p.w - K - 16, 11)
+        b.what.go, b.what.words = x.go, x.line
+        setText(b.what.text, two)
+        b.what:ClearAllPoints()
+        b.what:SetPoint("TOPLEFT", b, "TOPLEFT", at(VY + 20) - (b.first and 0 or K / 2), -VY - 11)
+        for l in two:gmatch("[^\n]+") do widest = math.max(widest, HB.wide(l, 11)) end
       end
+      local rows = {}
+      local function into(k) return function() HB.grow(b, function() HB.go(k) end) end end
+      for _, l in ipairs(LISTS[b.key] or {}) do if HB.usable(l[1]) then rows[#rows + 1] = { l[2], into(l[1]), pageSays(l[1]) } end end
+      if #rows == 0 then for _, l in ipairs(HB.tabsOf(b.key)) do rows[#rows + 1] = { l.label, into(l.key), pageSays(l.key) } end end
       for j, l in ipairs(b.pages) do
         local r = rows[j]
         l:SetShown(r ~= nil)
@@ -779,13 +821,14 @@ local function refreshFan(p)
       b.spare = math.max(0, p.w - K - 16 - widest - 2)   -- (a word too long for it anyway: it gives nothing)
     end
   end
+  p.low.draw()
   if p.near then aim(p, p.near) end   -- (its words changed under the mouse)
   for _, b in ipairs(p.on) do rooms(b, math.min(b.w, b.to)) end
 end
-HB.add("all", { key = "all", hidden = true, label = "All", build = buildFan, refresh = refreshFan })
+HB.add("all", { key = "all", hidden = true, label = "All", build = buildFan, refresh = function(p) HB.oneDraw(drawFan, p) end, tick = function(p) p.low.tick() end })
 
 -- ---------------------------------------------------------------- the bar
--- The window folded up: its first line is the row that was on top of your page (or what pays most), then every name. A name
+-- The window folded up: its first line is the row that was on top of your page (or what's ready for you, or pays most), then every name. A name
 -- unfolds it on that section, in the same spot. It stays up until its x, also after a /reload; Esc leaves it alone.
 local BARH = TOP + 2
 local barAt, moved = nil, false   -- where the bar was before it unfolded, and whether the window was dragged since
@@ -851,8 +894,8 @@ function HB.drawBar()
   local open = w and w.open or "Open it"
   if b.go.word ~= open then b.go.word = open b.go:SetLabel(open) UI.fit(b.go, b.go.text, 24, 34) end
   setText(b.line, w and HB.firstFit(W - 330 - b.unit:GetStringWidth(), w.line or "", "") or grey("Pick your auction house and what pays most shows here."))
-  local sec = w and w.page and pages[w.page] and pages[w.page].section or "plan"
-  local file = w and w.art or ART[sec] and IT.art(ART[sec][1]) or ART.plan and IT.art(ART.plan[1])
+  local sec = w and (w.section or w.page and pages[w.page] and pages[w.page].section)
+  local file = w and w.art or IT.art((ART[sec] or ART.crafting)[1])
   b.art:SetShown(file ~= nil)
   if file and b.key ~= file then
     b.key = file
