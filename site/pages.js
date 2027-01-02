@@ -288,8 +288,8 @@
       });
       crafts.sort((a, b) => b.r.profit - a.r.profit).slice(0, 3).forEach(({ r, prof, sold }) => {
         const key = prof + ":" + r.id;
-        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof}${r.skill ? " " + r.skill : ""}, ${cnt(sold)} sold a day`, value: M(r.profit * 1e4), title: tip(r.itemId, r.name),
-          text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}`, art: () => craftStack(r, s), unit: "profit each",
+        once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof}${r.skill ? " " + r.skill : ""}, ${cnt(sold)} sold a day${r.own.length ? ", " + needs(r) : ""}`, value: M(r.profit * 1e4) + (r.own.length ? '<i class="k-ast">*</i>' : ""), title: tip(r.itemId, r.name),
+          text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}${r.own.length ? '</p><p class="k-own">* ' + footnote(r) : ""}`, art: () => craftStack(r, s), unit: "profit each",
           list: () => matsTable(r, 5), foot: () => foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), `<button type="button" class="k-lk" data-craft="${esc(key)}">Add to shopping list</button>`), shown: l => craftSays(l, r, s), warm: l => craftSays(l, r, s) });
       });
       const res = flips && A.flipRows(flips, A.key(), 0, "", s.cut, A.data.names), ft = A.flipTotal(res);
@@ -356,7 +356,7 @@
   const bare = r => r.status !== "ok", why = r => !r.itemId ? "can't be sold" : r.sell === null ? "none listed now" : "a material has no price now";
   // What you can't buy for it, because nobody can sell it: named, and not in its cost (Zach, 01/01/2027: "continue to show recipes
   // even if an item can't be bought").
-  const ownText = r => r.own.map(o => (o.qty > 1 ? o.qty + " " : "") + o.name).join(" and ");
+  const needs = r => esc(A.alsoNeeds(r)), footnote = r => `Also${needs(r).slice(4)}. ${r.own.length === 1 && r.own[0].qty === 1 ? "That" : "Those"} can't be traded, so you get ${r.own.length === 1 && r.own[0].qty === 1 ? "it" : "them"} yourself, and the profit is before that.`;
   const bareTotals = r => ({ sell: 0, cut: 0, mine: 0, mats: r.reagents.reduce((a, g) => a + (g.price || 0) * g.qty * 1e4, 0) });
   const totals = (r, s) => { if (bare(r)) return bareTotals(r); const sell = r.sell * r.qty * 1e4, cut = sell * s.cut; return { sell, cut, mats: r.cost * 1e4, mine: r.profit * 1e4 }; };
   function craftStack(r, s) {   // what one sells for, as a stack: materials, the auction house's cut, yours
@@ -411,8 +411,8 @@
         $(".p", li).textContent = none ? (!it.r.itemId ? "can't be sold" : it.r.sell === null ? "none listed" : "no price now") : it.r.own.length ? `+ ${it.r.own.reduce((n, o) => n + o.qty, 0)} soulbound` : "";
         li.classList.toggle("own", !none && it.r.own.length > 0);
         if (none) { $(".a", li).textContent = why(it.r); $(".h", li).innerHTML = `${M(t.mats)} materials`; return; }
-        $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + (it.r.made || it.r.qty) : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "") + (it.r.own.length ? `${it.sold === null ? "" : ", "}plus ${esc(ownText(it.r))}` : "");
-        $(".h", li).innerHTML = `${M(t.mats)} materials, ${it.r.own.length ? "plus " + esc(ownText(it.r)) : M(t.cut) + " cut"}`;
+        $(".a", li).innerHTML = (it.sold === null ? "" : it.sold < 0.05 ? "none sold lately" : it.sold < 1 ? "under 1 sold a day" : cnt(it.sold) + " sold a day") + (it.r.qty > 1 ? ", makes " + (it.r.made || it.r.qty) : "") + (it.r.listings < 3 ? ` <span class="warn">${it.r.listings || "none"} listed</span>` : "") + (it.r.own.length ? `${it.sold === null ? "" : ", "}${needs(it.r)}` : "");
+        $(".h", li).innerHTML = `${M(t.mats)} materials, ${it.r.own.length ? needs(it.r) : M(t.cut) + " cut"}`;
       });
     P.arrow = new Arrow(lf);
     P.stage = new Stage($(".k-st", el));
@@ -455,7 +455,7 @@
       const mats = matsTable(r, phone() ? 12 : clamp(Math.floor((P.stage.el.clientHeight - 600) / 38), 3, 10)), foot_ = `<div class="k-ft"><span class="k-step"><button type="button" aria-label="One fewer">-</button><b>1</b><button type="button" aria-label="One more">+</button></span>${btn("Add to shopping list", `data-craft="${esc(it.k)}"`, "")}<button type="button" class="k-lk k-copy">Copy for the addon</button><button type="button" class="k-lk k-fav"></button></div>${src ? `<p class="k-src"><b>Where to get it.</b> ${src}</p>` : ""}`;
       if (bare(r)) return `<div class="k-det" data-n="1"><h2>${r.itemId ? tip(r.itemId, r.name) : esc(r.name)}</h2><p>${A.skillText(r)}. ${!r.itemId ? "It makes no item, so there's nothing to sell at the auction house." : r.sell === null ? "Nobody has one listed right now, so there's no profit to show." : "One of its materials isn't listed right now, so there's no profit to show."}</p>
         ${mats}<div class="k-sum"><div class="y"><span>${r.reagents.some(g => g.price === null) ? "The rest costs" : "Materials cost"}</span><b>${M(t.mats)}</b></div></div>${foot_}</div>`;
-      return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}${r.own.length ? ` Nobody can sell you ${esc(r.own.map(o => o.name).join(" or "))}, so you get ${r.own.length === 1 && r.own[0].qty === 1 ? "it" : "them"} yourself. The profit is before that.` : ""}</p>
+      return `<div class="k-det" data-n="1"><h2>${tip(r.itemId, r.name)}</h2><p>${A.skillText(r)}. ${it.sold === null ? "" : `About ${it.sold < 1 ? "one every " + (it.sold > 0 ? Math.min(30, Math.round(1 / it.sold)) + " days" : "month or less") : cnt(it.sold) + " sold a day"}, `}${r.listings.toLocaleString("en-US")} listed now.${speed ? " " + speed + "." : ""}${r.listings < 3 ? ' <span class="warn">Few are listed, so the price may not hold.</span>' : ""}${r.own.length ? " " + footnote(r) : ""}</p>
         <div class="k-hs"><div class="k-hh"><b>Profit by day</b></div><div class="k-chart"></div><p class="k-soft"></p></div>${mats}
         <div class="k-sum"><div><span>Sells for${r.qty > 1 ? " (" + (r.made && r.made !== String(r.qty) ? r.qty + " on average" : r.qty) + ")" : ""}</span><b>${M(t.sell)}</b></div><div><span>Auction house cut</span><b>${M(t.cut)}</b></div><div class="y"><span>${t.mine < 0 ? "You lose" : "You keep"}</span><b>${M(Math.abs(t.mine))}</b></div></div>
         ${foot_}</div>`;

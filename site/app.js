@@ -102,7 +102,7 @@
       var row = {
         id: recipe.id,
         itemId: recipe.item_id || null,
-        rawCost: missing.length || own.length ? null : cost,
+        rawCost: missing.length ? null : cost,
         own: own,
         name: recipe.name,
         tier: recipe.tier || "",
@@ -134,7 +134,8 @@
     rows = rows.filter(function (r) {
       if (q && r.name.toLowerCase().indexOf(q) === -1) return false;
       if (s.tier && r.tier !== s.tier) return false;
-      if (s.hideIncomplete && (r.status !== "ok" || r.own.length)) return false;   // (one you can't buy everything for is no "best craft")
+      if (s.hideIncomplete && r.status !== "ok") return false;
+      if (s.buyable && r.own.length) return false;   // (a headline with no room for the footnote: only what you can buy everything for)
       if (s.hideScarce && r.scarce.length) return false;
       if (s.maxSkill > 0 && r.skill > s.maxSkill) return false;
       if (s.minListings > 0 && (r.status !== "ok" || r.listings < s.minListings)) return false;
@@ -149,6 +150,11 @@
       return b[key] - a[key];
     });
     return rows;
+  }
+
+  // The footnote for a craft with a material nobody can sell you (Zach, 01/01/2027): "also needs 2 Skin of Shadow", or "".
+  function alsoNeeds(r) {
+    return r.own && r.own.length ? "also needs " + r.own.map(function (o) { return (o.qty > 1 ? o.qty + " " : "") + o.name; }).join(" and ") : "";
   }
 
   function skillText(r) {
@@ -298,7 +304,7 @@
       if (!buy || r.rawCost === null) return;
       var worth = buy.price * r.qty;
       out.push({ id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, qty: r.qty, craft: r.rawCost, buy: worth, save: worth - r.rawCost,
-                 pct: r.rawCost > 0 ? (worth - r.rawCost) / r.rawCost : null, listings: r.listings });
+                 pct: r.rawCost > 0 ? (worth - r.rawCost) / r.rawCost : null, listings: r.listings, own: r.own });
     });
     out.sort(function (a, b) { return b.save - a.save; });
     return out;
@@ -314,8 +320,8 @@
       var day = sold ? sold(r.itemId) : null;
       var why = r.sell === null ? "no auction price" : r.sellSource !== "auction" ? "" : r.listings < SCARCE ? "only " + r.listings + " listed" : day !== null && day < 1 ? "under 1 sold a day" : "";
       var resale = why ? 0 : r.qty * r.sell * (1 - s.cut);
-      return { id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, cost: r.rawCost, resale: resale, net: r.rawCost - resale, sellable: !why, why: why };
-    }).sort(function (a, b) { return a.net - b.net; });
+      return { id: r.id, itemId: r.itemId, name: r.name, tier: r.tier, tierLabel: r.tierLabel, skill: r.skill, skillNote: r.skillNote, cost: r.rawCost, resale: resale, net: r.rawCost - resale, sellable: !why, why: why, own: r.own };
+    }).sort(function (a, b) { return (a.own.length > 0) - (b.own.length > 0) || a.net - b.net; });   // (what you can buy everything for first)
   }
 
   // History: hist = { house, times: [unix...], items: { itemId: [copper or null, ...] } }
@@ -711,7 +717,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { craftCooldown: craftCooldown, craftBelievable: craftBelievable, craftCount: craftCount, computeRows: computeRows, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
+    module.exports = { craftCooldown: craftCooldown, craftBelievable: craftBelievable, craftCount: craftCount, computeRows: computeRows, alsoNeeds: alsoNeeds, priceFor: priceFor, formatGold: formatGold, recipesFor: recipesFor,
       findHouses: findHouses, shoppingTotals: shoppingTotals, craftVsBuyRows: craftVsBuyRows,
       sourceText: sourceText, sourceSegments: sourceSegments, npcUrl: npcUrl, raidLines: raidLines, raidLasts: raidLasts, levelingRows: levelingRows, trendFor: trendFor,
       recentTrend: recentTrend, usageIndex: usageIndex, refineOptions: refineOptions, gatherRows: gatherRows, sessionTotals: sessionTotals, parseSessionCode: parseSessionCode, routeRows: routeRows, tomtomLines: tomtomLines, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows,
@@ -864,6 +870,7 @@
       rankBy: $("rankBy").value,
       minListings: parseInt($("minListings").value, 10) || 0,
       maxSkill: Math.max(0, parseInt($("maxSkill").value, 10) || 0),
+      skillOf: $("profession").value,
       search: $("search").value,
       tier: $("tier").value,
       hideIncomplete: $("hideIncomplete").checked,
@@ -1836,7 +1843,7 @@
     var t = makeTable([{ label: "Recipe" }, { label: "Craft cost", num: true, hideSm: true }, { label: "Buy it for", num: true, hideSm: true }, { label: "You save", num: true }, { label: "Saving", num: true, hideSm: true }]);
     rows.slice(0, 200).forEach(function (r) {
       var name = nameBlock(r.name, r.itemId);
-      var cvbSub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ");
+      var cvbSub = [r.tierLabel, skillText(r), alsoNeeds(r)].filter(Boolean).join(" · ");
       if (cvbSub) name.appendChild(el("div", cvbSub, "rtier"));
       name.appendChild(el("div", "Make " + formatGold(r.craft) + ", buy " + formatGold(r.buy), "rtier show-sm"));
       addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.craft), formatGold(r.buy), el("span", formatGold(r.save), r.save >= 0 ? "pos" : "neg"), pct(r.pct)]);
@@ -1878,7 +1885,7 @@
     rows.slice(0, 150).forEach(function (h) {
       var r = h.r;
       var name = nameBlock(r.name, r.itemId);
-      name.appendChild(el("div", [skillText(r), h.listings + (h.listings === 1 ? " pattern listed" : " patterns listed")].join(" · "), "rtier"));
+      name.appendChild(el("div", [skillText(r), h.listings + (h.listings === 1 ? " pattern listed" : " patterns listed"), alsoNeeds(r)].filter(Boolean).join(" · "), "rtier"));
       var pay = el("div");
       pay.appendChild(el("b", h.payback + (h.payback === 1 ? " craft" : " crafts")));
       pay.appendChild(el("div", "+" + formatGold(r.profit) + " each", "rtier show-sm"));
@@ -2472,7 +2479,7 @@
     function show(upTo) {
       rows.slice(shown, upTo).forEach(function (r) {
         var name = nameBlock(r.name, r.itemId);
-        var sub = [r.tierLabel, skillText(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : " - " + r.why + ", so resale isn't counted");
+        var sub = [r.tierLabel, skillText(r), alsoNeeds(r)].filter(Boolean).join(" · ") + (r.sellable ? "" : " - " + r.why + ", so resale isn't counted");
         if (sub) name.appendChild(el("div", sub, "rtier"));
         name.appendChild(el("small", formatGold(r.cost) + " to make", "rk-sm"));   // phones: what the hidden column says
         addRow(t, [withIcon(r.itemId, qualityOf(r.itemId), name, r.name, iconFor(s.profession)), formatGold(r.cost), r.sellable ? formatGold(r.resale) : "-", el("span", formatGold(r.net), r.net <= 0 ? "pos" : "")]);
@@ -4542,7 +4549,7 @@
         var n = craftCount(r, sd.avg, 60);
         if (n < 1) return;
         out.push({ kind: "craft", title: "Craft and sell: " + r.name + (craftCooldown(r) ? " (cooldown, one at a time)" : " ×" + n), value: r.profit * n * 10000, per: "",
-          sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there",
+          sub: prof + " " + (r.skill || "") + " · +" + formatGold(r.profit) + " each · about " + formatCount(sd.avg) + " sell a day there" + (r.own.length ? " · " + alsoNeeds(r) : ""),
           go: "Open in Crafting", href: "#p=" + encodeURIComponent(prof) + "&r=" + activeRuleset + "&h=" + s.house + sidePart() + "&t=rank", search: r.name,
           listKey: prof + ":" + r.id, listN: n, item: r.name });
       });
@@ -5061,7 +5068,7 @@
     var best = null;
     professionNames().forEach(function (prof) {
       var rows = computeRows(data, Object.assign({}, s, { profession: prof, rankBy: "profit", search: "", tier: "", maxSkill: 0,
-        hideIncomplete: true, hideScarce: false, minListings: 3 }));
+        hideIncomplete: true, buyable: true, hideScarce: false, minListings: 3 }));
       // The headline favours crafts that actually sell: profit times how many you could sell in a few hours
       // (sales data), or at least not slow sellers (sell speed), so a 700g item that sells twice a day doesn't win.
       rows.filter(function (r) { return craftBelievable(r) && r.name && !/^Item \d+$/.test(r.name); }).slice(0, 40).forEach(function (r) {
@@ -5641,6 +5648,20 @@
     var v = skillFor(prof);
     if (v > 0) $("maxSkill").value = String(v);
   }
+  // "My skill" belongs to one profession. It used to stay when you picked another: Tailoring at 240 hid every Blacksmithing
+  // recipe above 240 (Persuader, 01/01/2027). One you typed comes back with its profession.
+  var skillOf = "", typedSkill = {};
+  function skillFollows(prof) {
+    if (prof === skillOf) return;
+    typedSkill[skillOf] = $("maxSkill").value;
+    skillOf = prof;
+    $("maxSkill").value = typedSkill[prof] || "";
+  }
+  // Saved before that was fixed: is it really another profession's?
+  function carriedOver(saved) {
+    return !saved.skillOf && saved.maxSkill > 0 && !skillFor(saved.profession) &&
+      professionNames().concat(["Herbalism", "Mining"]).some(function (n) { return n !== saved.profession && skillFor(n) === Number(saved.maxSkill); });
+  }
   // The In game strip: each section's twin in Margin Tools, with the command that opens it.
   var IN_GAME = {
     plan: ["Today's best craft, flip, dungeon and route on your home screen", "/margin"],
@@ -5663,6 +5684,7 @@
   }
   function onProfessionChange() {
     $("profWrap").className = "select-wrap touched";
+    skillFollows($("profession").value);
     applyMySkill($("profession").value);
     fillTiers($("profession").value, "");
     render();
@@ -5861,7 +5883,8 @@
     followCut();
     $("rankBy").value = saved.rankBy || "profit";
     $("minListings").value = saved.minListings || 0;
-    $("maxSkill").value = saved.maxSkill || "";
+    skillOf = professionSelect.value;
+    $("maxSkill").value = (saved.profession === skillOf && !carriedOver(saved) && saved.maxSkill) || "";
     applyMySkill(professionSelect.value);
     $("hideIncomplete").checked = saved.hideIncomplete !== false;
     $("hideScarce").checked = !!saved.hideScarce;
@@ -6054,7 +6077,7 @@
     go: function (sec, tab) { activeSection = sec; if (sec === "crafting") activeTab = tab || "rank"; if (sec === "dungeons") activeDtab = tab || "clears"; render(); },
     openItem: openItem, openRecipe: openRecipe, houseName: houseName, houseCut: houseCut, houseLabelFor: houseLabelFor, priceFor: priceFor,
     computeRows: computeRows, believable: craftBelievable, cooldown: craftCooldown, craftCount: craftCount, soldFor: soldFor, count: formatCount,
-    skillText: skillText, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : ""] || ICONS._; }, quality: qualityOf,
+    skillText: skillText, alsoNeeds: alsoNeeds, sourceSegments: sourceSegments, npcUrl: npcUrl, itemUrl: wowheadItem, speedText: speedText, profIcon: function (n) { return ICONS[n] || KIND_ICONS[n === "Mining" ? "ore" : n === "Herbalism" ? "herb" : ""] || ICONS._; }, quality: qualityOf,
     professions: professionNames, setProfession: function (n) { $("profession").value = n; onProfessionChange(); },
     routeRows: routeRows, dungeonRows: dungeonRows, soloFarmRows: soloFarmRows, flipRows: flipRows, flipTotal: flipTotal, tomtom: tomtomLines,
     routes: loadRoutes, dungeons: loadDungeons, flips: loadFlips, verified: loadVerified, art: loadArt, boards: loadBoards, clock: lbClock, mapping: mappingCard,

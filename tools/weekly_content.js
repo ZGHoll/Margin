@@ -32,7 +32,7 @@ if (!h) { console.log("Weekly content: house " + houseId + " not found."); proce
 const key = ruleset + ":" + h.id;
 const cut = /blackwater|neutral|goblin/i.test(h.name || "") ? 0.15 : (data.ah_cut || 0.05);
 const s = { house: h.id, buyBasis: "p25", sellBasis: "p25", cut: cut, gBasis: "p25", gCut: cut,
-            rankBy: "profit", search: "", tier: "", maxSkill: 0, hideIncomplete: true, hideScarce: false, minListings: 3 };
+            rankBy: "profit", search: "", tier: "", maxSkill: 0, hideIncomplete: true, buyable: true, hideScarce: false, minListings: 3 };
 
 // For the name's colour: icons.json has every item's quality; flips.json only the flips' (12/21/2026: four epic crafts
 // came out white on the card).
