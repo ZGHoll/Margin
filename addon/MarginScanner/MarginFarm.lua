@@ -692,6 +692,7 @@ local function inside(win, r, compact)
   V.cut:ClearAllPoints()
   V.cut:SetPoint("TOPLEFT", PAD, y - 3)
   V.cut:SetPoint("TOPRIGHT", -PAD, y - 3)
+  V.cut.sharp()
   V.cut:Show()
   return totals(y - 12, t, r, r.i)
 end

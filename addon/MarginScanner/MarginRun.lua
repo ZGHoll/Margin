@@ -15,7 +15,7 @@ local function GetInfo(id)
   if f then return f(id) end
 end
 local MAX_ITEMS = 4
-local W = 236
+local W = 248
 
 local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function run() local d = gdb() return d and d.run end
@@ -718,7 +718,7 @@ local function build()
   return f
 end
 
-local EDGE = 11
+local EDGE, NAME_W = 11, 160   -- (from the window's side; the widest an item's name gets, its picture and how many with it)
 local function place(r, y, l, v)
   r.l:ClearAllPoints() r.v:ClearAllPoints()
   r.v:SetPoint("TOPRIGHT", -EDGE, y)
@@ -726,7 +726,7 @@ local function place(r, y, l, v)
   r.l:SetText(l) r.v:SetText(v)
   r.l:Show() r.v:Show()
 end
-local function hideRow(r) r.l:Hide() r.v:Hide() if r.s then r.s:Hide() end end
+local function hideRow(r) r.l:Hide() r.v:Hide() if r.s then r.s:Hide() end if r.q then r.q:Hide() end end
 local function at(t, right, y, s) t:ClearAllPoints() t:SetPoint(right and "TOPRIGHT" or "TOPLEFT", right and -EDGE or EDGE, y) ns.MarginUI.setText(t, s) t:Show() end
 -- A name the game hides from addons, on a line of its own beside the row's mark: shown as it is, never read or measured.
 local function secretName(r, name, grey)
@@ -967,27 +967,41 @@ local function cut(i, y)
   t:ClearAllPoints()
   t:SetPoint("TOPLEFT", EDGE, y - 6)
   t:SetPoint("TOPRIGHT", -EDGE, y - 6)
+  t.sharp()
   t:Show()
   return y - 16
 end
 -- The loot: the most valuable first, all your greys as one line ranked by their total; anything past the top few is summed as "N more"
--- (always the cheapest ones). What's worth nothing isn't listed.
+-- (always the cheapest ones). What's worth nothing isn't listed. A price in grey is what a vendor pays: the word "vendor" beside it cut
+-- the names short (Zach's screenshot, 01/01/2027: "Emerald Brea...").
 local function loot(w, y)
   local list = {}
   for _, it in ipairs(w.items) do if it.value > 0 then list[#list + 1] = it end end
   if w.greyQty > 0 and w.greys > 0 then list[#list + 1] = { grey = true, qty = w.greyQty, value = w.greys, vendor = true } end
   table.sort(list, function(a, b) return a.value > b.value end)
   local n = #list > MAX_ITEMS + 1 and MAX_ITEMS or #list   -- no "1 more": show it instead
-  local function line(i, l, v)
+  local function line(i, l, v, many)
     local xr = win.itemRows[i] or row(win)
     win.itemRows[i] = xr
     place(xr, y, l, v)
+    if many then   -- an item: every long name ends at the same spot, and how many there are stays beside it (Zach, 01/01/2027: "a max width on item names?")
+      if not xr.q then xr.q = words(win, 12) end
+      ns.MarginUI.setText(xr.q, many)
+      local wide = ns.MarginHub and ns.MarginHub.wide or function(t) return #t * 6 end
+      local room = math.min(NAME_W, W - 2 * EDGE - wide(v) - 8) - (many ~= "" and wide(many) + 8 or 0)
+      xr.l:ClearAllPoints()
+      xr.l:SetPoint("TOPLEFT", EDGE, y)
+      xr.l:SetWidth(math.max(40, math.min(room, math.ceil(wide(l)) + 2)))
+      xr.q:ClearAllPoints()
+      xr.q:SetPoint("LEFT", xr.l, "RIGHT", 6, 0)
+      xr.q:Show()
+    else xr.l:SetWidth(0) end   -- (as wide as it needs)
     y = y - 17
   end
   for i = 1, n do
     local it = list[i]
-    line(i, (it.grey and "|cff9d9d9dGrey items|r" or itemIcon(it.id) .. itemName(it.id)) .. (it.qty > 1 and S.grey .. "  x" .. it.qty .. "|r" or ""),
-      coins(it.value) .. (it.vendor and S.grey .. " vendor|r" or ""))
+    line(i, (it.grey and "|cff9d9d9dGrey items|r" or itemIcon(it.id) .. itemName(it.id)),
+      it.vendor and S.grey .. (coins(it.value):gsub("|r", "|r" .. S.grey)) .. "|r" or coins(it.value), it.qty > 1 and S.grey .. "x" .. it.qty .. "|r" or "")
   end
   if #list > n then
     local other = 0

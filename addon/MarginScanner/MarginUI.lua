@@ -470,6 +470,14 @@ function UI.fadeLine(parent, layer)
       t:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.7), CreateColor(r, g, b, 0))
     else t:SetColorTexture(r, g, b, 0.3) end
   end)
+  -- One dot of the screen thick, whatever size the window is: a line of "1" came out as one dot in one place and two in the next.
+  function t.sharp()
+    local _, high = GetPhysicalScreenSize()
+    local scale = parent:GetEffectiveScale()
+    if type(high) ~= "number" or high <= 0 or type(scale) ~= "number" or scale <= 0 then return end
+    local dot = 768 / high / scale
+    t:SetHeight(math.max(1, math.floor(1 / dot + 0.5)) * dot)
+  end
   return t
 end
 -- A strip that ends in a point, see-through at its left: a row's soft bar, and the row under the mouse (tip: gold, only at its point).

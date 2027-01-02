@@ -115,3 +115,4 @@ function IsFishingLoot() return FISH end
 function GetMoney() return MONEY end
 function GetRealZoneText() return ZONE end
 function IsInInstance() return INST end
+GetPhysicalScreenSize = function() return 1920, 1080 end

@@ -45,9 +45,42 @@ d.run.items[3300] = 2
 for _, id in ipairs({ 2770, 2840, 2318, 6303, 3358 }) do d.run.items[id] = nil end
 MarginRun.refresh()
 check("back to normal", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
+do   -- a vendor's price is grey, without a word that takes the name's room; an auction house one isn't
+  local ah, vendor = W.itemRows[1].v.text, W.itemRows[2].v.text
+  check("what a vendor pays: grey", vendor:find(MarginUI.S.grey, 1, true) == 1 and not vendor:find("vendor", 1, true) and not ah:find(MarginUI.S.grey, 1, true), vendor)
+  -- the two lines are one dot of the screen each, also in a window of an odd size
+  local seen = {}
+  local size = GetPhysicalScreenSize
+  GetPhysicalScreenSize = function() return 2560, 1440 end
+  for i, t in ipairs(W.cut) do t.SetHeight = function(_, h) seen[i] = h end end
+  W.GetEffectiveScale = function() return 0.71 end
+  MarginRun.refresh()
+  local dot = 768 / 1440 / 0.71
+  check("both lines as thick as each other: one dot", seen[1] and math.abs(seen[1] - dot) < 1e-9 and seen[1] == seen[2], tostring(seen[1]) .. " " .. dot)
+  W.GetEffectiveScale = function() return 1.6 end
+  MarginRun.refresh()
+  check("three in a big window", math.abs(seen[1] * 1.6 / (768 / 1440) - 3) < 1e-9, seen[1])
+  GetPhysicalScreenSize, W.GetEffectiveScale = size, nil
+end
 -- a long name stops before its price (12/20/2026: "Plate of the Shaman King" ran under "3g 48s vendor")
-local p1 = W.itemRows[1].l.point
-check("an item's name ends at its price", p1 and p1[1] == "RIGHT" and p1[2] == W.itemRows[1].v and p1[3] == "LEFT", p1 and p1[1])
+do
+  local long, names = "Plate of the Shaman King of the Very Long Names", C_Item.GetItemInfo
+  local hub = MarginTools.MarginHub
+  MarginTools.MarginHub = setmetatable({ wide = function(t) return #(plain(t):gsub("|T.-|t", "xx")) * 6 end }, { __index = hub })   -- (the mock measures a coin's code as letters)
+  C_Item.GetItemInfo = function(id) if id == 2447 or id == 2770 then return long, nil, 2 end return names(id) end
+  d.run.items[2770] = 1
+  MarginRun.refresh()
+  local a, b for _, r in ipairs(W.itemRows) do if r.l.shown and r.l.text:find(long, 1, true) then if a then b = r else a = r end end end
+  check("two long names", a ~= nil and b ~= nil)
+  local one, two = a.q.text ~= "" and a or b, a.q.text ~= "" and b or a
+  check("every long name ends at the same spot, short of its price", two.l:GetWidth() == 160 and one.l:GetWidth() < 160, two.l:GetWidth())
+  check("...and how many there are stays beside it", plain(one.q.text) == "x3" and one.q.point[2] == one.l and one.q.point[3] == "RIGHT" and two.q.text == "", one.q.text)
+  C_Item.GetItemInfo = names
+  d.run.items[2770] = nil
+  MarginTools.MarginHub = hub
+  MarginRun.refresh()
+  check("a short name: only as wide as it is", W.itemRows[1].l:GetWidth() < 160, W.itemRows[1].l:GetWidth())
+end
 check("killed bosses use the game's check texture", tostring(W.bossRows[1].v.text):find("ReadyCheck%-Ready") ~= nil, W.bossRows[1].v.text)
 -- nothing worth nothing in the loot (01/01/2027: a Scourgestone at "0 silver vendor")
 do
