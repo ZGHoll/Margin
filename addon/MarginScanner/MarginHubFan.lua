@@ -298,7 +298,7 @@ local function stripButton(f, key)
   b.w, b.to, b.rest, b.fix, b.near = 0, 0, 0, 0, 0   -- how wide: now, where it's going, with no mouse on it, without any room round its name
   b.shape = arrow(b, NOTCH)
   b.a, b.b = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "BORDER")   -- its picture: the upper and the lower half
-  b.art, b.mark = false, false
+  b.art, b.tiles = false, false
   b.name = text(b, 12)
   b.note = text(b, 12)
   for _, t in ipairs({ b.name, b.note }) do
@@ -306,14 +306,6 @@ local function stripButton(f, key)
   end
   b.note:SetPoint("LEFT", b.name, "RIGHT", 5, 0)
   setText(b.name, key == "all" and "All" or SECTION[key][1])
-  if key == "all" then   -- Margin's own target, its bullseye behind the word, cut off by the arrow's edges (Zach, 01/01/2027: "Let's give the ALL button a background"); its colour is the theme's
-    local big = SH * 2.5
-    b.mark = b:CreateTexture(nil, "BORDER")
-    UI.logo(b.mark)
-    b.mark:SetSize(big, SH)
-    b.mark:SetPoint("CENTER", b.name, "CENTER", 7, 0)
-    b.mark:SetTexCoord(0, 1, 0.575 - SH / big / 2, 0.575 + SH / big / 2)
-  end
   b:SetScript("OnEnter", function(self) self.hot = true HB.paintStrip() HB.aimStrip(self) end)
   b:SetScript("OnLeave", function(self)
     self.hot = false
@@ -338,9 +330,41 @@ function HB.buildStrip(f)
   s:SetScript("OnHide", function() HB.restStrip() end)
   for _, key in ipairs(FAN) do f.nav[key] = stripButton(s, key) end
 end
+-- All's picture: the whole world's map (Zach, 01/01/2027: "it doesn't look good with our icon behind it. Use the world map."), from
+-- the game's own files. It comes in squares of 256, 4 by 3: the first two rows meet in the middle of the arrow, so each square is
+-- cut like half a picture, and both continents fit in.
+local WORLD = 947
+local function world(b, w)
+  if b.tiles == false then
+    local files = C_Map and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(WORLD, 1)
+    b.tiles = {}
+    if type(files) ~= "table" or #files < 8 then return end
+    local mask = b.CreateMaskTexture and b:CreateMaskTexture() or nil   -- (the arrow's round corners at its left)
+    if mask and mask.SetTexture then
+      mask:SetTexture(UI.MEDIA .. "ButtonBody", "CLAMP", "CLAMP")
+      mask:SetPoint("TOPLEFT")
+      mask:SetSize(SH, SH)
+    end
+    for n = 1, 8 do
+      local t = b:CreateTexture(nil, "BORDER")
+      t:SetTexture(files[n])
+      if mask and t.AddMaskTexture then t:AddMaskTexture(mask) end
+      b.tiles[n] = t
+    end
+  end
+  if not b.tiles[1] then return end
+  local across = math.max(860, math.min(930, 290 * w / SH)) * (1 - 0.1 * b.near)   -- (closer while the mouse is on it)
+  local left, half = 500 - across / 2, across * SH / w / 2
+  for c = 0, 3 do
+    local from, to = math.max(left, c * 256), math.min(left + across, (c + 1) * 256)
+    local x, wide, l, r, point = (from - left) / across * w, (to - from) / across * w, from / 256 - c, to / 256 - c, c == 3 and NOTCH or 0
+    cut(b.tiles[c + 1], b, x, 0, wide, SH / 2, 0, 0, point, 0, l, r, 1 - half / 256, 1)
+    cut(b.tiles[c + 5], b, x, SH / 2, wide, SH / 2, 0, 0, 0, point, l, r, 0, half / 256)
+  end
+end
 local function face(b, w, joined)   -- the picture, cut to the button's own arrow
-  local key = b.key
-  local a = ART[key]
+  if b.key == "all" then return world(b, w) end
+  local a = ART[b.key]
   local file = a and IT.art(a[1]) or nil
   b.a:SetShown(file ~= nil)
   b.b:SetShown(file ~= nil)
@@ -446,7 +470,7 @@ function HB.paintStrip()
     local a, v = (picked or b.hot) and 0.85 or 0.3, (picked or b.hot) and 0.95 or 0.8   -- (the one you're on is lit, the rest step back)
     b.a:SetVertexColor(v, v, v, a)
     b.b:SetVertexColor(v, v, v, a)
-    if b.mark then b.mark:SetAlpha((picked or b.hot) and 0.6 or 0.34) end   -- (a little less than the pictures: the word stands on it)
+    for _, t in ipairs(b.tiles or {}) do t:SetVertexColor(v, v, v, a) end
     local r, g, c = UI.rgb("btnText")
     if picked or b.hot then b.name:SetTextColor(1, 1, 1, 1) else b.name:SetTextColor(r, g, c, 0.78) end
   end
@@ -510,12 +534,12 @@ function LIVE.trade()   -- undercut first, then what's in your bags, then what's
   if (f.under or 0) > 0 then return RED .. f.under .. " undercut|r" end
   local A = ns.MarginUI.on("ah") and ns.MarginBags and ns.MarginBags.answers and ns.MarginBags.answers()
   if A and #A.sell > 0 then return GREEN .. ns.MarginGold.coinsRound(A.sell.total) .. " to post|r" end
-  return grey((f.todo or 0) > 0 and f.todo .. " to buy" or "Nothing waiting")
+  return grey((f.todo or 0) > 0 and f.todo .. " to buy" or "All clear")
 end
 function LIVE.gold()
   local t = ns.MarginLedger and ns.MarginUI.on("ledger") and (not ns.MarginLedger.on or ns.MarginLedger.on()) and ns.MarginLedger.totals(1)
   local up = t and t.total or 0   -- (the same number as the page's)
-  if up ~= 0 then return ns.MarginLedger.signed(up) .. (up > 0 and GREEN or RED) .. " today|r" end
+  if up ~= 0 then return (up > 0 and GREEN .. "+" or RED .. "-") .. ns.MarginGold.coinsRound(math.abs(up)) .. " today|r" end
   return grey("Nothing yet today")
 end
 HB.LIVE = LIVE   -- (for tests)
@@ -739,12 +763,11 @@ local function buildFan(p)
     b.name:SetHeight(28)
     b.name.go = open
     b.now = text(b, 13)
-    b.what = word(b, 11)   -- (what that number is of)
+    b.what = word(b, 12)   -- (what that number is of)
     b.what.text:ClearAllPoints()
     b.what.text:SetPoint("TOPLEFT")
     b.what.text:SetWordWrap(true)
     b.what:SetHeight(28)
-    b.what.rest = "soft"
     b.pages = {}
     b.all = { b.name, b.what }
     for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) b.all[#b.all + 1] = b.pages[j] end
@@ -804,12 +827,12 @@ local function drawFan(p)
       local x = named(b.key)
       b.what:SetShown(x ~= nil)
       if x then
-        local two = twoLines(x.name, p.w - K - 16, 11)
+        local two = twoLines(x.name, p.w - K - 16, 12)
         b.what.go, b.what.words = x.go, x.line
         setText(b.what.text, two)
         b.what:ClearAllPoints()
         b.what:SetPoint("TOPLEFT", b, "TOPLEFT", at(VY + 20) - (b.first and 0 or K / 2), -VY - 11)
-        for l in two:gmatch("[^\n]+") do widest = math.max(widest, HB.wide(l, 11)) end
+        for l in two:gmatch("[^\n]+") do widest = math.max(widest, HB.wide(l, 12)) end
       end
       local rows = {}
       local function into(k) return function() HB.grow(b, function() HB.go(k) end) end end

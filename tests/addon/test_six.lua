@@ -201,7 +201,7 @@ do
   check("a goal: its name, how far, and its page", p.goal.label:GetText() == "Epic mount" and p.goal.bar:IsShown() and not p.goal.say:IsShown() and p.goal.open.text:GetText() == "Your goal", p.goal.label:GetText())
   check("today: four lines at most, what came in first", #p.A.data <= 4 and #p.A.data > 0 and plain(p.A.data[1].value):find("+", 1, true) == 1, names(p.A))
   check("the biggest three, and the rest added up", names(p.A) == "Auction sales,Quests,Auction buys and fees,Everything else" and plain(p.A.data[4].value):find("40", 1, true) ~= nil, names(p.A) .. " " .. plain(p.A.data[4].value))
-  check("the opening screen says the same number", plain(HB.LIVE.gold()) == plain(p.h.big:GetText()) .. " today", plain(HB.LIVE.gold()) .. " / " .. plain(p.h.big:GetText()))
+  check("the opening screen says the same number, in whole gold", plain(HB.LIVE.gold()) == plain(p.h.big:GetText()):match("^[+-]%d+") .. " today", plain(HB.LIVE.gold()) .. " / " .. plain(p.h.big:GetText()))
   p.goal.open.scripts.OnClick(p.goal.open)
   check("your goal opens", HB.current() == "goal" and HB.tabOf("goal").key == "money")
   d.goalOn = false HB.go("money") HB.refresh(true)

@@ -228,17 +228,49 @@ do
   check("folding makes nothing new", #FRAMES == n, #FRAMES - n)
   errs("at the end")
 end
--- All has a picture too: Margin's target behind the word, as dim as the sections' (Zach, 01/01/2027)
+-- All has a picture too: the whole world's map, from the game's own squares (Zach, 01/01/2027: "Use the world map.")
 do
-  HB.go("crafts")
-  local m, v = F.nav.all.mark, nil
-  check("the target is behind All, and only there", m and m.point[2] == F.nav.all.name and not F.nav.crafting.mark and not F.nav.gold.mark)
-  m.SetAlpha = function(_, a) v = a end
+  local b, real, fade = F.nav.all, C_Map and C_Map.GetMapArtLayerTextures, d.fade
+  d.fade = nil
+  C_Map = C_Map or {}
+  local function grow() HB.restStrip() HB.aimStrip(b) UI.finishTweens() end
+  local asked
+  C_Map.GetMapArtLayerTextures = function(m) asked = m return {} end
+  HB.go("crafts") UI.finishTweens() b.tiles = false grow()
+  errs("a map the game doesn't have: no picture, no error")
+  C_Map.GetMapArtLayerTextures = function(m) asked = m local o = {} for n = 1, 12 do o[n] = 1000 + n end return o end
+  b.tiles = false grow()
+  check("it's the world's", asked == 947 and #b.tiles == 8, #b.tiles)
+  local got = {}
+  for n, x in ipairs(b.tiles) do
+    got[n] = { v = {} }
+    x.SetPoint = function(_, _, _, _, px, py) got[n].x, got[n].y = px, py end
+    x.SetSize = function(_, w, h) got[n].w, got[n].h = w, h end
+    x.SetVertexOffset = function(_, k, v) got[n].v[k] = v end
+    x.SetTexCoord = function(_, ...) got[n].u = { ... } end
+  end
+  for _, go in ipairs({ HB.restStrip, grow }) do
+    go()
+    local x, bad = 0, {}
+    for c = 1, 4 do
+      local up, low = got[c], got[c + 4]
+      if math.abs(up.x - x) > 0.01 or math.abs(low.x - x) > 0.01 then bad[#bad + 1] = "gap" .. c end
+      if up.u[4] ~= 1 or low.u[2] ~= 0 then bad[#bad + 1] = "middle" .. c end
+      for _, v in ipairs(up.u) do if v < -1e-6 or v > 1 + 1e-6 then bad[#bad + 1] = "outside" .. c end end
+      if c < 4 and (up.v[3] ~= 0 and up.v[3] ~= -0 or low.v[4] ~= 0 and low.v[4] ~= -0) then bad[#bad + 1] = "cut" .. c end
+      x = x + up.w
+    end
+    if got[4].v[3] ~= -10 or got[8].v[4] ~= -10 or got[4].w < 10 then bad[#bad + 1] = "point" end
+    check("its squares meet, fill the arrow and go into its point", #bad == 0 and math.abs(x - b.w) < 0.01, table.concat(bad, ",") .. " " .. x .. " of " .. b.w)
+  end
+  local v
+  b.tiles[1].SetVertexColor = function(_, _, _, _, a) v = a end
   HB.paintStrip() local rest = v
-  F.nav.all.hot = true HB.paintStrip()
-  check("dim, and brighter under the mouse", rest < 0.5 and v > rest and v < 0.85, tostring(rest) .. " " .. tostring(v))
-  F.nav.all.hot = false HB.paintStrip()
-  m.SetAlpha = nil
+  b.hot = true HB.paintStrip()
+  check("dim, and lit under the mouse, like the sections' own", rest < 0.5 and v > rest, tostring(rest) .. " " .. tostring(v))
+  b.hot = false HB.paintStrip()
+  C_Map.GetMapArtLayerTextures, d.fade = real, fade
+  HB.restStrip() b.tiles = false
   errs("All's picture")
 end
 -- what each section's number is of, under it: on two lines when it has to, a click opens that very thing
@@ -250,6 +282,18 @@ do
   HB.top = function(k) if k == "gathering" then return { key = "route1", name = "|cffffffffWestern Plaguelands|r", num = 410000, value = "41g", line = "Herbs.", go = function() opened = true end } end end
   HB.refresh(true)
   local g, c for _, b in ipairs(P.panels) do if b.key == "gathering" then g = b elseif b.key == "crafting" then c = b end end
+  do   -- as light as every other name, also once the page was away (it went nearly black in the game: Zach, "completely unreadable")
+    local got
+    g.what.text.SetTextColor = function(_, r) got = r end
+    fire(g.what, "OnHide") local hid = got
+    fire(g.what, "OnEnter") fire(g.what, "OnLeave")
+    check("the name under the number is light, whatever happened before", hid and hid > 0.8 and got > 0.8, tostring(hid) .. " " .. tostring(got))
+    for _, b in ipairs(P.panels) do for _, x in ipairs(b.all) do
+      local c x.text.SetTextColor = function(_, r) c = r end
+      fire(x, "OnHide")
+      if not (c and c > 0.8) then check("a name on the opening screen is too dark", false, b.key .. " " .. tostring(x.text:GetText()) .. " " .. tostring(c)) end
+    end end
+  end
   check("its name, on two lines", g.what:IsShown() and g.what.text:GetText() == "Western\nPlaguelands", g.what.text:GetText())
   check("nothing to say: no line", not c.what:IsShown())
   g.what.scripts.OnClick(g.what)
