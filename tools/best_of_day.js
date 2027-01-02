@@ -87,7 +87,7 @@ for (const h of data.houses) {
       const score = craftScore(r, key);
       if (score === null) continue;
       crafts.push({ prof: p.name, row: r, score: score });
-      if (!craft || score > craft.score) craft = crafts[crafts.length - 1];
+      if (!r.own.length && (!craft || score > craft.score)) craft = crafts[crafts.length - 1];   // (the headline: what you can buy everything for; the list has them all)
     }
   }
   if (craft) {

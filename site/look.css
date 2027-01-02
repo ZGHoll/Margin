@@ -24,7 +24,7 @@ html { scroll-behavior: auto; scroll-padding-top: 90px; }
 html body, html[data-theme] body { background: var(--k-page); color: var(--k-tx); font: 400 17px/1.4 var(--sans); overflow-x: clip; }
 main { display: block; position: relative; }
 main.tabbed { --S: 40px; }
-.k-soft { color: var(--k-soft); } .k-nb { white-space: nowrap; } .k-page .warn, .k-sheet .warn { color: var(--k-warn); font-size: inherit; background: none; border: 0; padding: 0; margin: 0; }
+.k-soft { color: var(--k-soft); } .k-ast { font-style: normal; color: var(--k-soft); } .k-nb { white-space: nowrap; } .k-page .warn, .k-sheet .warn { color: var(--k-warn); font-size: inherit; background: none; border: 0; padding: 0; margin: 0; }
 :focus-visible { outline: 2px solid var(--k-gtx); outline-offset: 2px; }
 
 /* ---- the header */
