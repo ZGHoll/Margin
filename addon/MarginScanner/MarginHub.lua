@@ -673,7 +673,8 @@ end
 -- with it right there (r.also: { word, what it does }) is a small button at the end of the bar, in the colour of the main
 -- buttons (Zach, 01/01/2027: "on the line of the item it'll need to stand out a bit more"); it's fastened to the bar, so the two
 -- move as one (in the middle of the row, and a moment behind, it was "in an awkward spot"). opts: unit (what the number
--- is), open (the folded bar's word for it; r.open: that row's). r.unit and r.line are the row's own; r.art a dungeon, r.route
+-- is), open (the folded bar's word for it; r.open: that row's), up (that button is up here instead, where every page has its
+-- buttons, for the one on top: the routes, Zach, 01/01/2027: "option 4 is good for the button in gathering"). r.unit and r.line are the row's own; r.art a dungeon, r.route
 -- a farm route: its picture.
 local REST = 0.13   -- this long on a row before it goes on top
 function HB.hero(p, opts)
@@ -688,10 +689,15 @@ function HB.hero(p, opts)
   h.unit:SetPoint("BOTTOMLEFT", h.value, "BOTTOMRIGHT", 7, 1)
   h.line = text(p, 12)
   h.line:SetPoint("TOPLEFT", 1, -y - 57)
-  function h.act() if h.row and h.row.r and h.row.r.also then h.row.r.also[2]() end end
+  function h.act()
+    local r = opts.up and h.r or h.row and h.row.r
+    if r and r.also then r.also[2]() end
+  end
   h.also = HB.link(p, "", h.act, true)
-  h.also:SetHeight(18)
-  h.also:EnableMouse(false)   -- (its row takes the click: with the mouse on the button itself the rows under it wouldn't know you've moved on)
+  h.wide = 0
+  local place = opts.up and HB.acts(p, y)
+  if not opts.up then h.also:SetHeight(18) end
+  h.also:EnableMouse(opts.up == true)   -- (on a row: its row takes the click: with the mouse on the button itself the rows under it wouldn't know you've moved on)
   h.also.word, h.also.over, h.row = "", false, false
   h.also:Hide()
   function h.onto(b) return h.row == b and h.also:IsShown() and h.also:IsMouseOver() == true end
@@ -710,6 +716,17 @@ function HB.hero(p, opts)
           if h.is(l, b.r) then picked = picked or b end
         end
       end
+    end
+    if opts.up then
+      local a = h.r and h.r.also or nil
+      h.also:SetShown(a ~= nil)
+      if a and h.also.word ~= a[1] then
+        h.also.word = a[1]
+        h.also:SetLabel(a[1])
+        ns.MarginUI.fit(h.also, h.also.text, 34, 90)
+      end
+      h.wide = place({ h.also })
+      return
     end
     local row = under or picked
     local also = row and row.list.tail > 0 and row.r.also or nil
@@ -753,7 +770,7 @@ function HB.hero(p, opts)
     ns.MarginUI.setText(h.value, r.big or r.value or "")
     local unit = (r.big or r.value or "") ~= "" and (r.unit or opts.unit) or ""   -- (a row that only says something has no number)
     ns.MarginUI.setText(h.unit, unit)
-    local room = HB.PW - 4
+    local room = HB.PW - 4 - (h.wide > 0 and h.wide + 16 or 0)
     local sub, mid = r.line or r.sub or "", r.line and "" or r.mid or ""
     sub, mid = sub:gsub(S("grey"), S("soft")), mid:gsub(S("grey"), S("soft"))   -- (over a picture: a lighter grey)
     ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("soft") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)
@@ -764,7 +781,16 @@ function HB.hero(p, opts)
     h.turn = h.turn + 1
     local mine, r = h.turn, b.r
     if h.is(L, r) then return end
-    C_Timer.After(REST, function() if h.turn == mine and b.over and b.r == r and HB.shown() and HB.pages[HB.current()].frame == p then h.show(L, r) end end)
+    local function look()
+      local x, at = GetCursorPosition()
+      C_Timer.After(REST, function()
+        if h.turn ~= mine or not b.over or b.r ~= r or not HB.shown() or HB.pages[HB.current()].frame ~= p then return end
+        local x2, at2 = GetCursorPosition()
+        if opts.up and math.abs(x2 - x) + math.abs(at2 - at) > 6 then return look() end   -- (only passing, on its way up to the button: what that's for stays)
+        h.show(L, r)
+      end)
+    end
+    look()
   end
   function h.settle(fresh)   -- after a redraw: the same one with its new numbers, or the first there is
     local L, r

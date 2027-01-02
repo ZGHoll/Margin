@@ -691,7 +691,7 @@ local function bySkill(all, kind)   -- of every route (kind: only "herb" or "ore
 end
 HB.bySkill, HB.routeRow = bySkill, routeRow
 HB.add("gathering", { key = "routes", label = "Farm routes", hero = true, feature = "gather", build = function(p)
-  local top = HB.hero(p, { unit = "an hour", open = "See the loop" })
+  local top = HB.hero(p, { unit = "an hour", open = "See the loop", up = true })
   local c = answerCard(p, NEXT_H, "route")
   p.next = c
   c.zone = zoneArt(c, PW - PIC_W, PIC_W, false, NEXT_H, "BORDER")
@@ -705,7 +705,7 @@ HB.add("gathering", { key = "routes", label = "Farm routes", hero = true, featur
   c.sub = text(c, 12)
   c.sub:SetPoint("TOPLEFT", 13, -57)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top, "Farm routes, best first")
-  p.L = top.add(HB.rows(p.box, { valueW = 110, midW = 90, tail = true, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." }))
+  p.L = top.add(HB.rows(p.box, { valueW = 110, midW = 90, more = p.box.note, empty = "No routes in this copy. Update Margin Tools to get them." }))
   p.all = #p.L.rows
 end, refresh = function(p, _, fresh)
   local rows = {}

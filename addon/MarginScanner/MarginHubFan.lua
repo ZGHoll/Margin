@@ -163,7 +163,10 @@ end
 -- What a section is for, and what the number beside its name counts.
 local SECTIONSAYS = { crafting = "what to make, what's off cooldown, and the cheapest way up", gathering = "loops for herbs and ore, and what there is where you are", dungeons = "what pays the most, with a group or alone", raid = "what to bring for your class, and what you still need",
   prices = "what's cheap right now, and what every item goes for", trade = "your shopping list, your bags and your auctions, side by side" }
+local best   -- (what its number is of: below, with the numbers)
 local function sectionSays(key)
+  local x = HB.current() == "all" and best(key)
+  if x then return x end
   local t, f = HB.tabsOf(key), HB.window()
   local more = ""
   if key == "trade" and f and (f.under or 0) > 0 then more = " " .. plural(f.under, "auction", "auctions") .. " undercut."
@@ -503,7 +506,7 @@ end
 -- ---------------------------------------------------------------- the fan
 local K, FH, LY = 44, 478, 300   -- how far a panel leans, how high it is, where its pages start
 local LOW = 410                  -- where the row along the bottom is
-local NY, VY = 212, 240           -- where its name is, and what it has for you
+local NY, VY = 222, 252           -- where its name is, and what it has for you
 local WIDER, CLOSER, MOVE = 90, 0.07, 0.24   -- the one under the mouse: how much wider at the most, how much closer its picture comes, how long it takes
 local function part(b)   -- the part of its picture a panel shows right now
   local a = ART[b.key]
@@ -544,31 +547,19 @@ function LIVE.gold()
 end
 HB.LIVE = LIVE   -- (for tests)
 local function live(key) local ok, t = pcall(LIVE[key]) return ok and t or "" end
--- What that number is of: its name, on two lines if it has to, and what a click on it opens.
-local function named(key)
+-- What that number is of, said at the bottom while the mouse is on the section (under the number itself it was clutter: Zach, 01/01/2027).
+function best(key)
+  local name, line
   if key == "raid" then
     local n, spec = ns.MarginHubRaid.missing()
-    return n and { name = spec, line = "What you ticked for your raids, and what you still need of it.", go = function() HB.go("raid") end } or nil
+    if n then name, line = spec, "What you ticked for your raids, and what you still need of it." end
+  else
+    local x = HB.top(key)
+    if x and x.num > 0 then name, line = x.name, x.line end
   end
-  local x = HB.top(key)
-  return x and x.num > 0 and x or nil
+  local now = name and live(key) or ""
+  return now ~= "" and ((now .. ": " .. name):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. ". " .. (line or "")) or nil
 end
-local function twoLines(t, room, size)
-  t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-  for _, a in ipairs({ "^Pattern: ", "^Plans: ", "^Formula: ", "^Recipe: ", "^Schematic: " }) do t = t:gsub(a, "") end
-  if HB.wide(t, size) <= room then return t end
-  local one, two, full = nil, nil, false
-  for w in t:gmatch("%S+") do
-    local a = one and one .. " " .. w or w
-    if not two and (not one or HB.wide(a, size) <= room) then one = a
-    else
-      local b = two and two .. " " .. w or w
-      if not full and (not two or HB.wide(b .. "...", size) <= room) then two = b else full = true end
-    end
-  end
-  return one .. (two and "\n" .. two .. (full and "..." or "") or "")
-end
-
 -- ---------------------------------------------------------------- going in
 -- A section opens out of its own slanted picture (Zach, 01/01/2027): it grows over the window, then the page comes through it.
 -- The picture is the page's own one too, so nothing jumps. go: what opens the page, once it's covered.
@@ -763,13 +754,8 @@ local function buildFan(p)
     b.name:SetHeight(28)
     b.name.go = open
     b.now = text(b, 13)
-    b.what = word(b, 12)   -- (what that number is of)
-    b.what.text:ClearAllPoints()
-    b.what.text:SetPoint("TOPLEFT")
-    b.what.text:SetWordWrap(true)
-    b.what:SetHeight(28)
     b.pages = {}
-    b.all = { b.name, b.what }
+    b.all = { b.name }
     for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) b.all[#b.all + 1] = b.pages[j] end
     p.panels[i] = b
     p.lines[i] = p.seams.CreateLine and p.seams:CreateLine(nil, "ARTWORK") or false
@@ -824,16 +810,6 @@ local function drawFan(p)
       b.now:SetPoint("LEFT", b, "TOPLEFT", at(VY) - (b.first and 0 or K / 2), -VY)
       setText(b.now, live(b.key))
       widest = math.max(widest, b.now:GetStringWidth())
-      local x = named(b.key)
-      b.what:SetShown(x ~= nil)
-      if x then
-        local two = twoLines(x.name, p.w - K - 16, 12)
-        b.what.go, b.what.words = x.go, x.line
-        setText(b.what.text, two)
-        b.what:ClearAllPoints()
-        b.what:SetPoint("TOPLEFT", b, "TOPLEFT", at(VY + 20) - (b.first and 0 or K / 2), -VY - 11)
-        for l in two:gmatch("[^\n]+") do widest = math.max(widest, HB.wide(l, 12)) end
-      end
       local rows = {}
       local function into(k) return function() HB.grow(b, function() HB.go(k) end) end end
       for _, l in ipairs(LISTS[b.key] or {}) do if HB.usable(l[1]) then rows[#rows + 1] = { l[2], into(l[1]), pageSays(l[1]) } end end

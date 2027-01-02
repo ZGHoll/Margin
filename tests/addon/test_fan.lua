@@ -273,35 +273,30 @@ do
   HB.restStrip() b.tiles = false
   errs("All's picture")
 end
--- what each section's number is of, under it: on two lines when it has to, a click opens that very thing
+-- what each section's number is of: said at the bottom while the mouse is on it, not written under it ("Feels like it's cluttered with it")
 do
   HB.fold(false) HB.open("all")
-  local was, W0 = HB.top, HB.wide
-  HB.wide = function(s, size) return #plain(s) * (size or 12) * 0.5 end
-  local opened
-  HB.top = function(k) if k == "gathering" then return { key = "route1", name = "|cffffffffWestern Plaguelands|r", num = 410000, value = "41g", line = "Herbs.", go = function() opened = true end } end end
+  local was = HB.top
+  HB.top = function(k) if k == "gathering" then return { key = "route1", name = "|cffffffffWestern Plaguelands|r", num = 410000, value = "41g", line = "Herbalism 285+, a 9 minute loop.", go = function() end } end end
   HB.refresh(true)
   local g, c for _, b in ipairs(P.panels) do if b.key == "gathering" then g = b elseif b.key == "crafting" then c = b end end
-  do   -- as light as every other name, also once the page was away (it went nearly black in the game: Zach, "completely unreadable")
-    local got
-    g.what.text.SetTextColor = function(_, r) got = r end
-    fire(g.what, "OnHide") local hid = got
-    fire(g.what, "OnEnter") fire(g.what, "OnLeave")
-    check("the name under the number is light, whatever happened before", hid and hid > 0.8 and got > 0.8, tostring(hid) .. " " .. tostring(got))
-    for _, b in ipairs(P.panels) do for _, x in ipairs(b.all) do
-      local c x.text.SetTextColor = function(_, r) c = r end
-      fire(x, "OnHide")
-      if not (c and c > 0.8) then check("a name on the opening screen is too dark", false, b.key .. " " .. tostring(x.text:GetText()) .. " " .. tostring(c)) end
-    end end
-  end
-  check("its name, on two lines", g.what:IsShown() and g.what.text:GetText() == "Western\nPlaguelands", g.what.text:GetText())
-  check("nothing to say: no line", not c.what:IsShown())
-  g.what.scripts.OnClick(g.what)
-  check("a click opens it", opened == true)
-  fire(g.what, "OnEnter") check("and the window says what it is", F.hint:GetText() == "Herbs.", F.hint:GetText()) fire(g.what, "OnLeave")
-  HB.top, HB.wide = was, W0
+  check("only its number and two words on the picture", g.now:GetText():find("an hour", 1, true) ~= nil and not g.now:GetText():find("Western", 1, true) and #g.all == 1 + #g.pages, g.now:GetText())
+  fire(g, "OnEnter")
+  check("the mouse on it: whose number that is, and how", plain(F.hint:GetText()):find("an hour: Western Plaguelands%.") ~= nil and HB.sectionSays("gathering"):find("an hour: Western Plaguelands%. Herbalism 285%+, a 9 minute loop%.$") ~= nil, HB.sectionSays("gathering"))
+  fire(g, "OnLeave") fire(c, "OnEnter")
+  check("one without: what it's for", F.hint:GetText():find("^Crafting: ") ~= nil, F.hint:GetText())
+  fire(c, "OnLeave")
+  HB.go("crafts") fire(F.nav.gathering, "OnEnter")
+  check("on a page its arrow still says what the section is", F.hint:GetText():find("^Gathering: ") ~= nil, F.hint:GetText())
+  fire(F.nav.gathering, "OnLeave") UI.finishTweens() HB.go("all")
+  for _, b in ipairs(P.panels) do for _, x in ipairs(b.all) do   -- (a name that went nearly black once the page had been away)
+    local v x.text.SetTextColor = function(_, r) v = r end
+    fire(x, "OnHide")
+    if not (v and v > 0.8) then check("a name on the opening screen is too dark", false, b.key .. " " .. tostring(x.text:GetText()) .. " " .. tostring(v)) end
+  end end
+  HB.top = was
   HB.refresh(true)
-  errs("the names under the numbers")
+  errs("what the numbers are of")
 end
 -- the bottom row never stands on the pages above it, and everything on it is inside the window
 do

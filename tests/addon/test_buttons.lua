@@ -100,10 +100,41 @@ MarginShop.clear()
 MarginPrices.best[house] = was
 C_Timer.After = after
 errs("a list's row")
-do   -- a low row: the button has its own place at the end, and the words in the middle stay (01/01/2027)
-  HB.open("routes")
-  local L = HB.pages.routes.frame.L
-  check("a low row: number, then room for the button", L.tail > 0 and L.rows[1].value.point[2] == -9 - L.tail and L.rows[1].mid.point[2] == -9 - L.tail - L.valueW - 6, L.rows[1].value.point[2])
+do   -- Gathering: Start route is up top, across from the zone's name, for the route that's shown there (Zach, 01/01/2027: "option 4")
+  HB.open("routes") UI.finishTweens()
+  local q = HB.pages.routes.frame
+  local h, L = q.hero, q.L
+  local function big() return plain(h.name:GetText()) end
+  row("farm routes", q, q.top - HB.HERO, { h.also }, 1)
+  check("its rows have the whole width again", L.tail == 0 and L.rows[1].value.point[2] == -9, L.rows[1].value.point[2])
+  check("it starts what's on top", h.also.word == "Start route" and big() == plain(L.data[1].name) and not h.onto(L.rows[1]), h.also.word)
+  local started, run, real, stop, at = nil, MarginRoute.running, MarginRoute.start, MarginRoute.stop, GetCursorPosition
+  MarginRoute.running = function() return started end
+  MarginRoute.start = function(r) started = r end
+  MarginRoute.stop = function() started = nil end
+  local y, queue, after = 500, {}, C_Timer.After
+  GetCursorPosition = function() return 400, y end
+  C_Timer.After = function(_, fn) queue[#queue + 1] = fn end
+  local function wait() local l = queue queue = {} for _, fn in ipairs(l) do fn() end end
+  local function on(i) L.rows[i].scripts.OnEnter(L.rows[i]) end
+  local function off(i) L.rows[i].scripts.OnLeave(L.rows[i]) end
+  on(3) wait()
+  check("resting on a row puts it on top", big() == plain(L.data[3].name), big())
+  off(3) on(2) y = y + 20 wait()
+  check("only passing one on the way up to the button: nothing changes", big() == plain(L.data[3].name), big())
+  off(2) on(1) y = y + 20 wait() off(1) wait()
+  h.also.scripts.OnClick(h.also) wait()
+  check("so the click starts the one you picked", started == L.data[3].route and big() == plain(L.data[3].name), started and started.zone)
+  check("and the button stops it then, in the same place", h.also.word == "Stop route" and h.also.point[1] == "BOTTOMRIGHT" and h.also.point[2] == q, h.also.word)
+  h.also.scripts.OnClick(h.also) wait()
+  check("stopped", started == nil and h.also.word == "Start route", h.also.word)
+  on(2) y = y + 20 wait() wait()
+  check("passing slowly, then standing still: that one", big() == plain(L.data[2].name), big())
+  L.rows[2].scripts.OnClick(L.rows[2])
+  check("a click on the row opens its loop, with the button in the same spot", HB.current() == "route" and HB.pages.route.frame.start.text:GetText() == "Start route", HB.current())
+  off(2)
+  MarginRoute.running, MarginRoute.start, MarginRoute.stop, GetCursorPosition, C_Timer.After = run, real, stop, at, after
+  errs("the button up top")
 end
 do   -- the bar on its way: under the mouse itself, then onto the row, in one even move (Zach's recording, 01/01/2027: "Lots of hitching")
   HB.open("routes") UI.finishTweens()
@@ -112,7 +143,7 @@ do   -- the bar on its way: under the mouse itself, then onto the row, in one ev
   local R, at, real = L.high, 0, GetCursorPosition
   L.panel.GetEffectiveScale, L.panel.GetTop = function() return 1 end, function() return 1000 end
   GetCursorPosition = function() return 0, 1000 - L.top - at end
-  local function move() L.hi.scripts.OnUpdate(L.hi, 1 / 60) end
+  local function move() if L.hi.scripts.OnUpdate then L.hi.scripts.OnUpdate(L.hi, 1 / 60) end end
   at = R * 0.5
   local on = 1
   L.rows[1].scripts.OnEnter(L.rows[1]) for _ = 1, 60 do move() end
@@ -136,12 +167,12 @@ do   -- the bar on its way: under the mouse itself, then onto the row, in one ev
   L.rows[on].scripts.OnLeave(L.rows[on])
   for _ = 1, 60 do if L.hi.scripts.OnUpdate then move() end end
   check("off the list: back on the picked row, and then it rests", L.hi.scripts.OnUpdate == nil and L.hiY == L.hiTo, L.hiY)
-  d.fade = false
+  d.fade, L.tail = false, 92   -- (as on Crafts, with a button on the bar)
   L.rows[3].scripts.OnEnter(L.rows[3])
   check("animations off: there at once", L.hiY == -L.top - 2 * R, L.hiY)
   at = at + R * 0.4 move()
   check("...and it stays there while your mouse moves on the row", L.hiY == -L.top - 2 * R, L.hiY)
-  L.rows[3].scripts.OnLeave(L.rows[3]) d.fade = nil
+  L.rows[3].scripts.OnLeave(L.rows[3]) d.fade, L.tail = nil, 0
   GetCursorPosition = real
   L.panel.GetEffectiveScale, L.panel.GetTop = nil, nil
   errs("the bar on its way")
