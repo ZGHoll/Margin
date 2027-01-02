@@ -70,7 +70,7 @@ local function toBuy()   -- rows, what they cost in all
     if short > 0 then
       local one = ns.MarginVendor and ns.MarginVendor.from(id) or ns.MarginAuction.normal and ns.MarginAuction.normal(id)
       cost = cost + (one or 0) * short
-      rows[#rows + 1] = { icon = icon(id), item = id, name = IT.colored(id), sub = "x" .. short, value = one and coins(one * short) or grey("no price"), go = function() openItem(id) end }
+      rows[#rows + 1] = { icon = icon(id), item = id, name = IT.colored(id), sub = "x" .. short, value = one and coins(one * short) or grey(IT.own(id) and "can't be traded" or "no price"), go = function() openItem(id) end }
     end
   end
   return rows, cost

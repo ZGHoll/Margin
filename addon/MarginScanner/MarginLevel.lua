@@ -315,7 +315,7 @@ function LV.sums(r)
   local cost, missing, mats = 0, 0, {}
   for i, m in ipairs(r.mats) do
     local c = ns.MarginItems.cost(m[1])
-    if c then cost = cost + c * m[2] else missing = missing + 1 end
+    if c then cost = cost + c * m[2] elseif not ns.MarginItems.own(m[1]) then missing = missing + 1 end   -- (one you get yourself isn't missing a price: LV's footnote)
     mats[i] = { m[1], m[2], c and c * m[2] }
   end
   local usual, sure = ns.MarginAuction.normal(r.item)
@@ -435,6 +435,7 @@ local function sum(x, id)
   t.get = get and math.floor(get + 0.5)
   t.made = get and t.missing == 0 and math.floor(get - t.cost + 0.5) or nil
   t.price = ns.MarginItems.cost(id)   -- the recipe's own
+  t.also = ns.MarginItems.alsoNeeds(x.r.mats)
   table.sort(t.mats, function(a, b) if (a[3] or 0) ~= (b[3] or 0) then return (a[3] or 0) > (b[3] or 0) end return a[1] < b[1] end)
   return t
 end
@@ -471,9 +472,10 @@ function LV.tooltipLine(tt, priced)
   elseif t.made and priced then
     row(g(t.made > 0 and "No price for it now" or "Doesn't pay at today's prices"), each)
   end
+  if t.cost > 0 and t.also and not more then tt:AddLine(g(t.also:gsub("^a", "A"))) any = true end   -- (the footnote; under Shift it's in the list)
   if more then
     tt:AddLine(" ")
-    for _, m in ipairs(t.mats) do tt:AddDoubleLine("|cffffffff" .. m[2] .. "x " .. (ns.MarginItems.name(m[1])) .. "|r", m[3] and coins(m[3]) or g("no price")) end
+    for _, m in ipairs(t.mats) do tt:AddDoubleLine("|cffffffff" .. m[2] .. "x " .. (ns.MarginItems.name(m[1])) .. "|r", m[3] and coins(m[3]) or g(ns.MarginItems.own(m[1]) and "can't be traded" or "no price")) end
     tt:AddLine(" ")
     tt:AddLine(g(t.who))
     any = true

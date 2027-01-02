@@ -364,7 +364,9 @@ function LIVE.plan() local total = ready return total > 0 and GREEN .. ns.Margin
 function LIVE.crafting()
   local mine = HB.yourCrafts and HB.yourCrafts() or {}
   local b = HB.best and HB.best()
-  local c = mine[1] or b and b.craft
+  local c
+  for _, x in ipairs(mine) do if not IT.alsoNeeds(x[9], 3) then c = x break end end   -- (no room for a footnote here: one you can buy everything for)
+  c = c or b and b.craft
   return c and GREEN .. "+" .. ns.MarginGold.coinsRound(c[2]) .. " a craft|r" or nil
 end
 function LIVE.farm() local x = HB.topFarm and HB.topFarm() return x and GREEN .. ns.MarginGold.coinsRound(x) .. " an hour|r" or nil end

@@ -150,7 +150,21 @@ local PAD = 8
 -- What getting one costs: at the auction house (today's price, else the usual one), or from the vendor who always stocks it
 -- when that's cheaper. Never the game's own purchase price: it has one for things no vendor sells (Soul Dust: 1 copper).
 -- Second: how sure the auction house's price is.
+-- Materials nobody can sell you, because they bind when picked up (Skin of Shadow, Demonic Rune): the same ones as "bound" in
+-- data/recipe_fixes.json (tests/addon/test_own.lua says when they differ). A craft with one shows, with a footnote (Zach, 01/01/2027).
+local OWN = { [10543] = true, [12662] = true, [12735] = true, [12753] = true, [12938] = true, [13180] = true, [18240] = true, [213370] = true, [213373] = true, [213378] = true, [213381] = true }
+function IT.own(id) return OWN[id] == true end
+-- mats: { { id, how many }, ... }. "also needs 2 Skin of Shadow", or nil; n: for that many crafts.
+function IT.alsoNeeds(mats, at, n)
+  local out = {}
+  for _, m in ipairs(mats or {}) do
+    local many = (m[at or 2] or 1) * (n or 1)
+    if OWN[m[1]] then out[#out + 1] = (many > 1 and many .. " " or "") .. IT.name(m[1]) end
+  end
+  return #out > 0 and "also needs " .. table.concat(out, " and ") or nil
+end
 function IT.cost(id)
+  if IT.own(id) then return nil end
   local usual, sure
   if ns.MarginAuction and ns.MarginAuction.normal then usual, sure = ns.MarginAuction.normal(id) end
   local ah = IT.today(id) or usual

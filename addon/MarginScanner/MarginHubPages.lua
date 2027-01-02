@@ -734,7 +734,7 @@ local function yourCrafts()
         if usual and sure ~= "rough" and #r.mats > 0 then
           local sells, cost, mats = math.floor(math.min(usual, IT.today(r.id, h) or usual) * r.many * cut), 0, {}
           for _, m in ipairs(r.mats) do
-            local one = matCost(m[1])
+            local one = IT.own(m[1]) and 0 or matCost(m[1])   -- (what nobody can sell you: no price, and the row says so)
             if not one then cost = nil break end
             cost = cost + one * m[2]
             mats[#mats + 1] = { m[1], false, m[2], one * m[2] }   -- (its name: looked up when shown)
@@ -799,6 +799,8 @@ end, refresh = function(p, _, fresh)
     local when = cd and (cd.ready and GREEN .. "ready now|r" or "ready in " .. ns.MarginCooldowns.left(cd.readyAt - time())) or nil
     local sub = char or c[3]
     if when then sub = sub ~= "" and sub .. " \194\183 " .. when or when end
+    local also = IT.alsoNeeds(c[9], 3)
+    if also then sub = sub ~= "" and sub .. " \194\183 " .. also or also end
     rows[i] = { icon = icon(c[6], c[1]), item = c[6], name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r", sub = sub,
       mid = soldText(c) and grey(soldText(c)) or "", value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[6]) end }
   end
@@ -809,7 +811,7 @@ end, refresh = function(p, _, fresh)
   rows = {}
   for _, c in ipairs(list) do
     rows[#rows + 1] = { icon = icon(c[6], c[1]), item = itemId(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r",
-      sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or ""), mid = soldText(c) and grey(soldText(c)) or "",
+      sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (IT.alsoNeeds(c[9], 3) and " \194\183 " .. IT.alsoNeeds(c[9], 3) or ""), mid = soldText(c) and grey(soldText(c)) or "",
       value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[1]) end }
   end
   -- (the file's order: profit for what sells in a few hours, tools/best_of_day.js; a cooldown counts once, so a bar is never longer than the one above it)
@@ -873,7 +875,7 @@ end, refresh = function(p, name, fresh)
   set(p.box.label, n > 1 and "MATERIALS FOR " .. n * many .. (p.many and "" or " CRAFTS") or "MATERIALS")
   local rows = {}
   for _, m in ipairs(c[9] or {}) do
-    rows[#rows + 1] = { icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]), sub = "x" .. m[3] * n, value = (m[4] or 0) > 0 and coins(m[4] * n) or grey("no price"),
+    rows[#rows + 1] = { icon = icon(m[1], m[2] or nil), item = itemId(m[1], m[2] or nil), name = m[2] or IT.name(m[1]), sub = "x" .. m[3] * n, value = (m[4] or 0) > 0 and coins(m[4] * n) or grey(IT.own(m[1]) and "can't be traded" or "no price"),
       go = (m[1] or 0) > 0 and function() openItem(m[1], "market") end or nil }
   end
   local shown = math.max(1, math.min(7, #rows))
@@ -883,7 +885,7 @@ end, refresh = function(p, name, fresh)
   p.L.set(rows, not fresh)
   if c[7] then
     p.T.set({ { name = "Materials in all", value = coins(c[7] * n) }, { name = "Sells for, after the auction house's cut", value = coins(c[8] * n) },
-      { name = WHITE .. "You make|r", value = GREEN .. "+" .. coins((c[8] - c[7]) * n) .. "|r" } })
+      { name = WHITE .. "You make|r", sub = IT.alsoNeeds(c[9], 3, n), value = GREEN .. "+" .. coins((c[8] - c[7]) * n) .. "|r" } })
   end
 end })
 -- Cooldowns and what your shopping list was for, on one tab (Zach, 12/21/2026: neither filled a page).
@@ -2109,7 +2111,7 @@ end, refresh = function(p, id, fresh)
   p.h.set(IT.colored(id), "Used in " .. plural(#all, "recipe", "recipes") .. (#list < #all and " \194\183 " .. (#list == 0 and "none" or #list) .. " with a price here" or ""), "", "")
   local rows = {}
   for i, x in ipairs(list) do
-    rows[i] = { icon = icon(x.r.item), item = x.r.item, name = IT.colored(x.r.item), sub = x.prof .. " " .. x.r.learn .. (x.who and " \194\183 " .. x.who or ""),
+    rows[i] = { icon = icon(x.r.item), item = x.r.item, name = IT.colored(x.r.item), sub = x.prof .. " " .. x.r.learn .. (x.who and " \194\183 " .. x.who or "") .. (IT.alsoNeeds(x.r.mats) and " \194\183 " .. IT.alsoNeeds(x.r.mats) or ""),
       mid = grey("takes " .. x.takes), value = x.profit >= 0 and GREEN .. "+" .. coins(x.profit) .. "|r" or grey("-") .. coins(-x.profit),
       go = function() openItem(x.r.item, HB.pages.usedin.tab) end }
   end
@@ -2671,7 +2673,7 @@ end, refresh = function(p, _, fresh)
         shop[#shop + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = coins(sold) .. grey(" each"), mid = tostring(short), value = coins(sold * short),
           go = function() openItem(id, "market") end }
       else
-      buy[#buy + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey(MS.soldAnywhere(id) and "none listed" or "none anywhere"),
+      buy[#buy + 1] = { icon = icon(id), item = itemId(id), name = IT.colored(id), sub = MS.whereText(id), mid = tostring(short), value = one and coins(one * short) or grey(IT.own(id) and "can't be traded" or MS.soldAnywhere(id) and "none listed" or "none anywhere"),
         go = function() openItem(id, "market") end }
       end
     else

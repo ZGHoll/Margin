@@ -69,7 +69,7 @@ function BQ.queue()
   for _, e in ipairs(l.buy) do
     local need = MS.missing(e[1])
     if need > 0 and MV and MV.handles(e[1]) then BQ.atVendor = BQ.atVendor + 1
-    elseif need > 0 and notSold(e[1]) then BQ.unsold[#BQ.unsold + 1] = e[1]
+    elseif need > 0 and (notSold(e[1]) or ns.MarginItems and ns.MarginItems.own and ns.MarginItems.own(e[1])) then BQ.unsold[#BQ.unsold + 1] = e[1]
     elseif need > 0 and not skipped[e[1]] then out[#out + 1] = { id = e[1], need = need, want = e[2] } end
   end
   -- nothing listed for it: to the end, so the button goes to something you can buy (8 Dec: it sat on top)
