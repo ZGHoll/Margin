@@ -459,6 +459,19 @@ function UI.word(b, fs)
   words[b] = fs
   sit(b)
 end
+-- A thin line that fades out to the right, between two parts of a small window (Zach, 01/01/2027: "Fading lines").
+function UI.fadeLine(parent, layer)
+  local t = parent:CreateTexture(nil, layer or "ARTWORK")
+  t:SetHeight(1)
+  UI.onTheme(function()
+    local r, g, b = UI.rgb("grey")
+    if t.SetGradient and CreateColor then
+      t:SetColorTexture(1, 1, 1, 1)
+      t:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.7), CreateColor(r, g, b, 0))
+    else t:SetColorTexture(r, g, b, 0.3) end
+  end)
+  return t
+end
 -- A strip that ends in a point, see-through at its left: a row's soft bar, and the row under the mouse (tip: gold, only at its point).
 function UI.strip(b, point, gold)
   local o = { on = false }

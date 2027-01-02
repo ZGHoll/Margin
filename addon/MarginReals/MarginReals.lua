@@ -381,8 +381,7 @@ end
 
 -- ---------------------------------------------------------------- beside the bosses in Margin's dungeon tracker
 local COIN = "|TInterface\\AddOns\\MarginReals\\Media\\Coin:12:12:0:0|t"
-local GONE = "|TInterface\\AddOns\\MarginReals\\Media\\CoinGone:12:12:0:0|t"
-R.COIN, R.GONE = COIN, GONE
+R.COIN = COIN
 local read = {}
 local function journal(map)   -- the game's own names for a dungeon's fights, in its language: once for each
   local find = C_EncounterJournal and C_EncounterJournal.GetInstanceForGameMap   -- (1.60.1 came without a journal: this is for when there's one)
@@ -400,18 +399,32 @@ function R.byName(name, map)
   local b = type(name) == "string" and not (issecretvalue and issecretvalue(name)) and BY_NAME[name]
   return b and (not map or b.d.map == map) and b or nil
 end
-function R.note(r, row)   -- what the tracker writes at a boss's right; nil: nothing
+function R.note(r, row)   -- what the tracker writes at a boss's right: a coin is a Real still to get; nil: nothing
   if DB().tracker == false or row.rare then return nil end
   local b = R.byName(row.name, r and r.id)
   local c = b and R.me()
   if not c then return nil end
-  if c.got[b.id] then return string.rep(GONE, R.worth(b)) end
+  if c.got[b.id] then return nil end   -- (had today: the band under the clock counts them)
   for _, k in ipairs(row.killed and waiting(c) or {}) do
     if ours(k) == b then return M.MarginUI.S.goldHi .. "none yet|r " .. string.rep(COIN, R.worth(b)) end
   end
   return string.rep(COIN, R.worth(b))
 end
 if M.MarginRun and M.MarginRun.notes then M.MarginRun.notes[#M.MarginRun.notes + 1] = function(r, row) return R.note(r, row) end end
+-- The band under the tracker's clock: how many of this dungeon's Reals you've had today, green once it's all of them (Zach, 01/01/2027: "I'm
+-- all done with Reals for the day too, and there's no indication for it"). The grey coins that stood there said nothing.
+local DONE = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13:13:0:0|t |cff6bd978"
+function R.band(r)
+  if DB().tracker == false then return nil end
+  local d = r and R.DUNGEON[M.MarginRun.name(r) or ""]
+  local c, today = R.me()
+  if not (d and c) or (c.level or 60) < d.low then return nil end
+  local all, left = R.total(d), R.left(c, d)
+  if left > 0 then return COIN .. " Reals today", (all - left) .. " of " .. all, false end
+  if R.leftAll(c, today, true) <= 0 then return DONE .. "Done with Reals for today|r", "", true end
+  return DONE .. "Done with Reals here today|r", "|cff6bd978" .. all .. " of " .. all .. "|r", true
+end
+if M.MarginRun and M.MarginRun.bands then M.MarginRun.bands[#M.MarginRun.bands + 1] = function(r) return R.band(r) end end
 -- On the card a finished dungeon leaves (Zach, 01/01/2027: "be sure to show that all Reals have been gotten somehow"): a green check once
 -- you have every one of them, else how many, and whose are still there, because the list of bosses is gone by then.
 local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:15:15:0:0|t"

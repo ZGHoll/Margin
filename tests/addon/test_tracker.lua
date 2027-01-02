@@ -16,8 +16,9 @@ IsInInstance = function() return true, "party" end
 GetInstanceInfo = function() return "Deadmines", "party", 1, "Normal", 5, 0, false, 36 end
 fireAll("PLAYER_ENTERING_WORLD")
 local W = MarginToolsRun
+local function plain(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 check("opens when you enter a dungeon", W and W.shown)
-check("full view by default", d.runCompact == nil and W.raw.l.shown)
+check("full view by default", d.runCompact == nil and W.cut[1].shown and W.cut[2].shown)
 check("title is the dungeon", W.title.text == "DEADMINES", W.title.text)
 -- loot: 1g 06s raw gold, 3 Peacebloom (15s each at 1:113 before the cut), 2 grey Rabbit's Feet (40c vendor)
 d.run.money = 10600
@@ -29,7 +30,8 @@ local w = MarginRun.worth()
 local each = MarginGold.valueOf(2447)
 check("items at their price, greys at vendor", w.itemsTotal == each * 3 + 80, w.itemsTotal)
 check("gold earned = raw gold + items", w.total == 10600 + each * 3 + 80, w.total)
-check("raw gold row named as agreed", tostring(W.raw.l.text):find("Raw gold looted") ~= nil, W.raw.l.text)
+check("what you made under the loot, and how much of it in items", W.tot.shown and W.tot.text == MarginGold.coins(w.total, true) and plain(W.items.text) == plain(MarginGold.coins(w.itemsTotal, true)) .. " in items", W.items.text)
+check("bosses, loot and gold, one under the other, a fading line between", W.cut[1].point[3] > W.itemRows[1].v.point[3] and W.itemRows[2].v.point[3] > W.cut[2].point[3] and W.cut[2].point[3] > W.tot.point[3])
 local list, total = MarginRun.bosses()
 check("all six bosses listed, two killed", total == 6 and list[1].killed and list[2].killed and not list[3].killed)
 check("greys folded into one row, ranked by value", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("Grey items") ~= nil)
@@ -46,7 +48,26 @@ check("back to normal", tostring(W.itemRows[2] and W.itemRows[2].l.text):find("G
 -- a long name stops before its price (12/20/2026: "Plate of the Shaman King" ran under "3g 48s vendor")
 local p1 = W.itemRows[1].l.point
 check("an item's name ends at its price", p1 and p1[1] == "RIGHT" and p1[2] == W.itemRows[1].v and p1[3] == "LEFT", p1 and p1[1])
-check("killed bosses use the game's check texture", tostring(W.bossRows[1].l.text):find("ReadyCheck%-Ready") ~= nil, W.bossRows[1].l.text)
+check("killed bosses use the game's check texture", tostring(W.bossRows[1].v.text):find("ReadyCheck%-Ready") ~= nil, W.bossRows[1].v.text)
+-- nothing worth nothing in the loot (01/01/2027: a Scourgestone at "0 silver vendor")
+do
+  local keep, was = d.run.items, MarginGold.valueOf
+  d.run.items = { [12840] = 1 }
+  MarginGold.valueOf = function(id) if id == 12840 then return 0, "vendor" end return was(id) end
+  MarginRun.refresh()
+  check("only things worth nothing: said, not listed", plain(W.itemRows[1].l.text) == "Nothing worth gold yet" and W.itemRows[1].v.text == "" and W.items.text == "", W.itemRows[1].l.text)
+  d.run.items = {} MarginRun.refresh()
+  check("nothing at all", plain(W.itemRows[1].l.text) == "Nothing looted yet", W.itemRows[1].l.text)
+  d.run.items, MarginGold.valueOf = keep, was
+  -- another addon's word about the run, on a band
+  local bands, say = MarginRun.bands, nil
+  MarginRun.bands = { function() error("broken") end, function() return say end }
+  MarginRun.refresh() local y0 = W.bossLine.point[3]
+  say = "Something" MarginRun.refresh()
+  check("a band: between the clock and the bosses, which move down for it", W.band.shown and W.band.l.text == "Something" and W.bossLine.point[3] < W.band.point[3] and W.bossLine.point[3] < y0 - 20, W.bossLine.point[3] .. " " .. y0)
+  MarginRun.bands = bands MarginRun.refresh()
+  check("gone: they move back", not W.band.shown and not W.band.l.shown and W.bossLine.point[3] == y0)
+end
 -- its own size: the corner grip changes only this window
 local before = MarginGold.scale()
 MarginRun.setScale(W, 1.4)
@@ -56,9 +77,9 @@ check("size kept within limits", MarginRun.scale() == 2)
 check("has a resize corner", W.grip ~= nil)
 -- compact view
 W.size.scripts.OnClick(W.size)
-check("compact: boss count", tostring(W.bossLine.v.text) == "2 of 6", W.bossLine.v.text)
+check("compact: boss count, both numbers, no names and no loot", plain(W.bossLine.text) == "2 of 6 bosses" and W.time.shown and W.tot.shown and not W.bossRows[1].l.shown and not W.itemRows[1].l.shown and not W.cut[1].shown and W.over.shown, W.bossLine.text)
 W.size.scripts.OnClick(W.size)
-check("back to full", d.runCompact == nil and W.raw.l.shown)
+check("back to full", d.runCompact == nil and W.cut[1].shown)
 -- closed: stays closed for this run, even after a zone change inside
 W.close.scripts.OnClick(W.close)
 fireAll("ZONE_CHANGED_NEW_AREA")
@@ -66,13 +87,13 @@ check("closed stays closed for the run", not W.shown)
 SlashCmdList.MARGINSCANNER("tracker")
 check("/margin tracker opens it again", W.shown)
 -- the timer: running, then stopped at the last boss with a best time kept
-check("time row shows while running", tostring(W.time.l.text):find("Time") ~= nil, W.time.l.text)
+check("the clock shows while running, no band without anything to say", W.time.shown and W.time.text:find("^%d+:%d%d$") ~= nil and not W.band.shown, W.time.text)
 d.run.secs, d.run.inAt = 1500, time()
 for i = 3, 6 do fireAll("BOSS_KILL", i, BOSSES[i]) end
 check("last boss down: clear time taken", d.run.clear == 1500, d.run.clear)
 check("first clear is the best", d.runBest and d.runBest["Deadmines"] == 1500)
-check("cleared: its card in place of the clock and the bosses", W.card.shown and tostring(W.card.word.text):find("cleared") ~= nil and not W.time.l.shown and not W.bossLine.l.shown and not W.bar.shown)
-check("...your first full clear, and the loot stays under it", tostring(W.card.how.text):find("your first full clear", 1, true) ~= nil and not W.tot.l.shown and W.raw.l.shown)
+check("cleared: its card in place of the clock and the bosses", W.card.shown and tostring(W.card.word.text):find("cleared") ~= nil and not W.time.shown and not W.bossLine.shown and not W.bar.shown and not W.over.shown)
+check("...your first full clear, and the loot stays under it", tostring(W.card.how.text):find("your first full clear", 1, true) ~= nil and not W.tot.shown and W.itemRows[1].l.shown and plain(W.items.text):find("raw gold, ", 1, true) ~= nil, W.items.text)
 d.run.secs = 1800   -- time inside keeps counting, the clear time doesn't
 MarginRun.refresh()
 check("clear time stays put", W.card.time.text == "25:00", W.card.time.text)
@@ -86,7 +107,7 @@ d.run.re = true MarginRun.refresh()
 check("started over: no best time claimed", W.card.how.text == "" and tostring(W.card.word.text):find("started over") ~= nil)
 d.run.re, d.runBest["Deadmines"] = nil, 1500
 d.runCompact = true MarginRun.refresh()
-check("small: just the card", W.card.shown and not W.tot.l.shown and not W.raw.l.shown)
+check("small: just the card", W.card.shown and not W.tot.shown and not W.itemRows[1].l.shown and not W.items.shown)
 d.runCompact = nil MarginRun.refresh()
 -- leaving hides it; the chat line when the run is saved
 IsInInstance = function() return false, "none" end

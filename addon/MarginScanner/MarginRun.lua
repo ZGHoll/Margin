@@ -595,13 +595,15 @@ local function fs(parent, size, template)
   s:SetJustifyH("LEFT")
   return s
 end
-local function row(f)
-  local l, v = fs(f, 11), fs(f, 11)
-  v:SetJustifyH("RIGHT")
-  l:SetJustifyH("LEFT")
-  l:SetWordWrap(false)   -- a long item name ends in "..." before its price instead of running under it
-  return { l = l, v = v }
+-- A line of the tracker, in the windows' own letters.
+local function words(f, size, right)
+  if ns.MarginHub and ns.MarginHub.text then return ns.MarginHub.text(f, size, "white", right and "RIGHT" or nil) end
+  local s = fs(f, size)
+  s:SetWordWrap(false)
+  if right then s:SetJustifyH("RIGHT") end
+  return s
 end
+local function row(f) return { l = words(f, 12), v = words(f, 12, true) } end   -- (a long name ends in "..." before its price)
 
 local function build()
   local f = CreateFrame("Frame", "MarginToolsRun", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
@@ -660,35 +662,32 @@ local function build()
       f.dusk:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0.38))
     else f.dusk:SetColorTexture(r, g, b, 0.75) end
   end)
-  f.bossRows, f.itemRows, f.none = {}, {}, row(f)
-  f.bossLine = row(f)       -- compact: "Bosses   4 of 6"
+  f.bossRows, f.itemRows = {}, {}
+  f.bossLine = words(f, 12)   -- "4 of 6 bosses", the bar beside it
   f.bar = f:CreateTexture(nil, "ARTWORK")
-  f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1))
-  f.bar:SetHeight(4)
+  f.bar:SetHeight(3)
   f.fill = f:CreateTexture(nil, "OVERLAY")
-  f.fill:SetColorTexture(ns.MarginUI.rgb("gold", 1))
-  f.fill:SetHeight(4)
-  f.raw, f.itm, f.tot, f.time, f.rate = row(f), row(f), row(f), row(f), row(f)
-  -- 1.7.21: the clock is the big number at the top (like gold per hour), your best time sits in the title bar
-  do
-    local font, _, flags = f.time.v:GetFont()
-    if font then f.time.v:SetFont(font, 17, flags) end
-    f.time.v:SetTextColor(ns.MarginUI.rgb("goldHi"))
-  end
-  f.best = fs(f, 10)
-  f.best:SetJustifyH("RIGHT")
-  f.best:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
-  f.title:SetPoint("RIGHT", f.best, "LEFT", -6, 0)
+  f.fill:SetHeight(3)
+  f.fill:SetPoint("TOPLEFT", f.bar, "TOPLEFT")
+  ns.MarginUI.onTheme(function() f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1)) f.fill:SetColorTexture(ns.MarginUI.rgb("gold", 1)) end)
+  -- the clock at the top, your best time across from it; what you made under the loot, how much of it in items beside it (Zach,
+  -- 01/01/2027: "gold below"). The small window has no loot: both numbers at the top.
+  f.time, f.tot, f.items = words(f, 20), words(f, 20, true), words(f, 11)
+  f.best = words(f, 11, true)
+  f.cut = { ns.MarginUI.fadeLine(f), ns.MarginUI.fadeLine(f) }   -- bosses, loot and gold, set apart
+  f.title:SetPoint("RIGHT", f.size, "LEFT", -6, 0)
+  -- another addon's word about the whole run (MR.bands), on a band from side to side: green once there's nothing left to do
+  f.band = f:CreateTexture(nil, "BORDER")
+  f.band:SetHeight(24)
+  f.band.l, f.band.v, f.band.done = words(f, 12), words(f, 12, true), nil
   -- a fresh run without leaving (12/22/2026): "Start Upper" once a wing is cleared, a small "Start over" before that
   f.next = ns.MarginAuction and ns.MarginAuction.goldButton and ns.MarginAuction.goldButton(f, "Start next wing", function() MR.next() end)
   if f.next then f.next:SetPoint("BOTTOMLEFT", 10, 9) f.next:Hide() end
   f.over = CreateFrame("Button", nil, f)
-  f.over:SetHeight(14)
-  f.over.t = fs(f.over, 10)
-  if ns.MarginUI.buttonFont then ns.MarginUI.buttonFont(f.over.t, 10) end
+  f.over:SetHeight(16)
+  f.over.t = words(f.over, 11)
   f.over.t:SetPoint("LEFT")
   f.over.t:SetTextColor(ns.MarginUI.rgb("gold"))
-  f.over:SetPoint("LEFT", f.time.l, "LEFT", 34, 0)
   f.over:SetScript("OnClick", function()
     if overSure and GetTime() - overSure < 5 then overSure = nil MR.next() return end   -- (it ends the run: two clicks)
     overSure = GetTime()
@@ -705,20 +704,13 @@ local function build()
   end)
   f.over:SetScript("OnLeave", function() GameTooltip:Hide() end)
   ns.MarginUI.press(f.over, f.over.t)
-  f.itemBg = {}   -- loot rows tinted by quality
-  f.tot.v:SetFontObject(GameFontNormalLarge)
-  local font, _, flags = f.tot.v:GetFont()
-  if font then f.tot.v:SetFont(font, 17, flags) end
-  f.per = fs(f, 10)
-  f.per:SetJustifyH("RIGHT")
-  f.per:SetWordWrap(false)
   -- the clock ticks once a second, only while the window is shown
   local acc = 0
   f:SetScript("OnUpdate", function(_, dt)
     acc = acc + dt
     if acc < 1 then return end
     acc = 0
-    if f.time.v:IsShown() then ns.MarginUI.setText(f.time.v, MR.timeText()) end
+    if f.time:IsShown() then ns.MarginUI.setText(f.time, MR.timeText()) end
   end)
   f.grip = MR.grip(f)
   f.card = false
@@ -726,34 +718,21 @@ local function build()
   return f
 end
 
--- A loot row's tint (quality colour, faint), behind row i at y.
-local function tint(i, y, quality)
-  local t = win.itemBg[i]
-  if not t then t = win:CreateTexture(nil, "BACKGROUND", nil, 1) win.itemBg[i] = t end
-  local c = quality and ns.MarginUI.RARITY[quality]
-  t:SetColorTexture(c and c.r or 0.62, c and c.g or 0.62, c and c.b or 0.62, 0.10)
-  t:ClearAllPoints()
-  t:SetPoint("TOPLEFT", 6, y + 2)
-  t:SetPoint("TOPRIGHT", -6, y + 2)
-  t:SetHeight(14)
-  t:Show()
-end
+local EDGE = 11
 local function place(r, y, l, v)
   r.l:ClearAllPoints() r.v:ClearAllPoints()
-  r.v:SetPoint("TOPRIGHT", -10, y)
-  r.l:SetPoint("TOPLEFT", 10, y) r.l:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
+  r.v:SetPoint("TOPRIGHT", -EDGE, y)
+  r.l:SetPoint("TOPLEFT", EDGE, y) r.l:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
   r.l:SetText(l) r.v:SetText(v)
   r.l:Show() r.v:Show()
 end
 local function hideRow(r) r.l:Hide() r.v:Hide() if r.s then r.s:Hide() end end
+local function at(t, right, y, s) t:ClearAllPoints() t:SetPoint(right and "TOPRIGHT" or "TOPLEFT", right and -EDGE or EDGE, y) ns.MarginUI.setText(t, s) t:Show() end
 -- A name the game hides from addons, on a line of its own beside the row's mark: shown as it is, never read or measured.
-local function secretName(r, name, dx, grey)
-  if not r.s then
-    r.s = fs(win, 11)
-    r.s:SetWordWrap(false)
-  end
+local function secretName(r, name, grey)
+  if not r.s then r.s = words(win, 12) end
   r.s:ClearAllPoints()
-  r.s:SetPoint("TOPLEFT", r.l, "TOPLEFT", dx, 0)
+  r.s:SetPoint("TOPLEFT", r.l, "TOPLEFT")
   r.s:SetPoint("RIGHT", r.v, "LEFT", -6, 0)
   if grey then r.s:SetTextColor(ns.MarginUI.rgb("grey")) else r.s:SetTextColor(1, 1, 1) end
   pcall(r.s.SetText, r.s, name[1])
@@ -792,31 +771,24 @@ local function card()
     c.shade:SetColorTexture(1, 1, 1, 1)
     c.shade:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0))
   else c.shade:SetColorTexture(r, g, b, 0.5) end
-  c.word = fs(c, 11)
+  c.word = words(c, 12, true)
   c.word:SetPoint("TOPRIGHT", -9, -7)
-  c.time, c.gold = fs(c, 11), fs(c, 11)
-  c.note, c.under = fs(c, 11), fs(c, 10)   -- another addon's word about the whole run (MR.cardNotes)
+  c.time, c.gold = words(c, 20), words(c, 18, true)
+  c.note, c.under = words(c, 13), words(c, 11)   -- another addon's word about the whole run (MR.cardNotes)
   c.note:SetPoint("TOPLEFT", 9, -6)
   c.note:SetPoint("RIGHT", c.word, "LEFT", -6, 0)
   c.under:SetPoint("TOPLEFT", 9, -24)
   c.under:SetPoint("RIGHT", -9, 0)
-  c.note:SetWordWrap(false)
-  c.under:SetWordWrap(false)
-  local font, _, flags = c.time:GetFont()
-  if font then c.time:SetFont(font, 19, flags) c.gold:SetFont(font, 17, flags) c.note:SetFont(font, 13, flags) end
   function c.lift(k)
     c.time:SetPoint("BOTTOMLEFT", 9, 38 - k)
     c.gold:SetPoint("BOTTOMRIGHT", -9, 39 - k)
     c.how:SetPoint("BOTTOMLEFT", 9, 24 - k)
     c.rate:SetPoint("BOTTOMRIGHT", -9, 24 - k)
   end
-  c.gold:SetJustifyH("RIGHT")
-  c.how, c.rate, c.drop = fs(c, 10), fs(c, 10), fs(c, 10)
+  c.how, c.rate, c.drop = words(c, 11), words(c, 11, true), words(c, 11)
   c.lift(0)
-  c.rate:SetJustifyH("RIGHT")
   c.drop:SetPoint("BOTTOMLEFT", 9, 6)
   c.drop:SetPoint("RIGHT", -9, 0)
-  c.drop:SetWordWrap(false)
   c.pic = false
   win.card = c
   return c
@@ -883,19 +855,50 @@ function MR.cardNote(r)
     if ok and type(t) == "string" and t ~= "" then return t, type(u) == "string" and u or "" end
   end
 end
+-- And about the whole run while you're in it, on a band under the clock: MR.bands[n] = function(run) return text, a shorter one at its right,
+-- done (green: nothing left to do here) end, or nil. The first that has something to say.
+MR.bands = {}
+function MR.bandText(r)
+  for _, fn in ipairs(MR.bands) do
+    local ok, t, v, done = pcall(fn, r)
+    if ok and type(t) == "string" and t ~= "" then return t, type(v) == "string" and v or "", done == true end
+  end
+end
+-- Draws it at y and says where the next thing goes (the farm view has it too).
+function MR.drawBand(r, y)
+  local b = win.band
+  local t, v, done = MR.bandText(r)
+  for _, x in ipairs({ b, b.l, b.v }) do x:SetShown(t ~= nil) end
+  if not t then return y end
+  if b.done ~= done then
+    b.done = done
+    local r1, g1, b1 = ns.MarginUI.rgb("btn")
+    if done then r1, g1, b1 = 0.42, 0.85, 0.47 end
+    if b.SetGradient and CreateColor then
+      b:SetColorTexture(1, 1, 1, 1)
+      b:SetGradient("HORIZONTAL", CreateColor(r1, g1, b1, done and 0.34 or 0.9), CreateColor(r1, g1, b1, done and 0.04 or 0.1))
+    else b:SetColorTexture(r1, g1, b1, done and 0.2 or 0.5) end
+  end
+  b:ClearAllPoints()
+  b:SetPoint("TOPLEFT", 2, y)
+  b:SetPoint("TOPRIGHT", -2, y)
+  at(b.l, false, y - 6, t)
+  at(b.v, true, y - 6, v)
+  return y - 24
+end
 local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13:13:0:0|t"   -- (the font has no check mark)
 function MR.title(name) win.place = name or false win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
--- Nothing of its own in the window (MarginFarm draws there instead).
-function MR.blank()
-  ns.MarginUI.setText(win.best, "")
+-- Nothing of its own in the window (MarginFarm draws there instead). drawing: all but its buttons and the card, which the drawing shows or
+-- hides itself (one that went away for a moment would lose the click you're in the middle of).
+function MR.blank(drawing)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
-  for _, t in ipairs(win.itemBg) do t:Hide() end
-  for _, t in ipairs({ win.bar, win.fill, win.over }) do t:Hide() end
-  for _, x in ipairs({ win.bossLine, win.none, win.time, win.raw, win.itm, win.tot, win.rate }) do hideRow(x) end
+  for _, t in ipairs({ win.best, win.bar, win.fill, win.bossLine, win.time, win.tot, win.items, win.band, win.band.l, win.band.v, win.cut[1], win.cut[2] }) do t:Hide() end
+  if drawing then return end
+  win.over:Hide()
   if win.next then win.next:Hide() end
   if win.card then win.card:Hide() end
-  win.per:SetText("")
 end
 -- The picture behind it: as tall as the window, 190 at the most, and dark navy by there. Not with the finished card: that has its own.
 local SCENE = 190
@@ -912,6 +915,94 @@ local function scene()
   win.dusk:SetHeight(tall)
   ns.MarginItems.artCrop(win.scene, file, (W - 4) / tall, 0.9, 0.46)
 end
+-- The clock and your best time, another addon's band, how many bosses are down, and which. Small: what you made beside the clock, no names.
+local function header(r, w, bosses, dead, total, small, y)
+  at(win.time, false, y, MR.timeText(r))
+  local best = S.soft .. MR.bestText(r):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", "") .. "|r"
+  if small then
+    at(win.tot, true, y, coins(w.total))
+    at(win.best, false, y - 24, best)
+    if w.itemsTotal > 0 then
+      win.items:ClearAllPoints()
+      win.items:SetPoint("TOPRIGHT", -EDGE, y - 24)
+      ns.MarginUI.setText(win.items, S.soft .. (coins(w.itemsTotal):gsub("|r", "|r" .. S.soft)) .. " in items|r")
+      win.items:Show()
+    end
+    y = y - 43
+  else
+    at(win.best, true, y - 7, best)
+    y = y - 27
+  end
+  local under = MR.drawBand(r, y)
+  y = under - (under ~= y and 11 or 5)
+  at(win.bossLine, false, y, S.soft .. (total and dead .. " of " .. total .. " bosses" or dead == 0 and "No bosses killed yet" or dead .. (dead == 1 and " boss killed" or " bosses killed")) .. "|r")
+  if total and total > 0 then
+    local from = EDGE + math.ceil(win.bossLine:GetStringWidth() or 90) + 14
+    win.bar:ClearAllPoints()
+    win.bar:SetPoint("TOPLEFT", from, y - 6)
+    win.bar:SetPoint("TOPRIGHT", -EDGE, y - 6)
+    win.bar:Show()
+    win.fill:SetWidth(math.max(1, (W - EDGE - from) * math.min(1, dead / total)))
+    win.fill:SetShown(dead > 0)
+  end
+  y = y - 21
+  if small then return y end
+  -- the bosses, then the rares: the game's silver dragon at the right, grey until you've seen one, "here" once you have
+  for i, b in ipairs(bosses) do
+    local br = win.bossRows[i] or row(win)
+    win.bossRows[i] = br
+    local note = not b.rare and not b.secret and MR.noteFor(r, b) or ""
+    local right = b.rare and (b.killed and CHECK or (b.here and S.gold .. "here|r " or "") .. DRAGON) or b.killed and (note ~= "" and note .. " " or "") .. CHECK or note
+    place(br, y, b.secret and "" or (b.killed or b.rare and not b.here) and S.grey .. b.name .. "|r" or b.name, right)
+    if b.secret then secretName(br, b.secret, b.killed) elseif br.s then br.s:Hide() end
+    y = y - 16
+  end
+  return y
+end
+-- A line that fades out, between two parts.
+local function cut(i, y)
+  local t = win.cut[i]
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", EDGE, y - 6)
+  t:SetPoint("TOPRIGHT", -EDGE, y - 6)
+  t:Show()
+  return y - 16
+end
+-- The loot: the most valuable first, all your greys as one line ranked by their total; anything past the top few is summed as "N more"
+-- (always the cheapest ones). What's worth nothing isn't listed.
+local function loot(w, y)
+  local list = {}
+  for _, it in ipairs(w.items) do if it.value > 0 then list[#list + 1] = it end end
+  if w.greyQty > 0 and w.greys > 0 then list[#list + 1] = { grey = true, qty = w.greyQty, value = w.greys, vendor = true } end
+  table.sort(list, function(a, b) return a.value > b.value end)
+  local n = #list > MAX_ITEMS + 1 and MAX_ITEMS or #list   -- no "1 more": show it instead
+  local function line(i, l, v)
+    local xr = win.itemRows[i] or row(win)
+    win.itemRows[i] = xr
+    place(xr, y, l, v)
+    y = y - 17
+  end
+  for i = 1, n do
+    local it = list[i]
+    line(i, (it.grey and "|cff9d9d9dGrey items|r" or itemIcon(it.id) .. itemName(it.id)) .. (it.qty > 1 and S.grey .. "  x" .. it.qty .. "|r" or ""),
+      coins(it.value) .. (it.vendor and S.grey .. " vendor|r" or ""))
+  end
+  if #list > n then
+    local other = 0
+    for i = n + 1, #list do other = other + list[i].value end
+    line(n + 1, S.grey .. (#list - n) .. " more|r", coins(other))
+  elseif n == 0 then line(1, S.grey .. (#w.items + w.greyQty > 0 and "Nothing worth gold yet" or "Nothing looted yet") .. "|r", "") end
+  return y
+end
+-- "Start over" at the bottom, and how tall that makes the window.
+local function startOver(y)
+  ns.MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
+  win.over:SetWidth(math.max(20, (win.over.t:GetStringWidth() or 50) + 4))
+  win.over:ClearAllPoints()
+  win.over:SetPoint("TOPLEFT", EDGE, y + 2)
+  win.over:Show()
+  win:SetHeight(-y + 24)
+end
 local draw
 function MR.refresh()
   draw()
@@ -926,18 +1017,12 @@ function draw()
   if ns.MarginFarm and ns.MarginFarm.draw and ns.MarginFarm.draw(win, r) then return end   -- (farming alone, or just back out)
   if not r then return end
   local w = MR.worth(r)
-  local secs = MR.secs(r)
   local bosses, total = MR.bosses(r)
   local dead = 0
   for _, b in ipairs(bosses) do if b.killed and not b.extra then dead = dead + 1 end end
   MR.title(MR.name(r))
-  ns.MarginUI.setText(win.best, r.clear and "" or (MR.bestText(r):gsub("^%s+", "")))   -- (cleared: the card says it)
   MR.checkClear(r, dead, total)
-  local y = -30 - (ns.MarginFarm and ns.MarginFarm.room and ns.MarginFarm.room(r) or 0)
-  for _, b in ipairs(win.bossRows) do hideRow(b) end
-  for _, x in ipairs(win.itemRows) do hideRow(x) end
-  for _, t in ipairs(win.itemBg) do t:Hide() end
-  hideRow(win.bossLine) hideRow(win.none) win.bar:Hide() win.fill:Hide()
+  MR.blank(true)
   local nextUp = MR.nextLabel(r)
   local extra = 0
   if win.next then
@@ -945,124 +1030,31 @@ function draw()
     if nextUp then win.next:SetLabel(nextUp) extra = 24 end
   end
   win.over:SetShown(not r.clear)
-  if r.clear then overSure = nil end
-  ns.MarginUI.setText(win.over.t, overSure and "Save it and start over?" or "Start over")
-  win.over:SetWidth(math.max(20, (win.over.t:GetStringWidth() or 50) + 4))
-  if r.clear then   -- cleared: its picture, how it went, and the loot under it
+  if win.card and not r.clear then win.card:Hide() end
+  local y = -26 - CARD_H - 4
+  if r.clear then   -- cleared: its picture, how it went, and the loot under it (small: just the card)
+    overSure = nil
     drawCard(r, w)
-    hideRow(win.time)
-    y = -26 - CARD_H - 4
-    if compact then
-      hideRow(win.raw) hideRow(win.itm) hideRow(win.tot) hideRow(win.rate)
-      win.per:SetText("")
-      win:SetHeight(-y + 24 + extra)
-      return
-    end
-  elseif win.card then win.card:Hide() end
-  local timeLabel = S.grey .. (r.clear and (r.re and "Done, started over" or "Cleared in") or "Time") .. "|r"
-  if compact then
-    place(win.time, y - 2, timeLabel, MR.timeText(r))
-    y = y - 22
-    place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
-    y = y - 16
-    if total and total > 0 then
-      win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
-      win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
-      win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
-      y = y - 10
-    end
-    place(win.tot, y - 2, S.grey .. "Gold earned|r", coins(w.total))
-    hideRow(win.raw) hideRow(win.itm)
-    y = y - 22
-    hideRow(win.rate)
-    -- one line, never wrapped: where the gold came from
-    win.per:ClearAllPoints() win.per:SetPoint("TOPLEFT", 10, y - 2) win.per:SetPoint("TOPRIGHT", -10, y - 2)
-    win.per:SetJustifyH("LEFT")
-    win.per:SetText(S.grey .. coins(w.money) .. " raw gold \194\183 " .. coins(w.itemsTotal) .. " in items|r")
-    win:SetHeight(-y + 28 + extra)   -- room for the resize corner
+    if compact then win:SetHeight(-y + 24 + extra) return end
+  else
+    y = header(r, w, bosses, dead, total, compact, -31 - (ns.MarginFarm and ns.MarginFarm.room and ns.MarginFarm.room(r) or 0))
+    if compact then startOver(y - 2) return end
+    y = cut(1, y)
+  end
+  y = loot(w, y)
+  -- what it comes to
+  local function soft(c, after) return S.soft .. (c:gsub("|r", "|r" .. S.soft)) .. " " .. after .. "|r" end
+  if r.clear then   -- (the card has the total: whole gold here, so both fit on a line)
+    local round = ns.MarginGold.coinsRound
+    at(win.items, false, y - 3, soft(round(w.money), "raw gold") .. (w.itemsTotal > 0 and S.soft .. ", |r" .. soft(round(w.itemsTotal), "in items") or ""))
+    win:SetHeight(-y + 40 + extra)
     return
   end
-  if not r.clear then
-  -- the clock, the boss count and its bar
-  place(win.time, y - 2, timeLabel, MR.timeText(r))
-  y = y - 22
-  place(win.bossLine, y, S.grey .. "Bosses|r", total and (dead .. " of " .. total) or tostring(dead))
-  y = y - 14
-  if total and total > 0 then
-    win.bar:ClearAllPoints() win.bar:SetPoint("TOPLEFT", 10, y) win.bar:SetPoint("TOPRIGHT", -10, y) win.bar:Show()
-    win.fill:ClearAllPoints() win.fill:SetPoint("TOPLEFT", win.bar, "TOPLEFT")
-    win.fill:SetWidth(math.max(1, ((win:GetWidth() or W) - 20) * dead / total)) win.fill:Show()
-    y = y - 10
-  end
-  -- bosses, then the rares: the game's silver dragon at the right, grey until you've seen one, "here" once you have
-  local known = false
-  for _, b in ipairs(bosses) do if not b.rare then known = true end end
-  if not known then
-    place(win.none, y, S.grey .. "No bosses killed yet|r", "")
-    y = y - 14
-  else hideRow(win.none) end
-  for i, b in ipairs(bosses) do
-    local br = win.bossRows[i] or row(win)
-    win.bossRows[i] = br
-    -- the game's ready-check tick (the font has no check mark character)
-    local mark = b.killed and "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t " or (S.grey .. "\226\128\162|r ")
-    local secret = b.secret and true or false
-    place(br, y, mark .. (secret and "" or (b.killed or (b.rare and not b.here)) and (S.grey .. b.name .. "|r") or b.name),
-      b.rare and ((b.here and (S.gold .. "here|r ") or "") .. DRAGON) or not secret and MR.noteFor(r, b) or "")
-    if secret then secretName(br, b.secret, b.killed and 15 or 9, b.killed) elseif br.s then br.s:Hide() end
-    y = y - 14
-  end
-  y = y - 4
-  end
-  -- items
-  y = y - 6
-  -- Most valuable first, with all your greys as one line ranked by their total; anything past the top few is
-  -- summed as "N more" (always the cheapest ones).
-  local list = {}
-  for _, it in ipairs(w.items) do list[#list + 1] = it end
-  if w.greyQty > 0 then list[#list + 1] = { grey = true, qty = w.greyQty, value = w.greys, vendor = true } end
-  table.sort(list, function(a, b) return a.value > b.value end)
-  local shown = 0
-  local cap = #list > MAX_ITEMS + 1 and MAX_ITEMS or #list   -- no "1 more": show it instead
-  for i = 1, cap do
-    local it = list[i]
-    local xr = win.itemRows[i] or row(win)
-    win.itemRows[i] = xr
-    local name = it.grey and ("|cff9d9d9dGrey items|r") or (itemIcon(it.id) .. itemName(it.id))
-    tint(i, y, it.grey and 0 or select(3, GetInfo(it.id)))
-    place(xr, y, name .. (it.qty > 1 and (S.grey .. " \195\151" .. it.qty .. "|r") or ""),
-      coins(it.value) .. (it.vendor and (S.grey .. " vendor|r") or ""))
-    y = y - 14
-    shown = i
-  end
-  if #list > shown then
-    local xr = win.itemRows[shown + 1] or row(win)
-    win.itemRows[shown + 1] = xr
-    local other = 0
-    for i = shown + 1, #list do other = other + list[i].value end
-    place(xr, y, S.grey .. (#list - shown) .. " more|r", coins(other))
-    y = y - 14
-  end
-  if shown == 0 and w.greyQty == 0 then
-    local xr = win.itemRows[1] or row(win)
-    win.itemRows[1] = xr
-    place(xr, y, S.grey .. "Nothing looted yet|r", "")
-    y = y - 14
-  end
-  -- totals
-  y = y - 4
-  y = y - 6
-  hideRow(win.rate)
-  place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))
-  y = y - 14
-  place(win.itm, y, S.grey .. "Items (AH price)|r", coins(w.itemsTotal))
-  if r.clear then hideRow(win.tot) y = y + 4   -- (the card has the total)
-  else
-    y = y - 16
-    place(win.tot, y, "Gold earned", coins(w.total))
-  end
-  win.per:SetText("")   -- gold per hour is in the chat line at the end of the run, not here
-  win:SetHeight(-y + 30 + extra)   -- the total, then room for the resize corner
+  y = cut(2, y + 2)
+  at(win.tot, true, y, coins(w.total))
+  at(win.items, false, y - 6, w.itemsTotal > 0 and soft(coins(w.itemsTotal), "in items") or "")
+  win.items:SetPoint("RIGHT", win.tot, "LEFT", -6, 0)   -- (never under the big number)
+  startOver(y - 31)
 end
 
 -- "Start Upper" (or "Start next wing" with more than one to go), once this wing is cleared; nil otherwise.

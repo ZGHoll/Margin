@@ -48,13 +48,13 @@ local function gold(c) g.run.money = c g.run.loots = 3 end
 local function strip(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|TInterface.MoneyFrame.UI%-(%a)%a+Icon.-|t", string.lower)) end
 local function V() return MF.frame end
 local function rows() local o = {} for _, r in ipairs(V().rows) do if r[1].shown then o[#o + 1] = strip(r[1].text) .. ": " .. strip(r[2].text) end end return table.concat(o, " / ") end
-local function list() local o = {} for _, r in ipairs(V().bosses) do if r[1].shown then o[#o + 1] = (r[3].text:find("ReadyCheck", 1, true) and "x" or "-") .. strip(r[1].text) end end return table.concat(o, ",") end
+local function list() local o = {} for _, r in ipairs(V().bosses) do if r[1].shown then o[#o + 1] = (r[2].text:find("ReadyCheck", 1, true) and "x" or "-") .. strip(r[1].text) end end return table.concat(o, ",") end
 
 -- ---------------------------------------------------------------- the first run alone
 enter() seen(true)
 local W = MarginToolsRun
 check("alone in a dungeon: the farm view", W.shown and MF.view(g.run) == "in" and V().shown and V().kind == "in")
-check("its own things only", not W.bossLine.l.shown and not W.time.l.shown and not W.tot.l.shown and not W.over.shown)
+check("its own things only", not W.bossLine.shown and not W.time.shown and not W.tot.shown and not W.over.shown)
 check("first time: says so", V().how.text == "your first run alone here" and V().note.text == "run 1", V().how.text)
 check("no usual bosses yet: how many there are", V().more.shown and V().more.text.text == "8 bosses here", V().more.text.text)
 V().more.scripts.OnClick(V().more)
@@ -68,10 +68,10 @@ MR.refresh()
 check("today, with this run in it", rows() == "Today, 1 run: 10g / With the walk back in: ~60g/hr / Fresh copies used: 1 of 5 this hour", rows())
 -- the switch, remembered for this dungeon
 V().full.scripts.OnClick(V().full)
-check("Full clear: the tracker as it was, the switch above it", W.bossLine.l.shown and V().shown and V().full.on and not V().time.shown and g.farmFull["Zul'Farrak"] == true)
-check("moved down for it", W.time.v.point and MF.room(g.run) == 28)
+check("Full clear: the tracker as it was, the switch above it", W.bossLine.shown and V().shown and V().full.on and not V().time.shown and g.farmFull["Zul'Farrak"] == true)
+check("moved down for it", W.time.point and MF.room(g.run) == 28)
 V().farm.scripts.OnClick(V().farm)
-check("and back", V().kind == "in" and not W.bossLine.l.shown and g.farmFull["Zul'Farrak"] == nil)
+check("and back", V().kind == "in" and not W.bossLine.shown and g.farmFull["Zul'Farrak"] == nil)
 -- outside
 leave()
 check("outside: it stays, with how the run went", W.shown and V().kind == "out" and V().word.text == "Run 1 done" and V().time.text == "10:00" and strip(V().gold.text) == "10g", V().word.text)
@@ -188,7 +188,7 @@ check("/margin tracker opens it again", W.shown and g.farm.closed == nil)
 seen(true) gold(20000) pass(300)
 -- someone joins: a group's tracker
 GROUP = 2 fireAll("GROUP_ROSTER_UPDATE")
-check("not alone any more: the tracker as it always was", V().kind == false and not V().shown and W.bossLine.l.shown and g.farm == nil)
+check("not alone any more: the tracker as it always was", V().kind == false and not V().shown and W.bossLine.shown and g.farm == nil)
 g.run.size = 2 leave()
 check("and nothing stays outside", not W.shown)
 GROUP = 0 g.run, g.runs = nil, {}

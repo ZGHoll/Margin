@@ -963,7 +963,7 @@ end
 for _, g in ipairs(M.MarginSettings and M.MarginSettings.GROUPS or {}) do
   for i, row in ipairs(g[2] or {}) do
     if row.label == "Dungeon tracker" then
-      table.insert(g[2], i + 1, { kind = "switch", label = "Reals beside the bosses", hint = "A coin for each boss that still gives you one today",
+      table.insert(g[2], i + 1, { kind = "switch", label = "Reals beside the bosses", hint = "A coin for each boss that still gives you one today, and a green band once you have them all",
         get = function() return R.db().tracker ~= false end, set = function(_, v) if v then R.db().tracker = nil else R.db().tracker = false end R.changed() end })
       break
     end

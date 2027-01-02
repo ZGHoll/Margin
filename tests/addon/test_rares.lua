@@ -32,8 +32,8 @@ local W = MR.window()
 local function rowOf(name) for _, r in ipairs(W.bossRows) do if r.l.shown and tostring(r.l.text):find(name, 1, true) then return r end end end
 check("listed before you've seen it, with the dragon", rowOf("Zerillis") and rowOf("Zerillis").v.text:find("elite%-silver") ~= nil)
 check("grey until then", rowOf("Zerillis").l.text:find(MarginUI.S.grey .. "Zerillis", 1, true) ~= nil and not rowOf("Zerillis").v.text:find("here", 1, true))
-check("bosses have no dragon", rowOf("Antu'sul") and rowOf("Antu'sul").v.text == "")
-check("the count is the bosses only", tostring(W.bossLine.v.text):find("1 of 2", 1, true) ~= nil, W.bossLine.v.text)
+check("bosses have no dragon, a dead one its check", rowOf("Antu'sul") and not rowOf("Antu'sul").v.text:find("elite", 1, true) and rowOf("Antu'sul").v.text:find("ReadyCheck", 1, true) ~= nil)
+check("the count is the bosses only", tostring(W.bossLine.text):find("1 of 2", 1, true) ~= nil, W.bossLine.text)
 GUIDS.nameplate3 = guid(10082, 209) NAMES.nameplate3 = "Zerillis"
 fireAll("NAME_PLATE_UNIT_ADDED", "nameplate3")
 check("seen: here", rowOf("Zerillis").v.text:find("here", 1, true) ~= nil and not rowOf("Zerillis").l.text:find(MarginUI.S.grey .. "Zerillis", 1, true), rowOf("Zerillis").v.text)
@@ -41,8 +41,8 @@ fireAll("NAME_PLATE_UNIT_REMOVED", "nameplate3")
 check("out of sight alive: still here", rowOf("Zerillis").v.text:find("here", 1, true) ~= nil)
 DEAD.nameplate3 = true
 fireAll("NAME_PLATE_UNIT_REMOVED", "nameplate3")
-check("its nameplate went as it died: checked off", rowOf("Zerillis").l.text:find("ReadyCheck", 1, true) ~= nil and not rowOf("Zerillis").v.text:find("here", 1, true), rowOf("Zerillis").v.text)
-check("the bosses' count didn't move", tostring(W.bossLine.v.text):find("1 of 2", 1, true) ~= nil)
+check("its nameplate went as it died: checked off", rowOf("Zerillis").v.text:find("ReadyCheck", 1, true) ~= nil and not rowOf("Zerillis").v.text:find("here", 1, true), rowOf("Zerillis").v.text)
+check("the bosses' count didn't move", tostring(W.bossLine.text):find("1 of 2", 1, true) ~= nil)
 -- your target is dead when the fight ends
 GUIDS.target = guid(10081, 209) NAMES.target = "Dustwraith"
 fireAll("PLAYER_TARGET_CHANGED")
@@ -88,7 +88,7 @@ check("then only the one that's there", #(MR.bosses()) == 2 and find((MR.bosses(
 start("Blackrock Spire", 229)
 check("no wing yet: no rares", #(MR.bosses()) == 0)
 MR.show(true)
-check("and the window says so", W.none.l.shown and W.none.l.text:find("No bosses killed yet", 1, true) ~= nil)
+check("and the window says so", W.bossLine.shown and W.bossLine.text:find("No bosses killed yet", 1, true) ~= nil and not W.bar.shown)
 GUIDS.target = guid(9217, 229) NAMES.target = "Spirestone Lord Magus"
 fireAll("PLAYER_TARGET_CHANGED")
 list, total = MR.bosses()

@@ -154,7 +154,7 @@ HAVE = had ev("PLAYER_ENTERING_WORLD") c.spent, c.got = spent, { [480] = 1 }
 
 -- ---- beside the bosses in the tracker
 local r = { id = 329, i = "Stratholme" }
-check("had today: a grey coin", R.note(r, { name = "Nerub'enkan", killed = true }) == R.GONE)
+check("had today: no coin, a coin is one still to get", R.note(r, { name = "Nerub'enkan", killed = true }) == nil)
 check("still there: a coin each", R.note(r, { name = "Ramstein the Gorger" }) == R.COIN)
 c.got[484] = nil
 check("the Baron has two", R.note(r, { name = "Baron Rivendare" }) == R.COIN .. R.COIN)
@@ -174,9 +174,28 @@ MarginScannerDB.gold.run = { i = "Stratholme", id = 329, start = NOW - 600, inAt
 enter(329)
 GetNumGroupMembers = function() return 5 end
 MarginRun.open()
-local coins, gone = 0, 0
-for _, o in ipairs(ALLOBJS) do local t = rawget(o, "text") if type(t) == "string" then if t == R.COIN or t == R.COIN .. R.COIN then coins = coins + 1 elseif t == R.GONE then gone = gone + 1 end end end
-check("the dungeon tracker shows them beside the bosses", coins >= 2 and gone >= 1, coins .. " " .. gone)
+local coins, band = 0, MarginToolsRun.band
+for _, o in ipairs(ALLOBJS) do local t = rawget(o, "text") if type(t) == "string" then if t == R.COIN or t == R.COIN .. R.COIN then coins = coins + 1 end end end
+check("the dungeon tracker shows them beside the bosses", coins >= 2, coins)
+check("its band: how many you've had", band.shown and band.l.text == R.COIN .. " Reals today" and band.v.text == "1 of 7" and band.done == false, tostring(band.l.text) .. " " .. tostring(band.v.text))
+do
+  local c, was = R.me(), nil
+  was, c.got = c.got, {}
+  for _, b in ipairs(R.DUNGEON["Stratholme: Undead"].bosses) do c.got[b.id] = R.worth(b) end
+  MarginRun.refresh()
+  check("all of them: green, and it says you're done here", band.done == true and band.l.text:find("ReadyCheck", 1, true) ~= nil and band.l.text:find("Done with Reals here today", 1, true) ~= nil and band.v.text:find("7 of 7", 1, true) ~= nil, band.l.text)
+  coins = 0 for _, x in ipairs(MarginToolsRun.bossRows) do if x.l.shown and tostring(x.v.text):find("Coin", 1, true) then coins = coins + 1 end end
+  check("...and no coin is left standing", coins == 0, coins)
+  for _, d in ipairs(R.DUNGEONS) do for _, b in ipairs(R.bosses(d)) do c.got[b.id] = R.worth(b) end end
+  MarginRun.refresh()
+  check("nothing left anywhere: done for today", band.l.text:find("Done with Reals for today", 1, true) ~= nil and band.v.text == "" and band.done == true, band.l.text)
+  c.got = {}
+  local lv = c.level c.level = 20 MarginRun.refresh()
+  check("too low for its Reals: no band", not band.shown and not band.l.shown) c.level = lv
+  R.db().tracker = false MarginRun.refresh()
+  check("switched off: no band", not band.shown) R.db().tracker = nil
+  c.got = was
+end
 MarginScannerDB.gold.run = nil
 MarginRun.hide()
 

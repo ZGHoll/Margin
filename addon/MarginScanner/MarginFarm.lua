@@ -470,7 +470,7 @@ end
 function MF.switched(r) return farm() ~= nil and r ~= nil and r.inAt ~= nil and MF.solo(r) end
 
 local V   -- the view's own frame, inside the tracker's window
-local PAD = 10
+local PAD = 11
 local function build(win)
   local HB = ns.MarginHub
   local f = CreateFrame("Frame", nil, win)
@@ -499,6 +499,7 @@ local function build(win)
   f.more:SetScript("OnEnter", function() f.more.text:SetTextColor(1, 1, 1) end)
   f.more:SetScript("OnLeave", function() f.more.text:SetTextColor(ns.MarginUI.rgb("goldHi")) end)
   f.all = false
+  f.cut = ns.MarginUI.fadeLine(f)   -- this run, and the day under it
   f.reset = ns.MarginAuction.goldButton(f, "Reset the dungeon", MF.reset)
   f.reset:HookScript("OnEnter", function()
     GameTooltip:SetOwner(f.reset, "ANCHOR_RIGHT")
@@ -597,9 +598,9 @@ MF.meanwhile = meanwhile
 
 local function put(fs, side, y, text) fs:ClearAllPoints() fs:SetPoint(side == "l" and "TOPLEFT" or "TOPRIGHT", side == "l" and PAD or -PAD, y) ns.MarginUI.setText(fs, text) fs:Show() end
 local function clean()
-  for _, x in ipairs({ V.word, V.note, V.time, V.gold, V.how, V.usual, V.after, V.more, V.reset, V.farm, V.full }) do x:Hide() end
+  for _, x in ipairs({ V.word, V.note, V.time, V.gold, V.how, V.usual, V.after, V.more, V.reset, V.farm, V.full, V.cut }) do x:Hide() end
   for _, x in ipairs(V.rows) do x[1]:Hide() x[2]:Hide() end
-  for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() x[3]:Hide() if x[4] then x[4]:Hide() end end
+  for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() if x[3] then x[3]:Hide() end end
   for _, x in ipairs(V.ways) do x:Hide() end
 end
 -- "Today, 4 runs", gold per hour with the walk back in, fresh copies: under both views.
@@ -616,25 +617,24 @@ local function totals(y, t, r, id)
   end
   return y
 end
-local TICK, DRAGON = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12:0:0|t", "|A:nameplates-icon-elite-silver:14:14|a"
+local TICK, DRAGON = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13:13:0:0|t", "|A:nameplates-icon-elite-silver:14:14|a"
 local function bossRow(i, y, b)
   local x = V.bosses[i]
-  if not x then x = { ns.MarginHub.text(V, 12, "white"), ns.MarginHub.text(V, 12, "white", "RIGHT"), ns.MarginHub.text(V, 12, "white") } V.bosses[i] = x end
+  if not x then x = { ns.MarginHub.text(V, 12, "white"), ns.MarginHub.text(V, 12, "white", "RIGHT"), false } V.bosses[i] = x end
   put(x[1], "l", y, (b.killed or b.skip) and grey(b.name) or b.name)
-  x[1]:SetPoint("TOPLEFT", PAD + 16, y)
-  put(x[3], "l", y, b.killed and TICK or "")
   if b.secret then   -- (a name the game hides from addons: shown, never read)
-    if not x[4] then x[4] = ns.MarginHub.text(V, 12, "white") end
+    if not x[3] then x[3] = ns.MarginHub.text(V, 12, "white") end
     x[1]:Hide()
-    x[4]:ClearAllPoints()
-    x[4]:SetPoint("TOPLEFT", PAD + 16, y)
-    x[4]:SetTextColor(ns.MarginUI.rgb(b.killed and "grey" or "white"))
-    pcall(x[4].SetText, x[4], b.secret[1])
-    x[4]:Show()
+    x[3]:ClearAllPoints()
+    x[3]:SetPoint("TOPLEFT", PAD, y)
+    if b.killed then x[3]:SetTextColor(ns.MarginUI.rgb("grey")) else x[3]:SetTextColor(1, 1, 1) end
+    pcall(x[3].SetText, x[3], b.secret[1])
+    x[3]:Show()
   end
-  put(x[2], "r", y, b.rare and ((b.here and S.gold .. "here|r " or "") .. DRAGON) or not b.secret and MR.noteFor(run(), b) or "")
+  local note = not b.rare and not b.secret and MR.noteFor(run(), b) or ""
+  put(x[2], "r", y, b.rare and (b.killed and TICK or (b.here and S.gold .. "here|r " or "") .. DRAGON) or b.killed and (note ~= "" and note .. " " or "") .. TICK or note)   -- (as the tracker has it)
   x[1]:SetPoint("RIGHT", x[2], "LEFT", -6, 0)   -- (a long name ends before what's said at its right)
-  return y - 17
+  return y - 16
 end
 -- What the boss list says: your usual ones in your order, anything else you've killed, rares you've seen; and what's skipped.
 function MF.bossRows(r, name)
@@ -669,6 +669,8 @@ local function inside(win, r, compact)
   put(V.how, "l", y, n > 0 and "usually " .. ns.MarginGold.clock(secs) or "your first run alone here")
   put(V.usual, "r", y, n > 0 and "usually |r" .. coins(value) or "")
   y = y - 20
+  local under = MR.drawBand(r, y - 26) + 26   -- (the band is the window's: 26 further up than this view)
+  if under ~= y then y = under - 3 end
   local rows, skip, mine = MF.bossRows(r, name)
   if not compact and #rows + #skip > 0 then
     y = y - 8
@@ -680,14 +682,18 @@ local function inside(win, r, compact)
       ns.MarginUI.setText(V.more.text, V.all and "Show fewer" or (usual or mine) and "+ " .. #skip .. " you skip" or #skip .. " bosses here")
       V.more:ClearAllPoints()
       if #rows > 0 then y = y - 2 end
-      V.more:SetPoint("TOPLEFT", PAD + 16, y + 1)
+      V.more:SetPoint("TOPLEFT", PAD, y + 1)
       V.more:SetWidth((V.more.text:GetStringWidth() or 60) + 6)
       V.more:Show()
       y = y - 17
     end
     y = y - 3
   end
-  return totals(y - 8, t, r, r.i)
+  V.cut:ClearAllPoints()
+  V.cut:SetPoint("TOPLEFT", PAD, y - 3)
+  V.cut:SetPoint("TOPRIGHT", -PAD, y - 3)
+  V.cut:Show()
+  return totals(y - 12, t, r, r.i)
 end
 local function outside(win, compact)
   local f = farm()
