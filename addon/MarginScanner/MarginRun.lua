@@ -595,12 +595,6 @@ local function fs(parent, size, template)
   s:SetJustifyH("LEFT")
   return s
 end
-local function line(f)
-  local t = f:CreateTexture(nil, "ARTWORK")
-  t:SetColorTexture(ns.MarginUI.rgb("line", 1))
-  t:SetHeight(1)
-  return t
-end
 local function row(f)
   local l, v = fs(f, 11), fs(f, 11)
   v:SetJustifyH("RIGHT")
@@ -651,10 +645,22 @@ local function build()
     if ns.MarginFarm and ns.MarginFarm.close then ns.MarginFarm.close() end   -- (farming alone: for the whole session)
     f:Hide()
   end)
-  f.top = line(f)
-  f.band = ns.MarginUI.band(f, 25, 1, 1)   -- title band (1.7.13)
+  -- the dungeon's own picture behind it all while you run, dark enough to read on (Zach, 01/01/2027); no lines on it
+  f.scene, f.dusk, f.sceneFile, f.sceneTall, f.place = f:CreateTexture(nil, "BACKGROUND", nil, -5), f:CreateTexture(nil, "BACKGROUND", nil, -4), false, 0, false
+  f.scene:SetVertexColor(0.55, 0.55, 0.55)
+  for _, t in ipairs({ f.scene, f.dusk }) do
+    t:SetPoint("TOPLEFT", 2, -2)   -- (clear of the window's round corners)
+    t:SetPoint("TOPRIGHT", -2, -2)
+    t:Hide()
+  end
+  ns.MarginUI.onTheme(function()
+    local r, g, b = ns.MarginUI.rgb("navy")
+    if f.dusk.SetGradient and CreateColor then
+      f.dusk:SetColorTexture(1, 1, 1, 1)
+      f.dusk:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0.38))
+    else f.dusk:SetColorTexture(r, g, b, 0.75) end
+  end)
   f.bossRows, f.itemRows, f.none = {}, {}, row(f)
-  f.mid, f.low = line(f), line(f)
   f.bossLine = row(f)       -- compact: "Bosses   4 of 6"
   f.bar = f:CreateTexture(nil, "ARTWORK")
   f.bar:SetColorTexture(ns.MarginUI.rgb("bar", 1))
@@ -724,7 +730,7 @@ end
 local function tint(i, y, quality)
   local t = win.itemBg[i]
   if not t then t = win:CreateTexture(nil, "BACKGROUND", nil, 1) win.itemBg[i] = t end
-  local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+  local c = quality and ns.MarginUI.RARITY[quality]
   t:SetColorTexture(c and c.r or 0.62, c and c.g or 0.62, c and c.b or 0.62, 0.10)
   t:ClearAllPoints()
   t:SetPoint("TOPLEFT", 6, y + 2)
@@ -753,7 +759,6 @@ local function secretName(r, name, dx, grey)
   pcall(r.s.SetText, r.s, name[1])
   r.s:Show()
 end
-local function rule(t, y) t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
 
 local function itemIcon(id)
   local f = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
@@ -762,7 +767,7 @@ local function itemIcon(id)
 end
 local function itemName(id)
   local name, _, quality = GetInfo(id)
-  local hex = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality] and ITEM_QUALITY_COLORS[quality].hex
+  local hex = quality and ns.MarginUI.RARITY[quality] and ns.MarginUI.RARITY[quality].hex
   return (hex or S.text) .. (name or ("Item " .. id)) .. "|r"
 end
 
@@ -879,21 +884,40 @@ function MR.cardNote(r)
   end
 end
 local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
-function MR.title(name) win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
+function MR.title(name) win.place = name or false win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
 -- Nothing of its own in the window (MarginFarm draws there instead).
 function MR.blank()
   ns.MarginUI.setText(win.best, "")
-  rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
   for _, t in ipairs(win.itemBg) do t:Hide() end
-  for _, t in ipairs({ win.mid, win.low, win.bar, win.fill, win.over }) do t:Hide() end
+  for _, t in ipairs({ win.bar, win.fill, win.over }) do t:Hide() end
   for _, x in ipairs({ win.bossLine, win.none, win.time, win.raw, win.itm, win.tot, win.rate }) do hideRow(x) end
   if win.next then win.next:Hide() end
   if win.card then win.card:Hide() end
   win.per:SetText("")
 end
+-- The picture behind it: as tall as the window, 190 at the most, and dark navy by there. Not with the finished card: that has its own.
+local SCENE = 190
+local function scene()
+  local file = win.place and not (win.card and win.card:IsShown()) and ns.MarginItems and ns.MarginItems.art and ns.MarginItems.art(win.place) or false
+  win.scene:SetShown(file ~= false)
+  win.dusk:SetShown(file ~= false)
+  if not file then return end
+  local tall = math.min(SCENE, math.floor((win:GetHeight() or 0) + 0.5) - 4)
+  if tall < 20 or file == win.sceneFile and tall == win.sceneTall then return end
+  if file ~= win.sceneFile then win.scene:SetTexture(file) end
+  win.sceneFile, win.sceneTall = file, tall
+  win.scene:SetHeight(tall)
+  win.dusk:SetHeight(tall)
+  ns.MarginItems.artCrop(win.scene, file, (W - 4) / tall, 0.9, 0.46)
+end
+local draw
 function MR.refresh()
+  draw()
+  if win then scene() end
+end
+function draw()
   local r = run()
   if not win then return end
   local d = gdb()
@@ -910,11 +934,10 @@ function MR.refresh()
   ns.MarginUI.setText(win.best, r.clear and "" or (MR.bestText(r):gsub("^%s+", "")))   -- (cleared: the card says it)
   MR.checkClear(r, dead, total)
   local y = -30 - (ns.MarginFarm and ns.MarginFarm.room and ns.MarginFarm.room(r) or 0)
-  rule(win.top, -26)
   for _, b in ipairs(win.bossRows) do hideRow(b) end
   for _, x in ipairs(win.itemRows) do hideRow(x) end
   for _, t in ipairs(win.itemBg) do t:Hide() end
-  win.mid:Hide() win.low:Hide() hideRow(win.bossLine) hideRow(win.none) win.bar:Hide() win.fill:Hide()
+  hideRow(win.bossLine) hideRow(win.none) win.bar:Hide() win.fill:Hide()
   local nextUp = MR.nextLabel(r)
   local extra = 0
   if win.next then
@@ -990,7 +1013,6 @@ function MR.refresh()
     y = y - 14
   end
   y = y - 4
-  rule(win.mid, y)
   end
   -- items
   y = y - 6
@@ -1029,7 +1051,6 @@ function MR.refresh()
   end
   -- totals
   y = y - 4
-  rule(win.low, y)
   y = y - 6
   hideRow(win.rate)
   place(win.raw, y, S.grey .. "Raw gold looted|r", coins(w.money))

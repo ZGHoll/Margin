@@ -70,7 +70,7 @@ do   -- no room for all of it: the deposit in whole silver, then no deposit, nev
   W.info:SetWidth(2000)
 end
 check("info line shows the lowest and deposit", tostring(W.info.text.text):find("Lowest", 1, true) ~= nil and tostring(W.info.text.text):find("deposit", 1, true) ~= nil, W.info.text.text)
-check("current row at the bottom, quality tint, gold edge", W.rows[1].entry.id == 10620 and W.rows[1].edge.shown and W.rows[2].entry.id == 2589)
+check("the item up now is the first, on the bar", W.rows[1].entry.id == 10620 and W.rows[1].bar.on and W.rows[2].entry.id == 2589)
 W.button.scripts.OnClick(W.button)
 check("posts straight to the auction house", #posts == 1 and posts[1].qty == 20 and posts[1].price == 15000 and posts[1].dur == 2, posts[1] and posts[1].price)
 check("button waits while posting", W.button.text.text == "Posting...")
@@ -162,7 +162,7 @@ do
   local rp = rawget(W.rows[1], "point")
   check("the next item sits right under it, the list below", rp and rp[1] == "TOPRIGHT" and rp[3] == "BOTTOMRIGHT", rp and rp[1])
   local r1 = W.rows[1]
-  check("the next row is outlined and tagged", rawget(r1, "ring") ~= nil and rawget(r1, "tagText") ~= nil)
+  check("the next row is on the bar, no frame and no NEXT tag", r1.bar and r1.bar.on and rawget(r1, "ring") == nil and rawget(r1, "tagText") == nil and W.rows[2].bar == false)
   W.SetHeight, W.GetHeight = nil, nil
 end
 -- leaving the auction house resets the visit

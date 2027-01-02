@@ -200,7 +200,7 @@ fireAll("OWNED_AUCTIONS_UPDATED") tick() answer(60080, 4500) tick() answer(60081
 check("one undercut", W.button.text.text == "Cancel Thing 60080", W.button.text.text)
 W.keep.scripts.OnClick(W.keep) tick()
 check("Keep: still listed, nothing on the button", W.button.text.text == "Nothing undercut" and shown() == 2 and W.button.ready == false, W.button.text.text)
-check("its row keeps the red edge, dimmed", W.rows[1].entry.id == 60080 and W.rows[1].entry.edge and W.rows[1].entry.alpha < 1 and W.rows[1].edge.shown and not W.rows[2].edge.shown)
+check("its row stays red, dimmed, and nothing is on the bar", W.rows[1].entry.id == 60080 and W.rows[1].entry.color and W.rows[1].entry.alpha < 1 and not W.rows[1].bar.on and not W.rows[2].entry.color)
 check("and it doesn't claim that none is", text(W.done):find("^1 kept") and text(W.info.text) == "Nothing else is undercut.", text(W.done))
 answer(60080, 5000, true) S.skipped = {} S.dirty = true tick()
 check("the cheapest on everything: says so", text(W.info.text):find("cheapest on everything", 1, true) and text(W.done):find("none undercut", 1, true), text(W.info.text))

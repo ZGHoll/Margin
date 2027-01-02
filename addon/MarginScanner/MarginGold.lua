@@ -1032,7 +1032,7 @@ refreshItems = function()
       local name, _, quality = GetInfo(it.id)
       r.id = it.id
       r.icon:SetTexture(GetIcon(it.id) or 134400)
-      local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+      local color = quality and ns.MarginUI.RARITY[quality]
       r.name:SetText(name or ("item " .. it.id))
       if color then r.name:SetTextColor(color.r, color.g, color.b) else r.name:SetTextColor(1, 1, 1) end
       if color then r.bg:SetColorTexture(color.r, color.g, color.b, 0.10) else r.bg:SetColorTexture(1, 1, 1, 0.08) end

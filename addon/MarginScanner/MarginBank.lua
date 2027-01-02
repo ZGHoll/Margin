@@ -198,7 +198,7 @@ local function itemName(id) return ns.MarginShop and ns.MarginShop.name and ns.M
 local function qualityHex(id)
   local q = C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(id)
   if q == nil then q = select(3, GetItemInfo(id)) end
-  local c = ITEM_QUALITY_COLORS and q and ITEM_QUALITY_COLORS[q]
+  local c = q and ns.MarginUI.RARITY[q]
   return c and c.hex or TEXTC
 end
 

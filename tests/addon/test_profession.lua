@@ -172,7 +172,7 @@ do
   ITEM_QUALITY_COLORS = ITEM_QUALITY_COLORS or {}
   ITEM_QUALITY_COLORS[2] = { hex = "|cff1eff00" }
   MarginProfession.refresh("trade")
-  check("recipe name in its quality colour", tostring(C.name.text):find("|cff1eff00Runecloth Bag", 1, true) ~= nil, C.name.text)
+  check("recipe name in its quality colour", tostring(C.name.text):find("|cff76cf80Runecloth Bag", 1, true) ~= nil, C.name.text)
   check("title: grey after the dot", tostring(C.title.text):find(MarginUI.S.grey, 1, true) ~= nil, C.title.text)
   C_Item.GetItemQualityByID = oldQ
   local xb = rawget(C, "close")

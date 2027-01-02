@@ -20,7 +20,7 @@ end
 local function coins(c) return (ns.MarginGold and ns.MarginGold.coins and ns.MarginGold.coins(c, true)) or tostring(c) end
 local function S(k) return (ns.MarginUI.S and ns.MarginUI.S[k]) or "|cffffffff" end
 local WHITE = "|cffffffff"
-local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
+local QUALITY = ns.MarginUI.QUALITY
 
 -- ---------------------------------------------------------------- data
 local moveCache, histCache = {}, {}

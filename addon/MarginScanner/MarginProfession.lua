@@ -587,7 +587,7 @@ function MP.refresh(which)
   -- the message after Add belongs to that recipe: another recipe doesn't show it (8 Dec)
   local added = (st.added and st.addedFor == r.name) and st.added or nil
   local q = r.made and C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(r.made)
-  local qhex = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex
+  local qhex = q and ns.MarginUI.RARITY[q] and ns.MarginUI.RARITY[q].hex
   local sig = { r.name, n, added or "", tostring(profit), best and (best.name .. best.profit) or "", tostring(qhex) }
   for _, g in ipairs(r.reagents) do sig[#sig + 1] = g.id .. ":" .. g.have .. ":" .. g.name end   -- (a name that loads late redraws)
   sig = table.concat(sig, "|")

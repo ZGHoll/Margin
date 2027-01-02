@@ -487,13 +487,10 @@ local function build(win)
   f.time, f.gold = t(f, 21, "white"), t(f, 18, "white", "RIGHT")
   f.how, f.usual = t(f, 11, "grey"), t(f, 11, "grey", "RIGHT")
   f.after = t(f, 12, "white")
-  f.rules, f.rows, f.bosses, f.ways = {}, {}, {}, {}
+  f.rows, f.bosses, f.ways = {}, {}, {}
   for i = 1, 3 do
-    f.rules[i] = f:CreateTexture(nil, "ARTWORK")
-    f.rules[i]:SetHeight(1)
     f.rows[i] = { t(f, 12, "grey"), t(f, 12, "white", "RIGHT") }
   end
-  ns.MarginUI.onTheme(function() for _, x in ipairs(f.rules) do x:SetColorTexture(ns.MarginUI.rgb("line", 1)) end end)
   f.more = CreateFrame("Button", nil, f)
   f.more:SetHeight(16)
   f.more.text = t(f.more, 12, "goldHi")
@@ -599,10 +596,8 @@ end
 MF.meanwhile = meanwhile
 
 local function put(fs, side, y, text) fs:ClearAllPoints() fs:SetPoint(side == "l" and "TOPLEFT" or "TOPRIGHT", side == "l" and PAD or -PAD, y) ns.MarginUI.setText(fs, text) fs:Show() end
-local function rule(i, y) local t = V.rules[i] t:ClearAllPoints() t:SetPoint("TOPLEFT", 1, y) t:SetPoint("TOPRIGHT", -1, y) t:Show() end
 local function clean()
   for _, x in ipairs({ V.word, V.note, V.time, V.gold, V.how, V.usual, V.after, V.more, V.reset, V.farm, V.full }) do x:Hide() end
-  for _, x in ipairs(V.rules) do x:Hide() end
   for _, x in ipairs(V.rows) do x[1]:Hide() x[2]:Hide() end
   for _, x in ipairs(V.bosses) do x[1]:Hide() x[2]:Hide() x[3]:Hide() if x[4] then x[4]:Hide() end end
   for _, x in ipairs(V.ways) do x:Hide() end
@@ -676,7 +671,6 @@ local function inside(win, r, compact)
   y = y - 20
   local rows, skip, mine = MF.bossRows(r, name)
   if not compact and #rows + #skip > 0 then
-    rule(1, y)
     y = y - 8
     for i, b in ipairs(rows) do y = bossRow(i, y, b) end
     if V.all then for i, b in ipairs(skip) do y = bossRow(#rows + i, y, b) end end
@@ -693,7 +687,6 @@ local function inside(win, r, compact)
     end
     y = y - 3
   end
-  rule(2, y)
   return totals(y - 8, t, r, r.i)
 end
 local function outside(win, compact)
@@ -723,8 +716,7 @@ local function outside(win, compact)
     put(V.time, "l", y, ns.MarginGold.clock(wait))
     put(V.usual, "r", y - 9, "until the next one opens")
     y = y - 32
-    if not f.reset then rule(1, y) y = y - 9 resetRow() end
-    rule(2, y)
+    if not f.reset then y = y - 9 resetRow() end
     y = y - 9
     local ways = meanwhile()
     if #ways > 0 and not compact then
@@ -742,7 +734,6 @@ local function outside(win, compact)
         y = y - 18
       end
       y = y - 3
-      rule(3, y)
       y = y - 9
     end
     return totals(y, t, cur)
@@ -762,10 +753,8 @@ local function outside(win, compact)
   local off = n > 0 and math.floor(secs - usually + 0.5) or 0
   put(V.how, "l", y, n == 0 and "your first run alone here" or off == 0 and "as fast as usual" or ns.MarginGold.clock(math.abs(off)) .. (off < 0 and " faster than usual" or " slower than usual"))
   y = y - 20
-  rule(1, y)
   y = y - 9
   resetRow()
-  rule(2, y)
   return totals(y - 8, t, cur, f.i)
 end
 -- The day's card, like a cleared dungeon's: "5 runs", what they made, the best drop.

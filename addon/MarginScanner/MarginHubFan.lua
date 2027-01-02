@@ -37,6 +37,7 @@ HB.SAYS = SAYS
 -- Each section's: a dungeon's loading screen, how far along it the best part is, and how far down.
 local ART = { plan = { "Stratholme", 0.5, 0.4 }, crafting = { "Blackrock Depths", 0.22, 0.45 }, farm = { "Zul'Farrak", 0.6, 0.45 }, prices = { "Scarlet Monastery", 0.5, 0.35 },
   trade = { "The Deadmines", 0.42, 0.45 }, gold = { "Scholomance", 0.9, 0.45 }, settings = { "Gnomeregan", 0.2, 0.45 } }
+function HB.sectionArt(key) local a = ART[key] return a and IT.art(a[1]) or nil end
 -- The part of a picture that fills a space shape times as wide as it's high: left, right, top, bottom of it.
 local function crop(file, shape, at, mid)
   local kind, top, bottom = IT.artBox(file)

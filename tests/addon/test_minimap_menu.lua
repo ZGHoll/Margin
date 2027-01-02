@@ -44,7 +44,7 @@ check("clicking a group opens it", SW.tabs[3].bg.shown and not SW.tabs[1].bg.sho
 local hasKey, hasMoves = false, false
 for _, r in ipairs(SW.rows) do
   if r.spec.which == "search" then hasKey = true end
-  if r.spec.label == "Moving today on the home screen" then hasMoves = true end
+  if r.spec.label == "What moved today, on Plan" then hasMoves = true end
 end
 check("Search key and Moving today settings", hasKey and hasMoves)
 done()

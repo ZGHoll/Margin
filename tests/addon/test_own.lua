@@ -2,7 +2,7 @@
 -- (Zach, 01/01/2027: "ensure the recipes will still show, but we can just add a footnote that says it also needs X item").
 dofile((arg and arg[0] or ""):match("^(.*[/\\])") and (arg[0]:match("^(.*[/\\])") .. "setup.lua") or "tests/addon/setup.lua")
 local A = (ROOT and ROOT .. "/addon/MarginScanner/") or ADDON
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginLevels", "MarginLevel", "MarginHubLevel" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPlan", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginLevels", "MarginLevel", "MarginHubLevel" }) do dofile(A .. f .. ".lua") end
 local HB, IT, LV = MarginHub, MarginItems, MarginLevel
 local d = MarginGold.db()
 d.startDone, d.house = true, "1:113"

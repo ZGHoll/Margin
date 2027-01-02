@@ -20,7 +20,7 @@ local SQ = ns.MarginSellQueue
 local W, ROW_H, ROWS, PAD = 232, 24, 7, 8
 local MAX_ROWS = 20         -- the most rows a resized window shows
 local WAIT_MAX = 4         -- the gold line on Buy and Post gives up after this many seconds
-local NEXT_H = ROW_H + 8    -- the item up next: a taller row, outlined, with a NEXT tag
+local NEXT_H = ROW_H + 8    -- the item up next: a taller row on a navy bar with a gold tip (Zach, 01/01/2027: the main window's look)
 local TALL_H, TALL_NEXT = 30, 38   -- the same two with a grey line under the name (Buy: which crafts it's for, 12/27/2026)
 local MORE_H = 14           -- the "+N more" line above the rows
 local HINT_H = 14           -- the grey line at the bottom: what clicking a row does
@@ -342,12 +342,8 @@ local function quality(id)
   local q
   if C_Item and C_Item.GetItemQualityByID then q = C_Item.GetItemQualityByID(id) end
   if q == nil and GetItemInfo then q = select(3, GetItemInfo(id)) end
-  local c = ITEM_QUALITY_COLORS and q and ITEM_QUALITY_COLORS[q]
+  local c = q and ns.MarginUI.RARITY[q]
   if c then return c.r, c.g, c.b end
-  if q and C_Item and C_Item.GetItemQualityColor then
-    local r, g, b = C_Item.GetItemQualityColor(q)
-    if r then return r, g, b end
-  end
   return 1, 1, 1
 end
 local function icon(id)
@@ -826,8 +822,8 @@ local function build(o)
     f.sep:ClearAllPoints()
     f.sep:SetPoint("BOTTOMLEFT", 0, PAD - 4)
     f.sep:SetPoint("BOTTOMRIGHT", 0, PAD - 4)
-    f.sep:SetAlpha(0)
   end
+  f.sep:SetAlpha(0)   -- (only what the rows hang from: no line there)
 
   -- rows: rows[1] (the item up now) sits right under the line below the info, the rest below it
   f.rows = {}
@@ -847,6 +843,7 @@ local function build(o)
     local y = 3 + (i == 1 and 0 or (first + 2 + (i - 2) * (ROW_H + 2)))
     r:SetHeight(i == 1 and first or ROW_H)
     r.baseY = y
+    r.bar = false
     if f.static then   -- top-down from the line under the info: the next item first, right below the button
       r:SetPoint("TOPLEFT", f.sep, "BOTTOMLEFT", 4, -y)
       r:SetPoint("TOPRIGHT", f.sep, "BOTTOMRIGHT", -4, -y)
@@ -855,55 +852,37 @@ local function build(o)
       r:SetPoint("BOTTOMRIGHT", f.sep, "TOPRIGHT", -4, y)
     end
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    r.bg = r:CreateTexture(nil, "BACKGROUND")
-    r.bg:SetAllPoints()
-    r.edge = r:CreateTexture(nil, "ARTWORK")
-    r.edge:SetPoint("TOPLEFT")
-    r.edge:SetPoint("BOTTOMLEFT")
-    r.edge:SetWidth(3)
-    r.edge:SetColorTexture(ns.MarginUI.rgb("gold", 1))
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(20, 20)
-    r.icon:SetPoint("LEFT", 7, 0)
+    r.icon:SetPoint("LEFT", 4, 0)
+    r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     r.count = fs(r, 9, "NumberFontNormalSmall")
     r.count:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 2, -1)
     r.value = fs(r, 10)
-    r.value:SetPoint("RIGHT", -5, 0)
+    r.value:SetPoint("RIGHT", f.static and -14 or -5, 0)   -- (clear of the bar's tip, all of them in one column)
     r.value:SetJustifyH("RIGHT")
     r.name = fs(r, 11)
     r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
     r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     r.name:SetJustifyH("LEFT")
     if i == 1 and f.static then
-      -- up next: a 2 px gold outline (two 1 px rings, so it can't round away) and a NEXT tag before the amount
-      r.ring = r:CreateTexture(nil, "OVERLAY")
-      r.ring:SetAllPoints()
-      r.ring2 = r:CreateTexture(nil, "OVERLAY")
-      r.ring2:SetPoint("TOPLEFT", 1, -1)
-      r.ring2:SetPoint("BOTTOMRIGHT", -1, 1)
-      local gr, gg, gb = ns.MarginUI.rgb("gold", 1)
-      for _, t in ipairs({ r.ring, r.ring2 }) do
-        -- a client that can't slice textures: a plain gold left bar instead (the ring stays empty)
-        if not (ns.MarginUI.roundTexture and ns.MarginUI.roundTexture(t, 4, gr, gg, gb, 1, true)) then t:SetColorTexture(0, 0, 0, 0) r.noRing = true end
-      end
-      -- the NEXT tag: the same solid gold pill and label font as every Margin button (8 Dec)
-      r.tagBg = CreateFrame("Frame", nil, r)
-      r.tagBg:SetSize(42, 20)
-      r.tagBg:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
-      ns.MarginUI.pill(r.tagBg, true)
-      r.tagText = fs(r.tagBg, 9)
-      ns.MarginUI.buttonFont(r.tagText, 8)
-      r.tagText:SetText("NEXT")
-      r.tagText:SetTextColor(ns.MarginUI.rgb("onGold"))
-      r.tagText:SetShadowOffset(0, 0)
-      r.tagText:SetPoint("CENTER", r.tagBg, "CENTER", 0, 0)
-      r.name:SetPoint("RIGHT", r.tagBg, "LEFT", -6, 0)
+      r.bar = ns.MarginUI.strip(r, 12, true)
+      ns.MarginUI.onTheme(function() local cr, cg, cb = ns.MarginUI.rgb("btnHot") r.bar.color(cr, cg, cb, 0.95) end)
+      r.bar.stretch(4)
       r.icon:SetSize(24, 24)
       r.name:SetFont(r.name:GetFont(), 12, "")
     end
-    r.hi = r:CreateTexture(nil, "HIGHLIGHT")
-    r.hi:SetAllPoints()
-    r.hi:SetColorTexture(1, 1, 1, 0.06)
+    if i > 1 or not f.static then   -- under the mouse: a soft navy light from the right (the first one has its bar)
+      local hi = r:CreateTexture(nil, "HIGHLIGHT")
+      hi:SetAllPoints()
+      ns.MarginUI.onTheme(function()
+        local cr, cg, cb = ns.MarginUI.rgb("btnHot")
+        if hi.SetGradient and CreateColor then
+          hi:SetColorTexture(1, 1, 1, 1)
+          hi:SetGradient("HORIZONTAL", CreateColor(cr, cg, cb, 0), CreateColor(cr, cg, cb, 0.55))
+        else hi:SetColorTexture(cr, cg, cb, 0.35) end
+      end)
+    end
     r:SetScript("OnClick", o.rowClick)
     r:SetScript("OnEnter", o.rowEnter)
     r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end if ns.MarginItems then ns.MarginItems.cardHide(r) end end)
@@ -944,10 +923,10 @@ local function build(o)
   return f
 end
 
--- Rows, top-down under the button (q[1] first, outlined as NEXT; a plain list runs bottom-up); value(x) is the amount on the right, count(x) on the icon.
+-- Rows, top-down under the button (q[1] first, on the bar; a plain list runs bottom-up); value(x) is the amount on the right, count(x) on the icon.
 -- Sets the window's height to fit. Returns how many show.
 -- The list moved up one (the item up next was posted, bought or disenchanted): the rows start where they were and
--- slide up into place, the NEXT outline gliding up with its new item (9 Dec). 120 ms, eased; the click that caused
+-- slide up into place, the bar gliding up with its new item (9 Dec). 120 ms, eased; the click that caused
 -- it is already done, and the next one works at once.
 local SLIDE = 0.12
 local function slideRows(f, from)
@@ -979,13 +958,13 @@ local function setTall(f, on)
       r.under:SetWordWrap(false)
       r.under:SetTextColor(ns.MarginUI.rgb("grey"))
       r.under:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 6, i == 1 and -2 or -3)
-      r.under:SetPoint("RIGHT", i == 1 and rawget(r, "tagBg") or r.value, "LEFT", -6, 0)
+      r.under:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     end
     if rawget(r, "under") then r.under:SetShown(on) end
     r.name:ClearAllPoints()
     if on then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 1 or 2)
     else r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0) end
-    r.name:SetPoint("RIGHT", i == 1 and rawget(r, "tagBg") or r.value, "LEFT", -6, 0)
+    r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
     r.sig = nil
   end
 end
@@ -1033,27 +1012,13 @@ local function drawRows(f, q, count, value)
       if not x.color then qr, qg, qb = quality(x.id) end   -- (the quality and icon can arrive late)
       local tex = x.icon or icon(x.id)
       local sig = tostring(x.id) .. "|" .. tostring(x.label) .. "|" .. tostring(tex) .. "|" .. c .. "|" .. v .. "|" ..
-        qr .. qg .. qb .. "|" ..
-        (x.color and table.concat(x.color, ",") or "") .. "|" .. (x.tint and table.concat(x.tint, ",") or "") .. "|" ..
-        (x.edge and table.concat(x.edge, ",") or tostring(x.edge)) .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "") .. (x.again and "again" or "") .. (x.needed and "list" or "")
+        qr .. qg .. qb .. "|" .. (x.color and table.concat(x.color, ",") or "") .. "|" .. i .. (x.alpha or "") .. (rawget(f, "idle") and "idle" or "") .. (x.under or "") .. (x.again and "again" or "") .. (x.needed and "list" or "")
       if rawget(r, "sig") ~= sig then
       r.sig = sig
-      -- an item (x.id), or a plain row: x.label, x.icon, x.color {r,g,b}, x.tint {r,g,b,a}, x.edge {r,g,b}
+      -- an item (x.id), or a plain row: x.label, x.icon; x.color { r, g, b }: its name in that instead of its rarity
       local cr, cg, cb
       if x.color then cr, cg, cb = x.color[1], x.color[2], x.color[3] else cr, cg, cb = quality(x.id) end
-      if x.tint then r.bg:SetColorTexture(x.tint[1], x.tint[2], x.tint[3], x.tint[4] or 0.10)
-      else r.bg:SetColorTexture(cr, cg, cb, i == 1 and not rawget(f, "idle") and 0.22 or 0.10) end   -- (idle: nothing is up next)
-      if r.ring and not r.noRing and not rawget(f, "idle") then
-        r.edge:Hide()   -- the outline marks it
-      elseif r.ring and not rawget(f, "idle") then
-        r.edge:SetColorTexture(ns.MarginUI.rgb("gold", 1)) r.edge:Show()
-      elseif x.edge ~= nil or x.label then
-        if x.edge then r.edge:SetColorTexture(x.edge[1], x.edge[2], x.edge[3], 1) end
-        r.edge:SetShown(x.edge and true or false)
-      else
-        r.edge:SetColorTexture(ns.MarginUI.rgb("gold", 1))
-        r.edge:SetShown(i == 1)
-      end
+      if r.bar then r.bar:SetShown(not rawget(f, "idle")) end   -- (idle: nothing is up next)
       r.icon:SetTexture(tex)
       setT(r.count, c > 1 and tostring(c) or "")
       local nm = x.label or itemName(x.id)
@@ -1062,8 +1027,7 @@ local function drawRows(f, q, count, value)
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, v)
       if rawget(r, "under") then setT(r.under, x.under or "") end
-      -- behind the next one: a little dimmer, so the eye lands on what the button does
-      r:SetAlpha(x.alpha or (f.static and i > 1) and 0.6 or 1)
+      r:SetAlpha(x.alpha or 1)
       end
       if not r:IsShown() then r:Show() end
     elseif r:IsShown() then

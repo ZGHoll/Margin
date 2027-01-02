@@ -298,10 +298,7 @@ HB.add("prices", { key = "watch", tab = "market", pick = true, label = "Watching
   end
   p.rows, p.first, p.edit, p.want = {}, 1, false, false
   for i = 1, math.floor((p.box.h - 32 - 4) / ROW) do p.rows[i] = buildRow(p, i) end
-  p.none = text(p.box, 12, "grey")
-  p.none:SetPoint("TOPLEFT", 13, -37)
-  p.none:SetPoint("RIGHT", -13, 0)
-  p.none:SetWordWrap(true)
+  p.none = HB.nothing(p, p.top + 24)
   p.box:EnableMouseWheel(true)
   p.box:SetScript("OnMouseWheel", function(_, d)
     local to = math.max(1, math.min(p.first - d, #W.list() - #p.rows + 1))
@@ -401,7 +398,12 @@ end, refresh = function(p, id, fresh)
   end
   local n, key = W.hits()
   W.seen = key   -- (you've looked: the Scan bar goes back to its own words)
-  ns.MarginUI.setText(p.none, #list == 0 and "Nothing yet. Add an item below and Margin tells you when it's under the price you picked." or "")
+  p.box:SetShown(#list > 0)
+  if #list > 0 then p.none.say() else
+    local id = HB.busiest and HB.busiest()
+    p.none.say({ title = "Nothing watched yet", line = "Pick an item and the price you'd buy it at. Margin tells you when it's under that.", label = "The most gold changes hands on",
+      name = id and IT.colored(id), value = id and coins(IT.today(id) or 0), unit = "right now", buttons = id and { { "Watch it", function() p.take(id) end } } or {} })
+  end
   ns.MarginUI.setText(p.box.note, #list > #p.rows and (p.first .. "-" .. math.min(#list, p.first + #p.rows - 1) .. " of " .. #list .. " \194\183 scroll")
     or n > 0 and n .. " cheap now" or "")
   p.foot:SetShown(#list > 0)

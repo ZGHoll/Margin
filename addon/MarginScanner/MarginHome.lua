@@ -25,7 +25,7 @@ local START_H = 132                  -- Start here (1.9): shown until "Got it"
 local COMP_H = 38                    -- the weekly dungeon competition's notice, while one runs and until its x
 local MOVES_H = 84                   -- Moving today (1.9): two rows of two, so the window still fits a 1080p screen
 local MOVE_ROWS = 2                  -- rows per column
-local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
+local QUALITY = ns.MarginUI.QUALITY
 
 local frame, tiles
 local build   -- the panel (below); declared here for the search's /margin find
@@ -161,7 +161,6 @@ local function dividers(t, left)
 end
 local function sectionTitle(t, title)
   t.band = ns.MarginUI.band(t, BAND_H)
-  t.band.line:SetAlpha(0)   -- the line goes above the section, not under its label
   t.title = fontString(t, "GameFontNormalSmall")
   ns.MarginUI.sectionLabel(t.title, 10)
   t.title:SetPoint("LEFT", t.band, "LEFT", 9, -1)
@@ -1134,7 +1133,7 @@ local function onWayTooltip(owner, money, tries)
     local id, name, q, icon
     if ns.MarginMail.itemOf then id, name, q, icon = ns.MarginMail.itemOf(o) else name = o.name end
     if id and not name then loading = true end
-    local hex = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex
+    local hex = q and ns.MarginUI.RARITY[q] and ns.MarginUI.RARITY[q].hex
     local label = name or (GREYC .. "Loading...|r")
     if hex and name then label = hex .. name .. "|r" end
     local left = (icon and ("|T" .. icon .. ":14:14:0:0|t ") or "") .. label .. ((o.qty and o.qty > 1) and (" \195\151" .. o.qty) or "")

@@ -482,8 +482,7 @@ function CD.refreshWindow()
   for _, c in ipairs(list) do
     chars[c.char] = true
     rows[#rows + 1] = { label = c.name .. GREYC .. " \194\183 " .. c.char .. "|r", icon = CD.icon(c),
-      color = { 0.92, 0.91, 0.87 }, tint = c.ready and { 0.37, 0.82, 0.41, 0.14 } or { 1, 1, 1, 0.05 },
-      edge = c.ready and { 0.37, 0.82, 0.41 } or false,
+      color = { ns.MarginUI.rgb(c.ready and "pos" or "btnText") },
       value = c.ready and (GREENC .. "Ready|r") or CD.left(c.readyAt - now) }
   end
   -- the list reads top down: the window draws its first entry at the bottom, so hand it over reversed

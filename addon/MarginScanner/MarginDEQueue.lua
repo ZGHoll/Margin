@@ -313,7 +313,7 @@ local function fs(parent, size, template)
   return s
 end
 local function qualityText(q, name)
-  local hex = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex
+  local hex = ns.MarginUI.RARITY[q] and ns.MarginUI.RARITY[q].hex
   return (hex or "|cffffffff") .. (name or "?") .. "|r"
 end
 local function nameOf(e) return (getInfo(e.link)) or ("Item " .. e.id) end

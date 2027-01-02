@@ -98,7 +98,7 @@ local function draw(b, list, group)
     e.group = group
     s.entry = e
     s.pic:SetTexture(icon(e.id))
-    local q = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality(e.id)]
+    local q = ns.MarginUI.RARITY[quality(e.id)]
     if q and quality(e.id) >= 2 then s.edge:SetColorTexture(q.r, q.g, q.b, 0.9) else s.edge:SetColorTexture(ns.MarginUI.rgb("line", 1)) end
     set(s.n, e.count > 1 and tostring(e.count) or "")
     s:SetAlpha(1)

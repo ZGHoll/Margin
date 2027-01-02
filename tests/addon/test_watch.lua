@@ -5,7 +5,7 @@ AuctionHouseFrame = nil
 local clicked
 hooksecurefunc = function(name, fn) if name == "HandleModifiedItemClick" then clicked = fn end end
 HandleModifiedItemClick = function() end
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginWatch" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPlan", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginRaidList", "MarginRequests", "MarginWatch" }) do dofile(A .. f .. ".lua") end
 fireAll("PLAYER_LOGIN")
 local W, HB, IT = MarginWatch, MarginHub, MarginItems
 local g = MarginGold.db()
@@ -109,7 +109,7 @@ HB.open("home") HB.open("watch", 2)
 check("from an item's page: its price open", p.edit and p.edit.id == 2)
 p.edit.box.scripts.OnEscapePressed(p.edit.box)
 W.remove(1) W.remove(2) HB.refresh()
-check("nothing yet: says how", (p.none:GetText() or ""):find("^Nothing yet") ~= nil and not p.foot:IsShown())
+check("nothing yet: says how, and what to start with", p.none:IsShown() and p.none.title:GetText() == "Nothing watched yet" and not p.box:IsShown() and not p.foot:IsShown())
 for i = 10, 80 do NOW_AT[i] = 1000 W.add(i) end
 check("fifty at most", #W.list() == 50)
 HB.refresh()

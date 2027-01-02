@@ -6,7 +6,7 @@ local HB, IT, LV = ns.MarginHub, ns.MarginItems, ns.MarginLevel
 local S, coins, text = HB.S, HB.coins, HB.text
 local PW, PH, GAP = HB.PW, HB.PH, HB.GAP
 local TOP = 300
-local QUALITY = { [0] = "|cff9d9d9d", "|cffffffff", "|cff1eff00", "|cff0070dd", "|cffa335ee", "|cffff8000" }
+local QUALITY = ns.MarginUI.QUALITY
 local GREEN = "|cff6bd978"
 ns.MarginUI.onTheme(function(s) GREEN = s.green or GREEN end)
 local function grey(t) return S("grey") .. t .. "|r" end

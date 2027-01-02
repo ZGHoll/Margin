@@ -1,6 +1,6 @@
 -- /margin ah timer (12/23/2026): each one-click buy or post says where its time went, only while it's on.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginReport" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPlan", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginReport" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
 local MS, BQ, MH, MR = MarginShop, MarginBuyQueue, MarginHouse, MarginReport
 SlashCmdList.MARGINSCANNER("ah timer copy")
 check("nothing timed yet: it says how, and opens nothing", MR.times() == nil and MarginToolsHub == nil)

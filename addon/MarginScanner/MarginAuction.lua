@@ -254,7 +254,7 @@ MA.goldButton = goldButton
 local PANEL_W, PAD = 270, 12
 local function section(parent, label)
   local sct = CreateFrame("Frame", nil, parent)
-  sct.band = ns.MarginUI.band(sct, 22, 1, 1, true)   -- header band (1.7.13); square: mid-panel, not at a corner
+  sct.band = ns.MarginUI.band(sct, 22, 1, 1)   -- header band (1.7.13)
   sct.label = sct:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   sct.label:SetPoint("TOPLEFT", PAD, -8)   -- a pixel lower: centred in its band (1.7.21)
   ns.MarginUI.sectionLabel(sct.label, 10)   -- 1.9: a section label

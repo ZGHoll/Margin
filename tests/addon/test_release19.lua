@@ -49,7 +49,7 @@ check("cooldowns turned off by an older pick come back", UI.on("cds"))
 -- item names keep their colour, and the vendor price shows
 local real = GetItemInfo
 GetItemInfo = function(id) if id == 777 then return "Epic Thing", nil, 4, nil, nil, nil, nil, nil, nil, nil, 12345 end return real(id) end
-check("an epic is purple", MarginItems.colored(777):find("a335ee", 1, true) ~= nil, MarginItems.colored(777))
+check("an epic is purple", MarginItems.colored(777):find("c39aec", 1, true) ~= nil, MarginItems.colored(777))
 MarginItems.showItem(777)
 local facts = {}
 for _, f in ipairs(MarginItems.frame().card.facts) do facts[#facts + 1] = tostring(f[1].text) end

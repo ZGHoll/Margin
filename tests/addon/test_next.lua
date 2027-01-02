@@ -1,9 +1,9 @@
--- Next up on Home (12/29/2026): each line only when there's something, most gold first, buttons that only open pages,
--- right-click hides one for today, and the rest of Home fits under it.
+-- What's ready for you, on Plan (12/29/2026; arrows in its second row since 01/01/2027): each only when there's something, most gold
+-- first, clicks that only open pages, right-click hides one for today.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local A = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPlan", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(A .. f .. ".lua") end
 fireAll("PLAYER_LOGIN")
 local HB, d = MarginHub, MarginGold.db()
 d.house, d.startDone = "1:113", true
@@ -19,7 +19,9 @@ MarginCooldowns.list = function() return {} end
 check("nothing to do: no lines", keys() == "", keys())
 HB.open("home")
 local p = HB.pages.home.frame
-check("...and no panel: Home as it was", not p.next.shown and p.gold.shown and p.auctions.shown)
+local low = p.rows[2]
+local function arrows(r) local t = {} for _, b in ipairs(r) do if b:IsShown() then t[#t + 1] = b.x.key end end return table.concat(t, " ") end
+check("...and no such arrows", not arrows(low):find("next", 1, true), arrows(low))
 
 -- a sale that has arrived, one that hasn't, and gold seen in the mailbox
 local me = MarginBags.who()
@@ -54,28 +56,28 @@ ANS.sell.total = 9000
 check("under a gold in all: not worth a line", not keys():find("post"), keys())
 ANS.sell.total = 453700
 
--- on Home
+-- on Plan
 HB.refresh()
-check("the panel, four lines, and what it all comes to", p.next.shown and #p.next.L.rows == 4 and plain(p.h.under.text) == "ready for you" and plain(p.h.big.text) ~= "", #p.next.L.rows)
-check("Your auctions steps aside: its news is in there", not p.auctions.shown)
-local row = p.next.L.rows[1]
+check("four arrows first, and what it all comes to", arrows(low):find("^nextpost nextcd:mooncloth nextunder nextde") ~= nil and plain(low.label:GetText()):find("ready for you") ~= nil, arrows(low) .. " / " .. plain(low.label:GetText()))
+check("Your auctions after them only while there's room", not arrows(low):find("auctions") or #p.rows[2] >= 5)
 local went HB.showSell = function() went = "sell" end
-row.scripts.OnClick(row, "LeftButton")
-check("the line opens its page", went == "sell")
-row.act.scripts.OnClick(row.act)
+low[1].scripts.OnClick(low[1], "LeftButton")
+check("a click opens its page", went == "sell")
+low[1].scripts.OnEnter(low[1])   -- (the mock's timers run at once: the mouse has rested)
+check("the mouse resting on one: it's the big answer, its number and a sentence", p.on == "nextpost" and plain(p.big.name:GetText()) == "Post 4 things" and plain(p.big.unit:GetText()) == "from your bags" and plain(p.big.line:GetText()):find("^Dreamfoil") ~= nil, plain(p.big.line:GetText()))
+went = nil p.big.buttons[1].scripts.OnClick(p.big.buttons[1])
 check("so does its button", went == "sell")
 local cancels = 0 C_AuctionHouse = C_AuctionHouse or {} C_AuctionHouse.CancelAuction = function() cancels = cancels + 1 end
-for _, r in ipairs(p.next.L.rows) do if r.r.key == "under" then row = r end end
+local row for _, b in ipairs(low) do if b.x and b.x.hide == "under" then row = b end end
 row.scripts.OnClick(row, "LeftButton")
 check("undercut: only opens Auctions", HB.current() == "auctions" and cancels == 0, HB.current())
 HB.go("home")
-row = p.next.L.rows[1]
-row.scripts.OnClick(row, "RightButton")
-check("right-click: gone for today", not keys():find("post") and #p.next.L.rows == 3, keys())
+low[1].scripts.OnClick(low[1], "RightButton")
+check("right-click: gone for today", not keys():find("post") and not arrows(low):find("nextpost", 1, true), keys())
 NOW = NOW + 86400
 check("back tomorrow", keys():find("post") ~= nil, keys())
 d.homeNext = false HB.refresh()
-check("switched off: Home as it was", not p.next.shown and p.auctions.shown)
+check("switched off: none of them", not arrows(low):find("next", 1, true), arrows(low))
 d.homeNext = nil
 d.startDone = nil d.start = nil
 done()

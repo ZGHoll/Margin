@@ -41,29 +41,16 @@ function UI.houseMark(house)
   return house and ((UI.region() == "eu" and "eu:" or "") .. house) or nil
 end
 
--- Section header (1.9, 12/17/2026, "Option C"): where a lighter strip used to sit behind a title, there's now just a
--- hairline under it (the theme's line colour), so windows read as one clean panel. The strip itself stays as an
--- invisible anchor of the same size, so everything placed against it keeps its spot. inset: the frame's border.
-function UI.band(parent, height, inset, top, square)
+-- The strip behind a title: see-through since 1.9, and without its line since 2.1 (Zach, 01/01/2027: no lines, no boxes). Kept as an
+-- anchor of that size, so everything placed against it keeps its spot. inset: the frame's border.
+function UI.band(parent, height, inset, top)
   inset = inset or 1
   top = top or inset
   local t = parent:CreateTexture(nil, "BORDER")
   t:SetPoint("TOPLEFT", inset, -top)
   t:SetPoint("TOPRIGHT", -inset, -top)
   t:SetHeight(height)
-  t:SetColorTexture(UI.rgb("band", 0))
-  local line = parent:CreateTexture(nil, "BORDER")
-  line:SetPoint("BOTTOMLEFT", t, "BOTTOMLEFT", 0, 0)
-  line:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
-  line:SetHeight(1)
-  line:SetColorTexture(UI.rgb("line", 0.9))
-  t.line = line
-  UI.onTheme(function() line:SetColorTexture(UI.rgb("line", 0.9)) end)
-  -- the hairline shows and hides with the band (windows hide a band when its section isn't there)
-  local show, hide, shown = t.Show, t.Hide, t.SetShown
-  t.Show = function(self) show(self) line:Show() end
-  t.Hide = function(self) hide(self) line:Hide() end
-  t.SetShown = function(self, v) shown(self, v) line:SetShown(v) end
+  t:SetColorTexture(0, 0, 0, 0)
   return t
 end
 -- A divider: a 1 px line in the theme's line colour (1.9). horizontal: from (x1, y) to (x2, y); vertical when x2 is nil
@@ -133,6 +120,15 @@ end
 -- (local GOLD = MarginUI.C.gold) and the theme is copied into them in place when your settings load, before any
 -- window is built. Colour codes for text (UI.S) are strings, so files that use them register with UI.onTheme.
 -- A theme change takes a /reload. Green and red (profit, loss) and item quality colours never change.
+-- An item's rarity, a little softer than the game's own, as on the website: its blue and purple are hard to read on navy, its
+-- green shouts (Zach, 01/01/2027). Shaped like the game's ITEM_QUALITY_COLORS: r, g, b and hex.
+UI.RARITY = {}
+for q, h in pairs({ [0] = "9d9d9d", "ffffff", "76cf80", "7fb0ee", "c39aec", "ffa04d", "e6cc80", "5fc4ee" }) do
+  UI.RARITY[q] = { r = tonumber(h:sub(1, 2), 16) / 255, g = tonumber(h:sub(3, 4), 16) / 255, b = tonumber(h:sub(5, 6), 16) / 255, hex = "|cff" .. h }
+end
+UI.QUALITY = {}
+for q, c in pairs(UI.RARITY) do UI.QUALITY[q] = c.hex end
+
 UI.THEMES = {
   margin = {
     name = "Margin",
@@ -462,6 +458,37 @@ function UI.overlap(b) return pieces[b] and TIP - GAP or -6 end
 function UI.word(b, fs)
   words[b] = fs
   sit(b)
+end
+-- A strip that ends in a point, see-through at its left: a row's soft bar, and the row under the mouse (tip: gold, only at its point).
+function UI.strip(b, point, gold)
+  local o = { on = false }
+  local fill, tip = b:CreateTexture(nil, "BORDER", nil, 2), b:CreateTexture(nil, "BORDER", nil, 2)
+  local edge = gold and b:CreateTexture(nil, "BORDER", nil, 1) or nil
+  if edge then
+    edge:SetTexture(UI.MEDIA .. "ButtonTip")
+    edge:SetWidth(point)
+    edge:SetPoint("TOPLEFT", fill, "TOPRIGHT", 2, 0)
+    edge:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 2, 0)
+    UI.onTheme(function() local r, g, bl = UI.rgb("btnMain") edge:SetVertexColor(r, g, bl, 1) end)
+  end
+  tip:SetTexture(UI.MEDIA .. "ButtonTip")
+  tip:SetWidth(point)
+  fill:SetPoint("TOPLEFT")
+  fill:SetPoint("BOTTOMLEFT")
+  tip:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+  tip:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
+  function o.color(r, g, bl, a)
+    if fill.SetGradient and CreateColor then
+      fill:SetColorTexture(1, 1, 1, 1)
+      fill:SetGradient("HORIZONTAL", CreateColor(r, g, bl, 0), CreateColor(r, g, bl, a))
+    else fill:SetColorTexture(r, g, bl, a * 0.6) end
+    tip:SetVertexColor(r, g, bl, a)
+  end
+  function o.width(w) fill:SetWidth(math.max(1, w - point)) end
+  function o.stretch(inset) fill:SetPoint("BOTTOMRIGHT", -point - inset, 0) end   -- (as wide as what it sits on)
+  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) if edge then edge:SetShown(on) end end
+  o:SetShown(false)
+  return o
 end
 -- A light sheen over an arrow button under the mouse, in its shape.
 function UI.sheen(b, a)

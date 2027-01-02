@@ -4,7 +4,7 @@ dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local dir = (arg[0]:match("^(.*)/tests/") or ".") .. "/addon/MarginScanner/"
 local files = {}
 for _, f in ipairs({ "MarginAuction", "MarginBank", "MarginBuyQueue", "MarginCooldowns", "MarginCraftTime", "MarginDEQueue", "MarginDisenchant",
-    "MarginGold", "MarginHome", "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginHubLevel", "MarginHubCrates", "MarginHubGoal", "MarginHubMoney", "MarginHubFarms", "MarginFarm", "MarginWatch", "MarginRaidList", "MarginRequests", "MarginReport", "MarginLedger", "MarginMail", "MarginNote", "MarginProfession", "MarginRun", "MarginScanner",
+    "MarginGold", "MarginHome", "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubPlan", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginHubLevel", "MarginHubCrates", "MarginHubGoal", "MarginHubMoney", "MarginHubFarms", "MarginFarm", "MarginWatch", "MarginRaidList", "MarginRequests", "MarginReport", "MarginLedger", "MarginMail", "MarginNote", "MarginProfession", "MarginRun", "MarginScanner",
     "MarginSellQueue", "MarginSettings", "MarginShop", "MarginUI" }) do
   local h = io.open(dir .. f .. ".lua") if h then files[f] = h:read("a") h:close() end
 end
@@ -14,7 +14,7 @@ for name, src in pairs(files) do
   for k in src:gmatch('rgb%("(navy%d?)", *0%.9%d%)') do if k ~= "navy" then fills[#fills + 1] = name .. ":" .. k end end
   -- Blizzard's grey only for item quality (poor items), never as Margin's text grey
   for line in src:gmatch("[^\n]*9d9d9d[^\n]*") do
-    if not line:find("QUALITY", 1, true) and not line:find("Grey items", 1, true) then greys[#greys + 1] = name end
+    if not line:find("QUALITY", 1, true) and not line:find("ffffff\", \"76cf80", 1, true) and not line:find("Grey items", 1, true) then greys[#greys + 1] = name end
   end
   for n in src:gmatch("titleBand%([^)]-, *%d+, *(%d+)%)") do sizes[n] = (sizes[n] or 0) + 1 end
 end

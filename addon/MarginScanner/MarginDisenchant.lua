@@ -109,7 +109,7 @@ function DE.value(link)
 end
 
 -- ---------------------------------------------------------------- the tooltip
-local QUALITY = { [1] = "|cffffffff", [2] = "|cff1eff00", [3] = "|cff0070dd", [4] = "|cffa335ee" }
+local QUALITY = ns.MarginUI.QUALITY
 local GOLDC, GREYC, GREENC = "|cffd6b26a", "|cff9ba2b8", "|cff6bd978"
 ns.MarginUI.onTheme(function(S) GOLDC = S.gold GREYC = S.grey end)   -- colour theme
 

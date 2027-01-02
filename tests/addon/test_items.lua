@@ -255,11 +255,11 @@ local function colourOf(q, name)
   for i, x in ipairs(hits) do if x.name == name then return tostring(rows[i].name.text), x.kind end end
   return "missing"
 end
-check("a green item is green", colourOf("runecloth sh", "Runecloth Shoulders"):find("|cff1eff00Runecloth Shoulders", 1, true) == 1, colourOf("runecloth sh", "Runecloth Shoulders"))
+check("a green item is green", colourOf("runecloth sh", "Runecloth Shoulders"):find("|cff76cf80Runecloth Shoulders", 1, true) == 1, colourOf("runecloth sh", "Runecloth Shoulders"))
 check("a white one is white", colourOf("runecloth", "Runecloth"):find("|cffffffffRunecloth|r", 1, true) == 1, colourOf("runecloth", "Runecloth"))
-check("an epic is purple", colourOf("lionheart", "Lionheart Helm"):find("|cffa335ee", 1, true) == 1)
+check("an epic is purple", colourOf("lionheart", "Lionheart Helm"):find("|cffc39aec", 1, true) == 1)
 local text, kind = colourOf("runeclith sholders", "Runecloth Shoulders")
-check("a typo's match is coloured too", kind == "Did you mean" and text:find("|cff1eff00", 1, true) == 1, text)
+check("a typo's match is coloured too", kind == "Did you mean" and text:find("|cff76cf80", 1, true) == 1, text)
 local rows = typed("runecloth sh")
 check("an item has its icon, and its name starts after it", rows[1].icon.shown and rows[1].name.point[2] == 27, rows[1].name.point[2])
 rows = typed("gold ledger")

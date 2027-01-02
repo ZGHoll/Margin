@@ -232,37 +232,7 @@ end
 -- r.on (a tall row): picked, the whole row in gold light. opts.right: what a right-click on a row does. opts.lead: a first column that wide, before the icon (r.lead).
 local ROW, HIGH = 27, 37
 HB.TALL = HIGH
--- A strip that ends in a point, see-through at its left: a row's soft bar, and the row under the mouse (tip: gold, only at its point).
-local function strip(b, point, gold)
-  local o = { on = false }
-  local fill, tip = b:CreateTexture(nil, "BORDER", nil, 2), b:CreateTexture(nil, "BORDER", nil, 2)
-  local edge = gold and b:CreateTexture(nil, "BORDER", nil, 1) or nil
-  if edge then
-    edge:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
-    edge:SetWidth(point)
-    edge:SetPoint("TOPLEFT", fill, "TOPRIGHT", 2, 0)
-    edge:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 2, 0)
-    ns.MarginUI.onTheme(function() local r, g, bl = ns.MarginUI.rgb("btnMain") edge:SetVertexColor(r, g, bl, 1) end)
-  end
-  tip:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
-  tip:SetWidth(point)
-  fill:SetPoint("TOPLEFT")
-  fill:SetPoint("BOTTOMLEFT")
-  tip:SetPoint("TOPLEFT", fill, "TOPRIGHT")
-  tip:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
-  function o.color(r, g, bl, a)
-    if fill.SetGradient and CreateColor then
-      fill:SetColorTexture(1, 1, 1, 1)
-      fill:SetGradient("HORIZONTAL", CreateColor(r, g, bl, 0), CreateColor(r, g, bl, a))
-    else fill:SetColorTexture(r, g, bl, a * 0.6) end
-    tip:SetVertexColor(r, g, bl, a)
-  end
-  function o.width(w) fill:SetWidth(math.max(1, w - point)) end
-  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) if edge then edge:SetShown(on) end end
-  o:SetShown(false)
-  return o
-end
-HB.strip = strip
+local strip = ns.MarginUI.strip
 -- A small line of the last days' prices, w wide: newest at the right with a dot. draw(nil): nothing.
 function HB.spark(parent, w, h)
   local f = CreateFrame("Frame", nil, parent)
@@ -1098,7 +1068,7 @@ function HB.go(key, arg, back)
     made = nil
   end
   spec.frame:Show()
-  slide(spec, HB.growing and 0 or dir)
+  slide(spec, (HB.growing or HB.cover) and 0 or dir)
   HB.picked = nil
   HB.layoutStrip()
   layoutTabs()

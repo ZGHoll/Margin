@@ -436,11 +436,6 @@ function MU.make()
   f.info:ClearAllPoints()   -- (it hung off the button, which is narrower here)
   f.info:SetPoint("TOPLEFT", 8, -79)
   f.info:SetPoint("TOPRIGHT", -8, -79)
-  local r = f.rows[1]   -- the gold ring says it's the one on the button: the name gets the NEXT tag's room
-  r.tagBg:Hide()
-  r.name:ClearAllPoints()
-  r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
-  r.name:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
   -- where you are in the list: a slim bar at the right, there only when the list is longer than the window
   f.track = f:CreateTexture(nil, "ARTWORK")
   f.track:SetWidth(3)
@@ -479,7 +474,7 @@ function MU.shouldShow() return MU.on() and ns.MarginAuction ~= nil and ns.Margi
 -- Undercut, but you chose to leave it up.
 local function isKept(e) return S.skipped[key(e)] and not e.bidOnly and e.cheapest and not e.mineFirst and e.cheapest < e.mine or false end
 
--- "Cancel <item>"; a name too long for the button isn't cut off: the ringed row says which one it is.
+-- "Cancel <item>"; a name too long for the button isn't cut off: the row on the bar says which one it is.
 local ruler, wide = nil, {}
 local function labelFor(b, name)
   local t = "Cancel " .. name
@@ -510,20 +505,18 @@ local function drawList(f, B)
     if up and i == 1 or i > S.off + (up and 1 or 0) then
       local x = rawget(e, "view") or {}
       e.view = x
-      x.id, x.slot, x.e, x.edge = e.id, key(e), e, (isUnder[e] or isKept(e)) and REDC or false   -- (kept: the edge stays, dimmed)
+      x.id, x.slot, x.e, x.color = e.id, key(e), e, (isUnder[e] or isKept(e)) and REDC or nil   -- (kept: still red, dimmed)
       x.alpha = (isUnder[e] or e == up) and 1 or 0.68
       q[#q + 1] = x
     end
   end
   for i, s in ipairs(sales) do
     if listed + i > S.off + (up and 1 or 0) then
-      s.view = s.view or { id = s.item, label = s.name, slot = "sold" .. tostring(s.id), sale = s, edge = false, alpha = 0.68 }
+      s.view = s.view or { id = s.item, label = s.name, slot = "sold" .. tostring(s.id), sale = s, alpha = 0.68 }
       q[#q + 1] = s.view
     end
   end
   f.idle = not up
-  local first = f.rows[1]
-  for _, t in ipairs({ rawget(first, "ring") or false, rawget(first, "ring2") or false }) do if t then t:SetShown(up ~= nil) end end
   local long = total > room
   local inset = long and 9 or 4
   if f.inset ~= inset then

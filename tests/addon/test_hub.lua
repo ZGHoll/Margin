@@ -5,7 +5,7 @@ local ADDON = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubFan.lua")
-dofile(ADDON .. "MarginHubPages.lua") dofile(ADDON .. "MarginHubTrade.lua") dofile(ADDON .. "MarginHubWhere.lua") dofile(ADDON .. "MarginHubGoal.lua") dofile(ADDON .. "MarginHubMoney.lua")
+dofile(ADDON .. "MarginHubPages.lua") dofile(ADDON .. "MarginHubPlan.lua") dofile(ADDON .. "MarginHubTrade.lua") dofile(ADDON .. "MarginHubWhere.lua") dofile(ADDON .. "MarginHubGoal.lua") dofile(ADDON .. "MarginHubMoney.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
 dofile(ADDON .. "MarginHubBags.lua")
 dofile(ADDON .. "MarginHubNext.lua")
@@ -65,52 +65,24 @@ MarginShop.addTable({ make = { { 14046, 1, "Runecloth Bag" } }, buy = { { 14047,
 every("with data", { item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })
 HB.open("home")
 local home = HB.pages.home.frame
-check("four cards filled", home.cards[1].plain == "Runecloth Bag" and home.cards[3].plain == "Stratholme: Live" and home.cards[4].go ~= nil)
-check("two moves listed", #home.moves.L.data == 2, #home.moves.L.data)
-do   -- Scarlet Monastery's wings are too long for Plan
+local function plainly(t) return (tostring(t or ""):gsub("|T[^|]*|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function arrow(key, r) for _, b in ipairs(home.rows[r or 1]) do if b:IsShown() and b.x.key:find(key, 1, true) == 1 then return b end end end
+local function arrowsOn(r) local t = {} for _, b in ipairs(home.rows[r]) do if b:IsShown() then t[#t + 1] = b.x.key:match("^%a+") end end return table.concat(t, " ") end
+check("what pays, most gold first", arrowsOn(1) == "dungeon route craft flip", arrowsOn(1))
+check("the best one is the big answer", home.on == "dungeon" and plainly(home.big.name:GetText()) == "Stratholme: Live" and home.big.unit:GetText() == "an hour each", home.big.name:GetText())
+do   -- Scarlet Monastery's wings are too long for an arrow
   local b, runs = P.best["1:113"], d.runs
   local was = b.dungeon
   b.dungeon = { "Scarlet Monastery: Cathedral", 100000, 5, "36-40" }
-  d.runs = { { i = "Scarlet Monastery", w = "Scarlet Monastery: Library", secs = 2300, clear = 2240, value = 210000, start = now - 5000, b = {} } }
   HB.refresh(true)
-  check("Plan: SM: Cathedral on the card", home.cards[3].plain == "SM: Cathedral", home.cards[3].plain)
-  local seen = false
-  for _, p in pairs(home) do if type(p) == "table" and rawget(p, "L") and type(p.L) == "table" then for _, r in ipairs(p.L.data or {}) do seen = seen or tostring(r.name):find("SM: Library", 1, true) ~= nil end end end
-  check("Plan: SM: Library in your runs", seen)
-  home.cards[3].scripts.OnClick(home.cards[3])
+  check("Plan: the whole name big, and on its arrow as much as fits", plainly(HB.worth()[#HB.worth()].name) ~= "" and ({ ["SM: Cathedral"] = 1, ["Scarlet Monastery: Cathedral"] = 1 })[plainly(arrow("dungeon").name:GetText())] == 1, arrow("dungeon").name:GetText())
+  arrow("dungeon").scripts.OnClick(arrow("dungeon"))
   check("Plan: it still opens the dungeon", HB.current() == "dungeon")
   b.dungeon, d.runs = was, runs
   HB.open("home") HB.refresh(true)
 end
--- the Route card's map: the part the route runs through, filling the card and nothing outside it
-do
-  local layers, files, seen = C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo
-  C_Map.GetMapArtLayers = function() return { { tileWidth = 256, tileHeight = 256, layerWidth = 1002, layerHeight = 668 } } end
-  C_Map.GetMapArtLayerTextures = function() local t = {} for i = 1, 12 do t[i] = 1000 + i end return t end
-  C_MapExplorationInfo = { GetExploredMapTextures = function() return { { textureWidth = 300, textureHeight = 200, offsetX = 350, offsetY = 230, fileDataIDs = { 2001, 2002 } } } end }
-  local c, made = home.cards[4], {}
-  local was = c.CreateTexture
-  c.CreateTexture = function(...) local t = was(...) made[#made + 1] = t t.SetSize = function(s, w, h) s.W, s.H = w, h end t.SetTexCoord = function(s, a, b, e, f) s.u = { a, b, e, f } end t.SetTexture = function(s, f) s.file = f end return t end
-  local r = MarginRoutes[1]
-  c.zone(r.map, r, 2)
-  local area, out, own = 0, 0, 0
-  for _, t in ipairs(made) do
-    local x, y = t.point[2], t.point[3]
-    if x < -5.01 or y > 5.01 or x + t.W > -5 + 198.6 or -y + t.H > 92 - 5 + 0.01 then out = out + 1 end
-    if t.u[1] < 0 or t.u[2] > 1.001 or t.u[3] < 0 or t.u[4] > 1.001 then out = out + 1 end
-    if (t.file or 0) > 2000 then own = own + 1 else area = area + t.W * t.H end
-  end
-  check("route card: the map fills it", math.abs(area - 198.5 * 92) < 1, area)
-  check("route card: nothing outside it", #made > 0 and out == 0, out)
-  check("route card: with what you've explored", own > 0, own)
-  local n = #made
-  c.zone(r.map, r, 2)
-  check("route card: drawn once", #made == n)
-  c.CreateTexture = was
-  C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo = layers, files, seen
-end
-home.cards[1].scripts.OnClick(home.cards[1])
-check("a card opens its page", HB.current() == "craft")
+arrow("craft").scripts.OnClick(arrow("craft"))
+check("an arrow opens its page", HB.current() == "craft")
 local craft = HB.pages.craft.frame
 check("the craft's materials", #craft.L.data == 2 and #craft.T.data == 3)
 MarginShop.clear()
@@ -286,39 +258,6 @@ do   -- the three records side by side, and your own
   check("no boards: it says so", bp.empty:GetText():find("No full clears", 1, true) and not bp.rows[1]:IsShown())
   P.boards = was
 end
-do   -- Home's bottom row: cooldowns beside the shopping list, the zone's route where one has nothing (12/23/2026)
-  local h, d2 = HB.pages.home.frame, MarginGold.db()
-  local wasCds, wasShop, wasTiles, hereWas = d2.cds, d2.shop, d2.homeTiles, MarginRoute.routesHere
-  local function on(k) return h[k]:IsShown() and true or false end
-  local function draw() HB.open("home") HB.refresh(true) return (on("cds") and "c" or "") .. (on("shop") and "s" or "") .. (on("near") and "n" or "") .. (on("route") and "R" or "") end
-  d2.homeTiles = { gold = true, auctions = true, runs = true }   -- (the old home screen's own picks for these two don't count)
-  d2.cds = { ["Me-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 5 }, ["r:Transmute: Arcanite"] = { name = "Transmute: Arcanite", readyAt = time() + 100800 } },
-    ["Alt-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 9 }, saltshaker = { name = "Salt Shaker", readyAt = time() + 200000 } } }
-  MarginShop.clear() d2.shop = nil
-  MarginShop.add("MARGIN1;house=113;buy=2589x5,2592x2")
-  check("both: cooldowns and the shopping list", draw() == "cs", draw())
-  local c = h.cds.cells
-  check("the same one on two characters is one", c[1].name:GetText() == "Mooncloth" and c[1].state:GetText():find("2 ready", 1, true) ~= nil, c[1].state:GetText())
-  check("a transmute goes by what it makes, with its time", c[2].name:GetText() == "Arcanite" and c[2].state:GetText():find("1d 4h", 1, true) ~= nil, c[2].name:GetText())
-  check("what doesn't fit is counted", h.cds.note:GetText() == (c[3].name:IsShown() and "" or "+1 more"), h.cds.note:GetText())
-  check("the list says how many", h.shop.t:GetText():find("2 to buy", 1, true) ~= nil, h.shop.t:GetText())
-  h.shop.go.scripts.OnClick(h.shop.go) check("Open is the shopping list", HB.current() == "list")
-  HB.open("home") h.cds.scripts.OnMouseUp(h.cds) check("a click on cooldowns opens them", HB.current() == "yours")
-  MarginShop.clear() d2.shop = nil
-  check("no list: cooldowns alone, the whole width", draw() == "c" and h.cds:GetWidth() == HB.PW, draw())
-  d2.homeTiles.routes = true
-  MarginRoute.routesHere = function() return { { route = r1, est = 50000 } } end
-  check("no list, a route here: beside it", draw() == "cn" and h.near.go.text:GetText() == "Start", draw())
-  d2.cds = {}
-  check("neither: the routes as they were", draw() == "R", draw())
-  d2.cds = { ["Me-"] = { mooncloth = { name = "Mooncloth", readyAt = time() - 5 } } }
-  d2.homeRow = false
-  check("switched off in Settings: gone", draw() == "R", draw())
-  d2.homeRow = nil
-  MarginSettings.setFeature("cds", false) check("Cooldowns off in Features: gone", draw() == "R", draw()) MarginSettings.setFeature("cds", true)
-  d2.cds, d2.shop, d2.homeTiles, MarginRoute.routesHere = wasCds, wasShop, wasTiles, hereWas
-  HB.refresh(true)
-end
 do   -- Your crafts: both parts, either one alone, neither
   HB.open("yours")
   local yp = HB.pages.yours.frame
@@ -368,13 +307,6 @@ do   -- Cooldowns on other WoW accounts, from the app's Accounts.lua (12/25/2026
   check("the line and the rows say it", yp.C.data[2].name:find("Alt sub", 1, true) ~= nil)
   check("the toast name too", (function() for _, c in ipairs(CD.list()) do if c.acct == 2 then return c.char == "Thornwick Vale (Alt sub)" end end end)())
   CD.setAccountName(2, "") check("empty: back to Account 2", CD.accountName(2) == "Account 2" and d2.accountNames == nil)
-  -- Plan's row: the other account's Mooncloth is its own cell, after this account's
-  local h = HB.pages.home.frame
-  d2.homeTiles = d2.homeTiles or {}
-  HB.open("home") HB.refresh(true)
-  local c = h.cds.cells
-  check("not counted together", c[1].name:GetText() == "Mooncloth" and c[1].state:GetText():find("Ready", 1, true) and not c[1].state:GetText():find("2 ready", 1, true), c[1].state:GetText())
-  check("the other account's own cell, named", c[2].name:GetText():find("Account 2", 1, true) ~= nil or h.cds.note:GetText():find("more", 1, true) ~= nil, c[2].name:GetText())
   -- switched off: gone everywhere
   d2.cdOther = false
   check("switch off: only this account", #CD.list() == 1 and CD.list()[1].charKey == "Suln-")
@@ -524,13 +456,9 @@ do
   every("for the tooltips", { item = 2447, craft = "Runecloth Bag", flip = "Peacebloom", dungeon = "Stratholme: Live", route = r1.id })
   -- off for now: nothing shows an item, and a row with lines of its own still has them
   check("item tooltips are off", HB.ITEM_TIPS == false)
-  HB.open("home")
+  HB.open("moves")
   do
-    local c = HB.pages.home.frame.cards[1]
-    c.scripts.OnEnter(c)
-    check("a card shows none", shown == nil, shown)
-    c.scripts.OnLeave(c)
-    local L = HB.pages.home.frame.moves.L
+    local L = HB.pages.moves.frame.L
     local b, old = L.rows[1], L.data
     L.set({ { icon = 1, item = 765, name = "Silverleaf", go = function() end } })
     b.scripts.OnEnter(b)
@@ -563,18 +491,9 @@ do
     end
   end end
   check("item rows show their item (" .. seen .. ")", seen >= 10 and #bad == 0, table.concat(bad, "; "))
-  HB.open("home")
-  local h = HB.pages.home.frame
-  for i, id in ipairs({ 14046, 2447 }) do
-    h.cards[i].scripts.OnEnter(h.cards[i])
-    check("card " .. i .. " shows its item", shown == id, shown)
-    h.cards[i].scripts.OnLeave(h.cards[i])
-  end
-  h.cards[3].scripts.OnEnter(h.cards[3])
-  check("a dungeon's card has no item tooltip", shown == nil, shown)
-  h.cards[3].scripts.OnLeave(h.cards[3])
+  HB.open("moves")
   -- a list that changes under the mouse
-  local L, b = h.moves.L, h.moves.L.rows[1]
+  local L, b = HB.pages.moves.frame.L, HB.pages.moves.frame.L.rows[1]
   local old = L.data
   L.set({ { icon = 1, item = 2447, name = "Peacebloom" } })
   b.scripts.OnEnter(b)
@@ -585,10 +504,6 @@ do
   check("and goes with it", shown == nil and hidden)
   L.set(old)
   HB.open("item", 2447)
-  local it = HB.pages.item.frame
-  it.spot.scripts.OnEnter(it.spot)
-  check("the item page's own icon and name", shown == 2447, shown)
-  it.spot.scripts.OnLeave(it.spot)
   HB.ITEM_TIPS = false
 end
 -- the Raid page
@@ -984,9 +899,9 @@ do
   check("flips: how many sell, how far under", plain(f.D.data[1].sub) == "~64 a day" and plain(f.D.data[1].mid):find("51%% under"), plain(f.D.data[1].mid))
   check("flips: nothing made up for the rest", f.E.data[1].sub == nil and f.E.data[1].item == 702)
   f.D.data[1].go()
-  check("flips: opens the item with its deal", HB.current() == "flip" and HB.pages.flip.frame.h.name:GetText():find("Thing 701", 1, true), HB.pages.flip.frame.h.name:GetText())
+  check("flips: opens the item with its deal", HB.current() == "flip" and HB.pages.flip.frame.name:GetText():find("Thing 701", 1, true), HB.pages.flip.frame.name:GetText())
   HB.open("home")
-  check("flips: Home shows the best that sells every day", HB.pages.home.frame.cards[2].sub:GetText():find("51%% below"), HB.pages.home.frame.cards[2].sub:GetText())
+  do local x for _, a in ipairs(HB.worth()) do if a.key == "flip" then x = a end end check("flips: Plan shows the best that sells every day", x and x.line:find("^Listed 51%% under") ~= nil, x and x.line) end
   -- the price file's own: still there (with how many), gone, or not in a scan (how old it is)
   local STILL = { [2447] = "yes", [2448] = "no" }
   local wasStill = SC.still
@@ -998,7 +913,7 @@ do
   check("flips: one that's gone isn't shown", #f.D.data == 2 and #f.E.data == 3)
   check("flips: not in a scan: says when it was seen", plain(f.E.data[2].name) == "Gloves of the Bandit" and plain(f.E.data[2].sub) == "seen 2h ago", plain(f.E.data[2].sub))
   f.D.data[1].go()
-  check("flips: ...and opens with all of them", HB.pages.flip.frame.F.data[1].name == "All the cheap ones", HB.pages.flip.frame.F.data[1].name)
+  check("flips: ...and opens with all of them", HB.pages.flip.frame.facts[2][1] == "All the cheap ones" and HB.pages.flip.frame.facts[1][1]:find("^Profit on all 73") ~= nil, HB.pages.flip.frame.facts[2][1])
   SC.still, B.flips, MarginPrices.time = wasStill, {}, nil
   deals = { { id = 703, low = 10000, usual = 20000, gain = 9000 } }
   HB.open("flips")
@@ -1007,7 +922,7 @@ do
   HB.open("flips")
   check("flips: a scan that found none says so", #f.L.data == 0 and f.L.empty:GetText():find("No good flips", 1, true) and f.box.label:GetText():find("your scan", 1, true), f.box.label:GetText())
   HB.open("flip", 701)
-  check("flips: one that's gone by now says so", HB.pages.flip.frame.h.name:GetText() == "Thing 701" and HB.pages.flip.frame.h.sub:GetText():find("Not among", 1, true), HB.pages.flip.frame.h.name:GetText())
+  check("flips: one that's gone by now says so", HB.pages.flip.frame.name:GetText() == "Thing 701" and HB.pages.flip.frame.unit:GetText():find("Not among", 1, true), HB.pages.flip.frame.name:GetText())
   errs("flips from your scan")
   d.recipes, d.cds, B.crafts, B.flip, B.flips, MA.normal, IT.today, SC.deals, IT.hist, IT.name = (unpack or table.unpack)(keep, 1, 10)
   MarginHouse.rev = MarginHouse.rev + 1
@@ -1026,11 +941,11 @@ do
   check("flips: just one needs no count", not txt(r[2]):find(" for "), txt(r[2]))
   check("flips: an older price file still reads", txt(r[3]) == "30% below normal", txt(r[3]))
   HB.open("flip", "Crimson Silk Robe")
-  local F = HB.pages.flip.frame.F.data
-  check("a flip's page: the listing, then the profit on all of it", F[1].name == "All the cheap ones" and F[2].name:find("on all 19", 1, true), F[2].name)
-  check("and its price is for one", HB.pages.flip.frame.h.under:GetText():find("^each, normally"), HB.pages.flip.frame.h.under:GetText())
+  local F = HB.pages.flip.frame.facts
+  check("a flip's page: the listing, then the profit on all of it", F[2][1] == "All the cheap ones" and F[1][1]:find("on all 19", 1, true), F[1][1])
+  check("and its price is for one", HB.pages.flip.frame.unit:GetText():find("^each, 36%% under its usual") ~= nil, HB.pages.flip.frame.unit:GetText())
   HB.open("home")
-  check("Home's flip says how many", HB.pages.home.frame.cards[2].sub:GetText():find("for 19", 1, true), HB.pages.home.frame.cards[2].sub:GetText())
+  do local x for _, a in ipairs(HB.worth()) do if a.key == "flip" then x = a end end check("Plan's flip says how many", x and x.unit == "for 19 of them", x and x.unit) end
   B.crafts = { { "A", 34300, "Leatherworking", 300, 1, 11, 1, 2, {}, 412 }, { "B", 335200, "Blacksmithing", 300, 1, 12, 1, 2, {}, 4 }, { "C", 1, "Tailoring", 0, 1, 13, 1, 2, {}, -1 }, { "D", 1, "Tailoring", 0, 1, 14, 1, 2, {} } }
   HB.open("crafts") r = rowsOf("crafts")
   check("crafts say how many sell", txt(r[1]) == "~41 a day" and txt(r[2]) == "under 1 a day" and txt(r[3]) == "" and txt(r[4]) == "", txt(r[1]) .. "/" .. txt(r[2]))
@@ -1191,7 +1106,7 @@ do
   check("the pick is remembered", two.on and big() == "Long Spire")
   level = 20
   half.scripts.OnClick(half)
-  check("level 20, half an hour: only its own dungeons, close by", names() == "Low Mine" and p.box.label:GetText():find("CLOSE", 1, true) ~= nil and #p.L.rows == full, names())
+  check("level 20, half an hour: only its own dungeons, close by", names() == "Low Mine" and p.box.label:GetText():lower():find("close", 1, true) ~= nil and #p.L.rows == full, names())
   level = 54
   one.scripts.OnClick(one)
   check("two levels short is close enough, as on the site", big() == "Long Spire" and names() == "Long Spire,Tiny Hall", names())
@@ -1280,15 +1195,15 @@ do
   DB.deals = { ["1:113"] = {} }
   for i = 1, 8 do DB.deals["1:113"][i] = { t = NOW - 60, p = "" } end
   HB.open("home") HB.refresh()
-  local c = HB.pages.home.frame.cards[2]
-  check("bought up since: Home doesn't offer it either", c.plain == "-" and (c.sub:GetText() or ""):find("no good flip", 1, true) ~= nil, tostring(c.plain))
+  local function theFlip() for _, a in ipairs(HB.worth()) do if a.key == "flip" then return a end end end
+  check("bought up since: Plan doesn't offer it either", theFlip() == nil)
   local gear = C_Item.GetItemInfoInstant
   C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, id == 10214 and 4 or 7 end
   P.best["1:113"].flips = { { "Elegant Gloves of Shadow Wrath", 77452, 36, 2, 10214, 80000, 124975, 8, 2, 160000 }, { "Elegant Gloves of the Monkey", 6000, 40, 2, 10214, 12000, 20000, 8, 1, 12000 } }
   P.best["1:113"].flip = P.best["1:113"].flips[1]
   HB.open("flips") HB.open("home") HB.refresh()
-  c.go()
-  check("a click on it opens that version, not the last one of the same item", (HB.pages.flip.frame.h.name:GetText() or ""):find("Shadow Wrath", 1, true) ~= nil, HB.pages.flip.frame.h.name:GetText())
+  theFlip().go()
+  check("a click on it opens that version, not the last one of the same item", (HB.pages.flip.frame.name:GetText() or ""):find("Shadow Wrath", 1, true) ~= nil, HB.pages.flip.frame.name:GetText())
   -- blue gear in several versions: the scan can't say which, so the file's own stays
   local blue = { "Green Lens of Magic", 21190, 41, 3, 10504, 11800, 19856 }
   C_Item.GetItemInfoInstant = function(id) return id, "", "", "", 1, id == 10504 and 4 or 7 end

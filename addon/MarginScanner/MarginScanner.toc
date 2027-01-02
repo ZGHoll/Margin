@@ -71,6 +71,7 @@ MarginHubGoal.lua
 MarginHubMoney.lua
 MarginHubFarms.lua
 MarginHubWhere.lua
+MarginHubPlan.lua
 MarginRaidList.lua
 MarginRequests.lua
 MarginReport.lua

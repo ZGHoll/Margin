@@ -35,7 +35,7 @@ check("button casts Disenchant on the best item (no /use that could equip it)", 
   B and B:GetAttribute("type"))
 check("one press per item (key down)", B ~= nil)
 local DQ = MarginToolsDisenchant
-check("1.7.21: the item up next sits at the bottom with the gold edge", DQ.rows[1].entry.id == 1001 and DQ.rows[1].edge.shown and DQ.rows[2].entry.id == 1002)
+check("1.7.21: the item up next is the first, on the bar", DQ.rows[1].entry.id == 1001 and DQ.rows[1].bar.on and DQ.rows[2].entry.id == 1002)
 check("button names it", tostring(B.text.text):find("^Disenchant ") ~= nil, B.text.text)
 -- 8 Dec, snappy: the cast succeeding moves the button to the next item at once (before the bags catch up)
 do

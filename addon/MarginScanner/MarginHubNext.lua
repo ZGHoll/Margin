@@ -1,6 +1,6 @@
--- Margin Tools: Next up, on Home (Zach's pick, 12/29/2026). What brings you gold right now, most first: sales waiting in the
--- mail, a ready cooldown, undercut auctions, things to post, things to disenchant. Its buttons only open pages: nothing buys,
--- posts or cancels from here. Right-click a line: hidden for today. The whole panel: Settings > Look.
+-- Margin Tools: what's ready for you, on Plan (Zach's pick, 12/29/2026). What brings you gold right now, most first: sales waiting in
+-- the mail, a ready cooldown, undercut auctions, things to post, things to disenchant. Its buttons only open pages: nothing buys,
+-- posts or cancels from here. Right-click one: hidden for today. All of it: Settings > Look.
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local HB, IT = ns.MarginHub, ns.MarginItems
 local S, coins, text = HB.S, HB.coins, HB.text
@@ -111,44 +111,28 @@ local function bags(out)
       sub = #list == 1 and "it's in your bags" or names(list, ROOM), gold = A.sell.total, act = "Show", go = function() HB.showSell() end }
   end
   if #A.de > 0 and A.de.total >= LEAST then
-    out[#out + 1] = { key = "de", icon = "Interface\\Icons\\INV_Enchant_Disenchant", name = "Disenchant " .. (#A.de == 1 and name(A.de[1].id) or #A.de .. " things"),
+    out[#out + 1] = { key = "de", icon = "Interface\\Icons\\INV_Enchant_Disenchant", name = "Disenchant " .. (#A.de == 1 and name(A.de[1].id) or #A.de .. " things"), short = #A.de > 1 and "Disenchant " .. #A.de or nil,
       sub = "worth more in dust than sold", gold = A.de.total, act = "Open", go = function() ns.MarginDEQueue.open() end }
   end
 end
 
+-- As Plan's big answer says them: a sentence, what its number is, and whose picture (MarginHubPlan.lua).
+local SAYS = { mail = { "gold", function(l) return (l.mid or "") ~= "" and l.mid:gsub("(%d+)d$", "%1 days"):gsub("(%d+)h$", "%1 hours"):gsub(" 1 (%a+)s$", " 1 %1") or "waiting for you" end, "Sold at the auction house. Take the gold out at any mailbox." },
+  under = { "trade", function() return "in all of it" end }, post = { "trade", function() return "from your bags" end }, de = { "prices", function() return "in dust and shards" end } }
+local function said(l)
+  local x = SAYS[l.key]
+  l.section = x and x[1] or "crafting"
+  l.unit = x and x[2](l) or "profit"
+  l.say = x and x[3] or l.sub and l.sub:gsub("^%l", string.upper) .. "." or ""
+end
 -- The lines, most gold first, and what they come to.
 function HB.nextLines()
   local out, total = {}, 0
   if ns.MarginUI.on("ah") then mail(out) undercut(out) bags(out) end
   cooldowns(out)
   local keep = {}
-  for _, l in ipairs(out) do if not hidden(l.key) then keep[#keep + 1] = l total = total + (l.gold or 0) end end
+  for _, l in ipairs(out) do if not hidden(l.key) then said(l) keep[#keep + 1] = l total = total + (l.gold or 0) end end
   for i, l in ipairs(keep) do l.at = i end
   table.sort(keep, function(a, b) if (a.gold or 0) ~= (b.gold or 0) then return (a.gold or 0) > (b.gold or 0) end return a.at < b.at end)
   return keep, total
-end
-
-local MAX = 5
-function HB.buildNext(p)
-  local b = HB.panel(p, 0, 0, HB.PW, 36 + MAX * HB.TALL, "Next up")
-  b.L = HB.rows(b, { n = MAX, valueW = 100, tall = true, act = 62, right = function(r) HB.hideNext(r.key) HB.refresh() end })
-  return b
-end
--- At y with this much room: how high it is (0: nothing to do, or no room for a line).
-function HB.drawNext(b, y, room, fresh)
-  local lines = HB.nextLines()
-  local n = math.min(#lines, MAX, math.floor((room - 36) / HB.TALL))
-  b:SetShown(n > 0)
-  if n <= 0 then return 0 end
-  b:ClearAllPoints()
-  b:SetPoint("TOPLEFT", 0, -y)
-  b:SetHeight(36 + n * HB.TALL)
-  b.L.show(n)
-  for _, l in ipairs(lines) do
-    l.value = l.gold and l.gold > 0 and (l.plus and GREEN .. "+" .. coins(l.gold) .. "|r" or coins(l.gold)) or ""
-    if l.sub then l.sub = grey(l.sub) end
-  end
-  ns.MarginUI.setText(b.note, n < #lines and grey(n .. " of " .. #lines) or "")   -- (what they come to is at the top of the page)
-  b.L.set(lines, not fresh)
-  return 36 + n * HB.TALL
 end
