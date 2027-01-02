@@ -7,15 +7,13 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 Zach picked "One answer" of four layouts. Live since 01/01/2027. What each part does: DECISIONS.md ("Plan is one answer"), NEWLOOK.md. Test: `tests/browser/test_answer.py`.
 
-**Waits on Zach, two things about the addon's window (01/01/2027):**
-- **Fan with Bar is built, to try in game** ("Build out the Fan with Bar so i can test it"): branch `fan` (worktree `Margin-fan`, from hub-ideas), merged into `certified` and in Zach's game folder (**restart the game**: new files `MarginHubFan.lua`, `Media/Seam.tga`).
-  Not in hub-ideas or next-three until he says so. It opens on the fan (six slanted pictures with every page's name, four arrows for your own things); inside a page the sections are a strip along the top, each picture right into its arrow's point
-  ("the backgrounds don't extend the whole way to the end of the arrow"); six list pages (Best crafts, Routes, Market, Flips, Price moves, Best dungeons) show the row under the mouse big on top; what's under the mouse is explained at the bottom left; Fold up makes it a bar that
-  stays through a `/reload` and that Esc leaves alone. The one search box is in the header (Home's is gone). Window 860 x 580, pages 824 wide (`HB.PW`): every page lays itself out from that.
-  How the pictures get their shape: `Texture:SetVertexOffset` with eight texture coordinates (`cut` in MarginHubFan.lua). **Not seen in the real game yet:** the slanted edges, the soft seams, a bar near the screen's bottom edge, a controller. `tests/addon/test_fan.lua`.
-  Once he likes it: the sidebar's pictures (`Media/Nav*.tga` but NavSettings) can go, and DECISIONS.md gets its line.
-- **Shorter menus, mocked up** ("I think we need to condense our menus in the addon. Less to click through, more obvious options?"): six sections (Plan, Crafting, Farm, Prices, Buy & sell, Gold) with 11 pages instead of 26 (Settings not counted), nothing lost.
-  In #mockups and `8 Mockups and tests/Shorter menus, addon`. Requests and cooldowns go into Crafts; Price moves and Watching become picks on Market; Leaderboards go beside your own runs; Your nodes onto a route's page. Nothing of it is built.
+**Waits on Zach: try the addon's new window in game (01/01/2027).** Six sections and the fan they open on, built into the real addon: branch `fan` (worktree `Margin-fan`, from hub-ideas), merged into `certified` and in Zach's game folder (**quit WoW and reopen it**: new files `MarginHubFan.lua`, `MarginHubTrade.lua`, `MarginHubWhere.lua`, `MarginHubMoney.lua`, `Media/Seam.tga`).
+Not in hub-ideas or next-three until he says so. What and why: DECISIONS.md ("Six sections in the addon's window"). Pictures: `8 Mockups and tests/Shorter menus, built`. Tests: `test_six.lua` (sections, picks, the new pages, search), `test_fan.lua` (the fan, strip, bar), `test_hub.lua`.
+- Where things went: Gathering, Dungeons, Solo farms, Runs and Leaderboards are Farm; Shopping list, Your bags, Auctions, Disenchant and Raid are Buy & sell; Flips is "Buy low"; Price moves and Watching are picks on Market; Your crafts is Cooldowns on Crafts; gold per hour, the auction ledger, the week and the goal open from Gold's one page; Your nodes from "In this zone".
+- How: `HB.add(section, { tab = , pick = true })` is a page that is one of a tab's picks, `HB.picks(tab, {...})` their words and order, `HB.tabOf(key)` the tab a page belongs to. Another kind of farm goes in with `HB.farmKinds` and `HB.farmRow`.
+- **When it goes into next-three:** add Skins to `HB.farmKinds`/`farmRow` and to Farm's picks; the kinds on Price moves sit where the picks are now, so they move into the panel; hub-ideas' newest commit (Real Quick on the finished-dungeon card) is missing there too. Then the sidebar's pictures (`Media/Nav*.tga` but NavSettings) can go.
+- **Not seen in the real game yet:** the slanted edges, the soft seams, a bar near the screen's bottom edge, a controller, the three buttons on Buy & sell at the auction house. How the pictures get their shape: `Texture:SetVertexOffset` with eight texture coordinates (`cut` in MarginHubFan.lua).
+- Real Quick's line on the card after a dungeon ("All 7 Reals" with a green check, or who wasn't looted) is in the game folder too, for the next dungeon run.
 
 ## Margin's Discord (12/23/2026)
 
