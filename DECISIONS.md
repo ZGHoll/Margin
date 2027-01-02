@@ -251,6 +251,9 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **A page's buttons have one spot, and a list's button is on its row** (01/01/2027, Zach: "Could button placement be better?", then "Go with 2, but I think on the line of the item it'll need to stand out a bit more."; in the test build, goes out with the window below). They were in five places, mostly at the bottom on top of the footer's own. Now every page starts the same
+  way: its name, its number, one line, and its buttons at the right across from the name (`h.acts`, `HB.acts`). The bottom is only for the auction house, Scan and Sync. On a list the one thing you can do with a row ("Add to list", "Start route") is a button on the row under your mouse, in the solid colour of the main buttons: an exception to "one solid button per window", because Zach wanted it to
+  stand out. A click on the row itself opens it. It never gets smaller while your mouse is on it, so a second click lands.
 - **The addon's window without boxes, and the ten changes with it** (01/01/2027, Zach: "Let's make the addon look and feel a bit better", "Mock up all ten", then "Build all ten" to the live demo; in the test build, goes out with 2.1 once Zach has tried it). No panels,
   frames or lines: the page's own picture melts in behind all of it, with a small gap under the sections (Zach), and everything stands on the page's edges. **One highlight a list**, navy with a gold point, that glides to the row you're on. Plan is the website's "one answer": the best thing fills the page, two rows of arrows under
   it ("Pays most", "Ready for you"), resting the mouse on one swaps it in, a click opens it; the cards, tiles and number panels are gone. An item's price runs across its page, side to side. Market has ten days on every row. Sell, Buy, Auctions, Disenchant and Cooldowns use the same rows: no grey, no gold frame, no NEXT tag (the bar
