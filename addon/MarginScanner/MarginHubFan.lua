@@ -418,6 +418,13 @@ end
 -- ---------------------------------------------------------------- the fan
 local K, FH, LY = 44, 478, 300   -- how far a panel leans, how high it is, where its pages start
 local NY, VY = 228, 258           -- where its name is, and what it has for you
+local WIDER, CLOSER, MOVE = 90, 0.07, 0.24   -- the one under the mouse: how much wider at the most, how much closer its picture comes, how long it takes
+local function part(b)   -- the part of its picture a panel shows right now
+  local a = ART[b.key]
+  local l, r, u, d = crop(b.file, b.w / FH, a[2], a[3])
+  local x, y = (r - l) * CLOSER * b.near / 2, (d - u) * CLOSER * b.near / 2
+  return l + x, r - x, u + y, d - y
+end
 local LINE, MOST = 30, 5
 -- What each section has for you now, in two or three words (nil: nothing to say).
 local LIVE = {}
@@ -456,7 +463,7 @@ function HB.grow(b, go)
   local f, a = HB.window(), ART[b.key]
   local file = a and IT.art(a[1])
   HB.settleGrow()
-  if not (UI.motion() and file and f:IsShown() and b.w) then go() return end
+  if not (UI.motion() and file and b.file == file and f:IsShown()) then go() return end
   local g = f.grow
   if not g then
     g = CreateFrame("Frame", nil, f)
@@ -471,11 +478,12 @@ function HB.grow(b, go)
   g:SetAlpha(1)
   g:Show()
   local x, w, ul, lr = b.x, b.w, b.first and 0 or K, b.last and 0 or K
-  local l0, r0, u0, d0 = crop(file, w / FH, a[2], a[3])
+  local l0, r0, u0, d0 = part(b)
   local l1, r1, u1, d1 = crop(file, (W - 2) / FH, 0.5, a[3])
   HB.growing = true
   UI.tween("grow", 0, 1, 0.18, function(k)
-    local m = 1 - k
+    local m, v = 1 - k, 1 - 0.1 * k   -- (as bright as the panel was under the mouse)
+    g.art:SetVertexColor(v, v, v)
     cut(g.art, g, x * m, 0, w * m + (W - 2) * k, FH, ul * m, 0, 0, lr * m, l0 * m + l1 * k, r0 * m + r1 * k, u0 * m + u1 * k, d0 * m + d1 * k)
   end, function()
     HB.growing, HB.cover = false, true
@@ -540,6 +548,64 @@ local function word(parent, size)   -- a word that's a button, at the left of it
   rest()
   return b
 end
+-- The panel under the mouse grows and the others make room (Zach, 01/01/2027: "Enlarge the hovered panel?"), each only as far
+-- as its own words leave it, so nothing gets cut. w: how wide a panel is now, to: where it's going; near: 1 = the one under the mouse.
+local function rooms(b, w) for _, x in ipairs(b.all) do x:SetWidth(w - K - 16) end end
+local function spread(p)   -- every panel as it is right now: its picture, the line beside it, where its words stand
+  local x, n = 0, #p.on
+  for i, b in ipairs(p.on) do
+    local l, r = i > 1 and K or 0, i < n and K or 0
+    b.x = x
+    if b.file then
+      local v = p.over == b and not UI.motion() and 1 or 0.84 + 0.16 * b.near - 0.22 * b.back
+      b.art:SetVertexColor(v, v, v)
+      cut(b.art, p.back, x, 0, b.w, FH, l, 0, 0, r, part(b))
+    end
+    b:SetPoint("TOPLEFT", x + l / 2, 0)
+    b:SetSize(b.w - l / 2 - r / 2, FH)
+    local s = p.lines[i - 1]
+    if s then
+      s:SetStartPoint("TOPLEFT", p.seams, x + K - GAP / 2, 0)
+      s:SetEndPoint("TOPLEFT", p.seams, x - GAP / 2, -FH)
+    end
+    x = x + b.w - K + GAP
+  end
+end
+local function goals(p, near)   -- how wide each should be with the mouse on that one (nil: on none)
+  local spare = 0
+  for _, b in ipairs(p.on) do if b ~= near then spare = spare + b.spare end end
+  local more = near and math.min(WIDER, spare) or 0
+  local moves = false
+  for _, b in ipairs(p.on) do
+    local w = b == near and p.w + more or p.w - (spare > 0 and more * b.spare / spare or 0)
+    if math.abs(w - b.to) > 0.01 then moves = true end
+    b.to = w
+  end
+  return moves
+end
+local function aim(p, near)
+  if not UI.motion() then near = nil end
+  if not goals(p, near) and near == (p.near or nil) then return end
+  p.near = near or false
+  for _, b in ipairs(p.on) do
+    b.w0, b.near0, b.back0 = b.w, b.near, b.back
+    rooms(b, math.min(b.w, b.to))
+  end
+  UI.tween("fan", 0, 1, MOVE, function(k)
+    for _, b in ipairs(p.on) do
+      b.w = b.w0 + (b.to - b.w0) * k
+      b.near = b.near0 + ((b == p.near and 1 or 0) - b.near0) * k
+      b.back = b.back0 + ((p.near and b ~= p.near and 1 or 0) - b.back0) * k
+    end
+    spread(p)
+  end, function() for _, b in ipairs(p.on) do rooms(b, b.to) end end)
+end
+local function still(p)   -- as they stand with no mouse on them, at once
+  UI.drop("fan")
+  p.near, p.over = false, false
+  for _, b in ipairs(p.on) do b.w, b.to, b.near, b.back = p.w, p.w, 0, 0 rooms(b, p.w) end
+  spread(p)
+end
 local function buildFan(p)
   p:ClearAllPoints()   -- (the whole window under the header, edge to edge)
   p:SetPoint("TOPLEFT", p:GetParent(), "TOPLEFT", -17, TOP + 8 - HEAD)
@@ -556,19 +622,23 @@ local function buildFan(p)
     t:SetHeight(FH * (z[2] - z[1]))
     fade(t, "VERTICAL", "navy", z[4], z[3])
   end
-  p.panels, p.lines, p.sig = {}, {}, ""
+  p.panels, p.lines, p.sig, p.on, p.w, p.near, p.over = {}, {}, "", {}, 0, false, false
+  p.back:SetScript("OnHide", function() still(p) end)
   for i, key in ipairs(FAN) do
     local b = CreateFrame("Button", nil, p)
     b:SetFrameLevel(p.back:GetFrameLevel() + 2)
     b.key = key
     b.art = p.back:CreateTexture(nil, "BORDER")
     b.art:SetVertexColor(0.84, 0.84, 0.84)
-    b.lit = function(on) local v = on and 1 or 0.84 b.art:SetVertexColor(v, v, v) end
+    b.lit = function(on)   -- the mouse came onto it or a word of it, or went
+      if on then p.over = b elseif p.over == b then p.over = false end
+      if not UI.motion() then local v = on and 1 or 0.84 b.art:SetVertexColor(v, v, v) return end
+      if on then aim(p, b) else C_Timer.After(0.05, function() if not p.over then aim(p) end end) end   -- (onto one of its words: it stays)
+    end
     b:SetScript("OnEnter", function() b.lit(true) end)
     b:SetScript("OnLeave", function() b.lit(false) end)
-    b:SetScript("OnHide", function() b.lit(false) end)
     local function open() HB.grow(b, function() HB.section(key) end) end
-    b.x, b.w, b.first, b.last = 0, false, false, false
+    b.x, b.w, b.to, b.near, b.back, b.spare, b.file, b.first, b.last = 0, 0, 0, 0, 0, 0, false, false, false
     b:SetScript("OnClick", function() UI.click() open() end)
     HB.says(b, function() return sectionSays(key) end)
     b.name = word(b, 21)
@@ -576,7 +646,8 @@ local function buildFan(p)
     b.name.go = open
     b.now = text(b, 13)
     b.pages = {}
-    for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) end
+    b.all = { b.name }
+    for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) b.all[j + 1] = b.pages[j] end
     p.panels[i] = b
     p.lines[i] = p.seams.CreateLine and p.seams:CreateLine(nil, "ARTWORK") or false
     if p.lines[i] then
@@ -595,39 +666,23 @@ local function layoutFan(p)
   end
   sig = table.concat(sig, " ")
   local n = #on
-  local w = (W - 2 + (n - 1) * (K - GAP)) / n
+  p.on, p.w = on, (W - 2 + (n - 1) * (K - GAP)) / math.max(1, n)
   for i, b in ipairs(on) do   -- (the files a dungeon's picture is in can come late: looked at every time)
-    local a = ART[b.key]
-    local file = a and IT.art(a[1])
-    b.art:SetShown(file ~= nil)
-    b.x, b.w, b.first, b.last = (i - 1) * (w - K + GAP), w, i == 1, i == n
-    if file then
-      b.art:SetTexture(file)
-      cut(b.art, p.back, b.x, 0, w, FH, i > 1 and K or 0, 0, 0, i < n and K or 0, crop(file, w / FH, a[2], a[3]))
-    end
+    b.file = ART[b.key] and IT.art(ART[b.key][1]) or false
+    b.first, b.last = i == 1, i == n
+    b.art:SetShown(b.file ~= false)
+    if b.file then b.art:SetTexture(b.file) end
   end
-  for i, l in ipairs(p.lines) do
-    if l then
-      local b = on[i + 1]
-      l:SetShown(b ~= nil)
-      if b then
-        l:SetStartPoint("TOPLEFT", p.seams, b.x + K - GAP / 2, 0)
-        l:SetEndPoint("TOPLEFT", p.seams, b.x - GAP / 2, -FH)
-      end
-    end
-  end
-  if sig == p.sig then return end
-  p.sig = sig
-  for i, b in ipairs(on) do
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", b.x + (i > 1 and K / 2 or 0), 0)
-    b:SetSize(w - (i > 1 and K / 2 or 0) - (i < n and K / 2 or 0), FH)
-  end
+  for i, l in ipairs(p.lines) do if l then l:SetShown(on[i + 1] ~= nil) end end
+  if sig ~= p.sig then
+    p.sig = sig
+    for _, b in ipairs(on) do b:ClearAllPoints() end
+    still(p)
+  else spread(p) end
 end
-local function put(b, w, x, y, h)   -- a word at x of the fan, its middle at y; the panel's own left edge leans
+local function put(b, w, x, y)   -- a word at x of its panel, its middle at y; the panel's own left edge leans
   w:ClearAllPoints()
   w:SetPoint("LEFT", b, "TOPLEFT", x - (b.first and 0 or K / 2), -y)
-  w:SetWidth(h)
 end
 local function refreshFan(p)
   HB.notes()
@@ -637,13 +692,14 @@ local function refreshFan(p)
   for _, b in ipairs(p.panels) do
     if b:IsShown() then
       local function at(y) return b.first and 17 or 13 + K * (1 - y / FH) end
-      local room = b.w - K - 16
       setText(b.name.text, SECTION[b.key][1])
+      local widest = b.name.text:GetStringWidth()
       b.name.words = sectionSays(b.key)
-      put(b, b.name, at(NY), NY, room)
+      put(b, b.name, at(NY), NY)
       b.now:ClearAllPoints()
       b.now:SetPoint("LEFT", b, "TOPLEFT", at(VY) - (b.first and 0 or K / 2), -VY)
       setText(b.now, live(b.key))
+      widest = math.max(widest, b.now:GetStringWidth())
       local rows = {}
       if b.key == "plan" then   -- what's ready for you, each straight to where you do it
         for _, l in ipairs(lines) do
@@ -664,11 +720,15 @@ local function refreshFan(p)
           l.go, l.words = r[2], r[3]
           l.text:SetPoint("RIGHT")
           setText(l.text, r[1])
-          put(b, l, at(y), y, room)
+          put(b, l, at(y), y)
+          widest = math.max(widest, HB.wide(r[1], 13))
         end
       end
+      b.spare = math.max(0, p.w - K - 16 - widest - 2)   -- (a word too long for it anyway: it gives nothing)
     end
   end
+  if p.near then aim(p, p.near) end   -- (its words changed under the mouse)
+  for _, b in ipairs(p.on) do rooms(b, math.min(b.w, b.to)) end
 end
 HB.add("all", { key = "all", hidden = true, label = "All", build = buildFan, refresh = refreshFan })
 

@@ -228,4 +228,49 @@ do
   check("folding makes nothing new", #FRAMES == n, #FRAMES - n)
   errs("at the end")
 end
+-- the panel under the mouse grows, the others make room as far as their words leave it (Zach, 01/01/2027)
+do
+  if F.folded then HB.fold(false) end
+  HB.open("all") UI.finishTweens()
+  local p = HB.pages.all.frame
+  local function on() local t = {} for _, b in ipairs(p.panels) do if b:IsShown() then t[#t + 1] = b end end return t end
+  local P = on()
+  local n, rest = #P, P[1].w
+  local function edge() local b = P[n] return math.abs(b.x + b.w - (HB.W - 2)) < 0.5 and P[1].x == 0 end
+  local function fits() for _, b in ipairs(P) do if b ~= p.near then local w = b.name.text:GetStringWidth() if b.w < math.min(rest, w + 60) - 0.5 then return false end end end return true end
+  local same = true
+  for _, b in ipairs(P) do if math.abs(b.w - rest) > 0.01 then same = false end end
+  check("no mouse on them: all as wide as each other", n > 3 and same and edge())
+  local b = P[3]
+  b.scripts.OnEnter(b)
+  local step = UI.tweenFrame.scripts.OnUpdate
+  step(UI.tweenFrame, 0.06)
+  local half = b.w
+  check("it grows, step by step, edge to edge all the way", half > rest + 1 and edge(), half - rest)
+  UI.finishTweens()
+  local wide, x, w = b.w, b.x, b.w
+  check("the one under the mouse is wider, its picture closer", wide > half and wide <= rest + 90.01 and b.near == 1, wide - rest)
+  check("the others gave way, never into their own words", edge() and fits() and P[1].back == 1)
+  check("its words have the room too", math.abs(b.name:GetWidth() - (b.w - 60)) < 0.01, b.name:GetWidth())
+  HB.refresh()
+  check("a redraw leaves it as it stands", b.w == w and b.x == x and p.near == b)
+  b.scripts.OnLeave(b) b.pages[1].scripts.OnEnter(b.pages[1]) UI.finishTweens()
+  check("onto one of its own words: it stays", b.w == w and p.near == b, b.w)
+  b.pages[1].scripts.OnLeave(b.pages[1])
+  P[2].scripts.OnEnter(P[2]) UI.finishTweens()
+  check("the next one takes over", P[2].w > rest + 1 and b.w <= rest and p.near == P[2] and edge())
+  P[2].scripts.OnLeave(P[2]) UI.finishTweens()
+  local back = true
+  for _, x in ipairs(P) do if math.abs(x.w - rest) > 0.01 or x.near ~= 0 or x.back ~= 0 then back = false end end
+  check("the mouse gone: as they were", back and not p.near)
+  P[1].scripts.OnEnter(P[1]) UI.finishTweens()
+  p.back.scripts.OnHide(p.back)
+  check("closed with the mouse on one: as they were next time", math.abs(P[1].w - rest) < 0.01 and not p.near and not p.over)
+  MarginGold.db().fade = false
+  b.scripts.OnEnter(b)
+  check("Animations off: it lights up and nothing moves", math.abs(b.w - rest) < 0.01 and p.over == b)
+  b.scripts.OnLeave(b)
+  MarginGold.db().fade = nil
+  errs("the growing panels")
+end
 done()
