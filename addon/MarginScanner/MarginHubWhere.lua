@@ -94,7 +94,7 @@ end, refresh = function(p, _, fresh)
   local rows, most = {}, all[1] and all[1].pay or 1
   for i, x in ipairs(all) do
     local r = HB.farmRow[x.kind](x)
-    r.value, r.big, r.part = coins(x.pay), coins(x.pay), (x.pay / most) ^ 0.6 * 0.96
+    r.value, r.big, r.part = "~" .. coins(x.pay) .. "/hr", coins(x.pay), (x.pay / most) ^ 0.6 * 0.96
     rows[i] = r
   end
   ns.MarginUI.setText(p.box.label, any and "Nothing for your level yet, so here's everything" or "For your level, best gold an hour first")

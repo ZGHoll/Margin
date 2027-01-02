@@ -726,7 +726,7 @@ local function buildFan(p)
     b.x, b.w, b.to, b.near, b.back, b.spare, b.file, b.first, b.last = 0, 0, 0, 0, 0, 0, false, false, false
     b:SetScript("OnClick", function() UI.click() open() end)
     HB.says(b, function() return sectionSays(key) end)
-    b.name = word(b, 20)
+    b.name = word(b, 18)   -- (20 left "Dungeons" no room: the game draws letters a little wider than they measure here)
     b.name:SetHeight(28)
     b.name.go = open
     b.now = text(b, 13)

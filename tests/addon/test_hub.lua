@@ -862,7 +862,7 @@ do
   B.crafts = { { "Thing 502", 77777, "Tailoring", 300, 2, 502, 30000, 107777, { { 501, "Cloth", 3, 30000 } }, 412 } }
   MarginHouse.rev = MarginHouse.rev + 1
   HB.open("crafts")
-  check("one in both lists has one profit", p.M.data[1].item == 502 and p.M.data[1].value == p.L.data[1].value and plain(p.M.data[1].mid) == "~41 a day", plain(p.M.data[1].mid))
+  check("one in both lists has one profit", p.M.data[1].item == 502 and p.M.data[1].value == p.L.data[1].value and plain(p.M.data[1].mid) == "sells ~41 a day", plain(p.M.data[1].mid))
   -- nothing known, nothing profitable
   d.recipes = {} HB.refresh()
   check("yours: says how it fills", #p.M.data == 0 and p.M.empty:GetText():find("Open your profession once", 1, true) and p.shown == 1 and #p.L.rows == 5, p.M.empty:GetText())
@@ -938,7 +938,7 @@ do
   do local x for _, a in ipairs(HB.worth()) do if a.key == "flip" then x = a end end check("the best flip says how many", x and x.unit == "for 19 of them", x and x.unit) end
   B.crafts = { { "A", 34300, "Leatherworking", 300, 1, 11, 1, 2, {}, 412 }, { "B", 335200, "Blacksmithing", 300, 1, 12, 1, 2, {}, 4 }, { "C", 1, "Tailoring", 0, 1, 13, 1, 2, {}, -1 }, { "D", 1, "Tailoring", 0, 1, 14, 1, 2, {} } }
   HB.open("crafts") r = rowsOf("crafts")
-  check("crafts say how many sell", txt(r[1]) == "~41 a day" and txt(r[2]) == "under 1 a day" and txt(r[3]) == "" and txt(r[4]) == "", txt(r[1]) .. "/" .. txt(r[2]))
+  check("crafts say how many sell", txt(r[1]) == "sells ~41 a day" and txt(r[2]) == "sells under 1 a day" and txt(r[3]) == "" and txt(r[4]) == "", txt(r[1]) .. "/" .. txt(r[2]))
   HB.open("craft", "A")
   check("so does a craft's page", HB.pages.craft.frame.h.sub:GetText():find("sells ~41 a day", 1, true), HB.pages.craft.frame.h.sub:GetText())
   B.flip, B.flips, B.craft, B.crafts = flip, flips, craft, crafts

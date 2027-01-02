@@ -116,7 +116,7 @@ end
 -- ---------------------------------------------------------------- what's ready for you, then what you picked (Settings > Look)
 local function readyAnswer(l)
   return { key = "next" .. l.key, name = l.short or l.name, value = (l.gold or 0) > 0 and (l.plus and up(l.gold) or coins(l.gold)) or "", num = l.gold or 0, unit = l.unit or "",
-    line = l.say or "", section = l.section, hide = l.key, go = l.go or false }
+    line = l.say or "", section = l.section, hide = l.key, go = l.go or false, note = l.key:find("^cd:") and "ready now" or nil }
 end
 local TILES = {}
 function TILES.shop()
@@ -286,7 +286,8 @@ function HB.buildLow(p)
   p.arrows = {}
   for j = 1, MOST do p.arrows[j] = buildArrow(p) p.arrows[j]:Hide() end
   function p.worth(b, x)
-    set(b.value, (x.value or "") .. ((x.value or "") ~= "" and x.per and grey(x.per:sub(1, 1) == "/" and x.per or " " .. x.per) or ""))
+    if (x.value or "") == "" then set(b.value, x.note and grey(x.note) or "") return end
+    set(b.value, x.value .. (x.per and grey(x.per:sub(1, 1) == "/" and x.per or " " .. x.per) or ""))
   end
   -- Start here, until Got it; the weekly competition, while one runs (never both: Start here first)
   local s = CreateFrame("Frame", nil, p)
@@ -302,6 +303,7 @@ function HB.buildLow(p)
   end
   s.got = HB.button(s, "Got it", function() HOME.startGot() HB.refresh() end)
   s.got:SetPoint("LEFT", s.chips[3], "RIGHT", 16, 0)
+  s.got:SetHeight(s.chips[3]:GetHeight())
   s.t, s.t2 = text(s, 12), text(s, 12)
   s.t:SetPoint("LEFT", s.got, "RIGHT", 20, 9)
   s.t2:SetPoint("LEFT", s.got, "RIGHT", 20, -9)
@@ -328,9 +330,9 @@ function HB.buildLow(p)
       set(p.label, S("white") .. "Start here: what do you do for gold?|r Pick any that fit.")
     else
       if not HB.house() then
-        list[1] = { key = "none", name = "Pick your auction house", value = "", line = "Then every section here shows the best it has there.", go = function() HB.go("house") end }
+        list[1] = { key = "none", name = "Pick your auction house", value = "", note = "one click", line = "Then every section here shows the best it has there.", go = function() HB.go("house") end }
       elseif not HB.best() then
-        list[1] = { key = "none", name = "No prices for it yet", value = "", line = "Update Margin Tools, and what pays most at " .. HB.market() .. " shows here." }
+        list[1] = { key = "none", name = "No prices for it yet", value = "", note = "update the addon", line = "Update Margin Tools, and what pays most at " .. HB.market() .. " shows here." }
       end
       local own = #list
       if HOME.nextOn() and HB.nextLines then

@@ -248,7 +248,7 @@ local function buildAsk()
   t:SetPoint("TOPLEFT", 16, -42)
   t:SetText("How much do you want to see?")
   z:SetPoint("TOPLEFT", 16, -336)
-  z:SetText("Change it any time with the word beside the x.")
+  z:SetText("You can switch any time at the top of its window, beside the x.")
   f.min = choice(f, U.PAD, "Minimal", "How many Reals you have, and which", "bosses still give you one today.", "Use Minimal", "min")
   f.deep = choice(f, U.W / 2 + 5, "In depth", "All of Minimal, plus an item to save", "for and the quickest runs to it.", "Use In depth", "deep")
   local D = R.DUNGEON

@@ -484,13 +484,16 @@ end
 function UI.strip(b, point, gold)
   local o = { on = false }
   local fill, tip = b:CreateTexture(nil, "BORDER", nil, 2), b:CreateTexture(nil, "BORDER", nil, 2)
-  local edge = gold and b:CreateTexture(nil, "BORDER", nil, 1) or nil
-  if edge then
+  local edge, neck = gold and b:CreateTexture(nil, "BORDER", nil, 1) or nil, gold and b:CreateTexture(nil, "BORDER", nil, 1) or nil
+  if edge then   -- (the point's own shape 2 further on, and a neck from the bar to it: without one the corners had a hole)
+    neck:SetWidth(2)
+    neck:SetPoint("TOPLEFT", fill, "TOPRIGHT")
+    neck:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
     edge:SetTexture(UI.MEDIA .. "ButtonTip")
     edge:SetWidth(point)
     edge:SetPoint("TOPLEFT", fill, "TOPRIGHT", 2, 0)
     edge:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 2, 0)
-    UI.onTheme(function() local r, g, bl = UI.rgb("btnMain") edge:SetVertexColor(r, g, bl, 1) end)
+    UI.onTheme(function() local r, g, bl = UI.rgb("btnMain") edge:SetVertexColor(r, g, bl, 1) neck:SetColorTexture(r, g, bl, 1) end)
   end
   tip:SetTexture(UI.MEDIA .. "ButtonTip")
   tip:SetWidth(point)
@@ -499,6 +502,7 @@ function UI.strip(b, point, gold)
   tip:SetPoint("TOPLEFT", fill, "TOPRIGHT")
   tip:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
   function o.color(r, g, bl, a)
+    if edge then a = 1 end   -- (the edge lies under the point: see-through, the point was a shade lighter than its bar)
     if fill.SetGradient and CreateColor then
       fill:SetColorTexture(1, 1, 1, 1)
       fill:SetGradient("HORIZONTAL", CreateColor(r, g, bl, 0), CreateColor(r, g, bl, a))
@@ -507,7 +511,8 @@ function UI.strip(b, point, gold)
   end
   function o.width(w) fill:SetWidth(math.max(1, w - point)) end
   function o.stretch(inset) fill:SetPoint("BOTTOMRIGHT", -point - inset, 0) end   -- (as wide as what it sits on)
-  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) if edge then edge:SetShown(on) end end
+  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) if edge then edge:SetShown(on) neck:SetShown(on) end end
+  o.neck = neck
   o:SetShown(false)
   return o
 end

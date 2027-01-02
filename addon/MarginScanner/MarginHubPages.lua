@@ -420,7 +420,7 @@ end, refresh = function(p, _, fresh)
     local also = IT.alsoNeeds(c[9], 3)
     if also then sub = sub ~= "" and sub .. " \194\183 " .. also or also end
     rows[i] = { icon = icon(c[6], c[1]), item = c[6], name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r", sub = sub,
-      mid = soldText(c) and grey(soldText(c)) or "", value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[6]) end }
+      mid = soldText(c) and grey("sells " .. soldText(c)) or "", value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[6]) end }
   end
   p.M.emptyText = known > 0 and "Nothing your characters can make turns a profit at today's prices." or "Open your profession once, and what you can make shows here."
   share(p, p.mine, p.M, p.box, p.L, #rows, MINE)
@@ -429,7 +429,7 @@ end, refresh = function(p, _, fresh)
   rows = {}
   for _, c in ipairs(list) do
     rows[#rows + 1] = { icon = icon(c[6], c[1]), item = itemId(c[6], c[1]), name = (QUALITY[c[5]] or WHITE) .. c[1] .. "|r",
-      sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (IT.alsoNeeds(c[9], 3) and " \194\183 " .. IT.alsoNeeds(c[9], 3) or ""), mid = soldText(c) and grey(soldText(c)) or "",
+      sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (IT.alsoNeeds(c[9], 3) and " \194\183 " .. IT.alsoNeeds(c[9], 3) or ""), mid = soldText(c) and grey("sells " .. soldText(c)) or "",
       value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[1]) end }
   end
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end

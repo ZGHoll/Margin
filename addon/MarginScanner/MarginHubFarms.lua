@@ -114,7 +114,7 @@ HB.add("dungeons", { key = "farms", tab = "where", pick = true, label = "Alone",
     if to ~= p.first then p.first = to HB.refresh() end
   end)
   p.note, p.more = text(p, 12, "grey"), text(p, 11, "grey", "RIGHT")
-  p.note:SetPoint("TOPLEFT", 3, -p.top - 6)
+  p.note:SetPoint("TOPLEFT", 1, -p.top - 6)
   p.more:SetPoint("BOTTOMRIGHT", -3, 6)
 end, refresh = function(p, _, fresh)
   local class, cls = UnitClass("player")

@@ -1227,14 +1227,14 @@ local function header()
   local seen, secs = ns.MarginAuction.seenAt and ns.MarginAuction.seenAt(d and d.house or nil) or nil, nil
   if seen then seen, secs = ns.MarginAuction.ago(seen) end
   local reload = HB.canReload(secs)
-  ns.MarginUI.setText(frame.age, not age and "" or age >= 3 and ("|cffe0a060Prices " .. age .. " days old: update Margin Tools|r")
+  ns.MarginUI.setText(frame.age, not (age and d and d.house) and "" or age >= 3 and ("|cffe0a060Prices " .. age .. " days old: update Margin Tools|r")
     or secs and secs < 86400 and (reload and "|cffffffff" or "") .. "Prices " .. (secs < 60 and "just checked" or seen:gsub(" ago$", " old")) .. (reload and "|r" or "")
     or age < 1 and "Prices updated today" or age < 2 and "Prices from yesterday" or "Prices 2 days old")
   frame.reload:SetShown(reload)
   -- old prices beside a long name ("Blackwater EU RP PvP"): the warning says less, so it stops before the buttons
   local room = W - 24 - frame.sync:GetWidth() - frame.scan:GetWidth() - frame.code:GetWidth() - 20
     - 32 - frame.market:GetStringWidth() - 10 - frame.change:GetWidth() - 12 - (reload and frame.reload:GetWidth() + 10 or 0)
-  if age and age >= 3 and frame.age:GetStringWidth() > room then ns.MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
+  if age and d and d.house and age >= 3 and frame.age:GetStringWidth() > room then ns.MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
 end
 function HB.refresh(fresh)
   if frame and frame.folded and frame:IsShown() then guard(HB.drawBar) guard(HB.notes) return end

@@ -120,6 +120,20 @@ L.set(many)
 L.rows[3].scripts.OnEnter(L.rows[3]) UI.finishTweens()
 check("the bar is on the row under the mouse", L.lit == 3 and L.hi:IsShown() and L.hiY == -L.top - 2 * L.high, tostring(L.hiY))
 L.rows[3].scripts.OnLeave(L.rows[3])
+do   -- the bar runs into its point: no hole at the corners, no step in shade (Zach's screenshot, 01/01/2027: "Weird break in the arrow?")
+  local made, f = {}, CreateFrame("Frame")
+  local real = f.CreateTexture
+  f.CreateTexture = function(...) local t = real(...) made[#made + 1] = t return t end
+  local b = UI.strip(f, 12, true)
+  local seen = {}
+  for _, t in ipairs(made) do t.SetVertexColor = function(_, _, _, _, a2) seen[t] = a2 end end
+  b.color(0.5, 0.5, 0.5, 0.95) b.width(200) b:SetShown(true)
+  check("its edge starts at the bar itself", b.neck ~= nil and b.neck:IsShown() and b.neck:GetWidth() == 2 and b.neck.point[1] == "BOTTOMLEFT" and b.neck.point[2] == made[1] and b.neck.point[4] == nil, b.neck and tostring(b.neck.point[4]))
+  check("the point is as solid as the bar's end", seen[made[2]] == 1, tostring(seen[made[2]]))
+  b:SetShown(false)
+  check("and it all goes together", not b.neck:IsShown() and not made[1]:IsShown())
+  check("a soft bar has no edge", UI.strip(f, 9).neck == nil or UI.strip(f, 9).neck == false)
+end
 -- what you add shows where it landed
 MarginShop.clear() HB.refresh() UI.finishTweens()
 local clock = GetTime() + 5 GetTime = function() return clock end   -- (the mock's own stands still)
