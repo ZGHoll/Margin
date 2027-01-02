@@ -435,8 +435,8 @@ local function makeRow(L)
   local opts, b = L.opts, CreateFrame("Button", nil, L.clip)
   b.over, b.slot, b.r, b.tipped, b.mark, b.spark, b.lit = false, false, false, false, false, false, false
   b.list = L
-  function b.leave() end   -- (only the tall ones have a button on them)
-  b:SetFrameLevel(L.panel:GetFrameLevel() + 2)   -- (over the arrow)
+  function b.leave(w) b.mid:SetAlpha(w > 0 and 0 or 1) end   -- a button on the row stands where its middle words are (a "p" of "min loop" stuck out beside it; the page's top has them)
+  b:SetFrameLevel(L.clip:GetFrameLevel() + 1)   -- (over the arrow)
   b:SetHeight(L.high)
   b.hot = setmetatable({ on = false }, Flag)
   b.soft = opts.tall and strip(b, 9) or false
@@ -532,6 +532,7 @@ function HB.rows(panel, opts)
   L.clip:SetPoint("TOPLEFT", 0, -top)
   L.clip:SetPoint("TOPRIGHT", 0, -top)
   L.clip:SetHeight(math.max(1, n * L.high))
+  L.clip:SetFrameLevel(panel:GetFrameLevel() + 3)   -- well over the arrow: on its level, the game drew the arrow last, over the picked row's price (Zach's screenshot, 01/01/2027)
   if L.clip.SetClipsChildren then L.clip:SetClipsChildren(true) end
   L.hi = CreateFrame("Frame", nil, panel)
   L.hi:SetFrameLevel(panel:GetFrameLevel() + 1)

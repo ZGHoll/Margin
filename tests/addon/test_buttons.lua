@@ -82,4 +82,23 @@ MarginShop.clear()
 MarginPrices.best[house] = was
 C_Timer.After = after
 errs("a list's row")
+do   -- a low row: its middle words go while its button is on it, and come back (01/01/2027)
+  HB.open("routes")
+  local L, al = HB.pages.routes.frame.L, {}
+  for i, b in ipairs(L.rows) do b.mid.SetAlpha = function(_, v) al[i] = v end end
+  L.rows[1].leave(70)
+  local off = al[1]
+  L.rows[1].leave(0)
+  check("a button on a low row: nothing sticks out beside it", off == 0 and al[1] == 1, tostring(off) .. " " .. tostring(al[1]))
+end
+-- the light behind the picked row is behind it: under the list, and the list under its rows (it covered the price, 01/01/2027)
+local seen, low = 0, nil
+for _, p in pairs(HB.pages) do
+  local L = p.frame and rawget(p.frame, "L")
+  if type(L) == "table" and L.clip and L.hi then
+    seen = seen + 1
+    for _, b in ipairs(L.rows) do if not (b:GetFrameLevel() > L.clip:GetFrameLevel() and L.clip:GetFrameLevel() > L.hi:GetFrameLevel() + 1) then low = p.key end end
+  end
+end
+check("the light never covers a row's words", seen >= 1 and low == nil, seen .. " " .. tostring(low))
 done()
