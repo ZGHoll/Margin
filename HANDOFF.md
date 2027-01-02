@@ -7,8 +7,13 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 Zach picked "One answer" of four layouts. Live since 01/01/2027. What each part does: DECISIONS.md ("Plan is one answer"), NEWLOOK.md. Test: `tests/browser/test_answer.py`.
 
-**Waits on Zach:** the addon's window. The first four (Quiet, Top row, Slim rail, Pocket) "still need work"; a second round built on One answer (One answer, Portrait, Bar, Fan) is in his artifact "Margin layouts", in
-#mockups and in `8 Mockups and tests/One answer, addon windows`. Nothing of it is in the addon yet; it would be part of 2.1.
+**Waits on Zach: try the addon's new window in game (01/01/2027).** Six sections and the fan they open on, built into the real addon: branch `fan` (worktree `Margin-fan`, from hub-ideas), merged into `certified` and in Zach's game folder (**quit WoW and reopen it**: new files `MarginHubFan.lua`, `MarginHubTrade.lua`, `MarginHubWhere.lua`, `MarginHubMoney.lua`, `Media/Seam.tga`).
+Not in hub-ideas or next-three until he says so. What and why: DECISIONS.md ("Six sections in the addon's window"). Pictures: `8 Mockups and tests/Shorter menus, built`. Tests: `test_six.lua` (sections, picks, the new pages, search), `test_fan.lua` (the fan, strip, bar), `test_hub.lua`.
+- Where things went: Gathering, Dungeons, Solo farms, Runs and Leaderboards are Farm; Shopping list, Your bags, Auctions, Disenchant and Raid are Buy & sell; Flips is "Buy low"; Price moves and Watching are picks on Market; Your crafts is Cooldowns on Crafts; gold per hour, the auction ledger, the week and the goal open from Gold's one page; Your nodes from "In this zone".
+- How: `HB.add(section, { tab = , pick = true })` is a page that is one of a tab's picks, `HB.picks(tab, {...})` their words and order, `HB.tabOf(key)` the tab a page belongs to. Another kind of farm goes in with `HB.farmKinds` and `HB.farmRow`.
+- **When it goes into next-three:** add Skins to `HB.farmKinds`/`farmRow` and to Farm's picks; the kinds on Price moves sit where the picks are now, so they move into the panel; hub-ideas' newest commit (Real Quick on the finished-dungeon card) is missing there too. Then the sidebar's pictures (`Media/Nav*.tga` but NavSettings) can go.
+- **Not seen in the real game yet:** the slanted edges, the soft seams, a bar near the screen's bottom edge, a controller, the three buttons on Buy & sell at the auction house. How the pictures get their shape: `Texture:SetVertexOffset` with eight texture coordinates (`cut` in MarginHubFan.lua).
+- Real Quick's line on the card after a dungeon ("All 7 Reals" with a green check, or who wasn't looted) is in the game folder too, for the next dungeon run.
 
 ## Margin's Discord (12/23/2026)
 

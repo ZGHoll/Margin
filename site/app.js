@@ -70,10 +70,15 @@
     allRecipes.forEach(function (recipe) {
       var cost = 0;
       var missing = [];
+      var own = [];        // materials that can't be traded (Skin of Shadow): you get them yourself, so they aren't in the cost
       var scarce = [];
       var reagents = recipe.reagents.map(function (r) {
-        var found = priceFor(data, s.house, r.id, s.buyBasis, true);
+        var found = r.bound ? null : priceFor(data, s.house, r.id, s.buyBasis, true);
         var name = r.name || data.names[String(r.id)] || "Item " + r.id;
+        if (r.bound) {
+          own.push({ name: name, qty: r.qty });
+          return { id: r.id, name: name, qty: r.qty, price: null, source: "own" };
+        }
         if (!found) {
           missing.push(name);
           return { id: r.id, name: name, qty: r.qty, price: null, source: "missing" };
@@ -97,7 +102,8 @@
       var row = {
         id: recipe.id,
         itemId: recipe.item_id || null,
-        rawCost: missing.length ? null : cost,
+        rawCost: missing.length || own.length ? null : cost,
+        own: own,
         name: recipe.name,
         tier: recipe.tier || "",
         tierLabel: multiTier ? (recipe.tier || "") : "",
@@ -128,7 +134,7 @@
     rows = rows.filter(function (r) {
       if (q && r.name.toLowerCase().indexOf(q) === -1) return false;
       if (s.tier && r.tier !== s.tier) return false;
-      if (s.hideIncomplete && r.status !== "ok") return false;
+      if (s.hideIncomplete && (r.status !== "ok" || r.own.length)) return false;   // (one you can't buy everything for is no "best craft")
       if (s.hideScarce && r.scarce.length) return false;
       if (s.maxSkill > 0 && r.skill > s.maxSkill) return false;
       if (s.minListings > 0 && (r.status !== "ok" || r.listings < s.minListings)) return false;
@@ -245,18 +251,19 @@
       row.reagents.forEach(function (g) {
         var n = need[g.id] || (need[g.id] = { id: g.id, name: g.name, qty: 0 });
         n.qty += g.qty * qty;
+        if (g.source === "own") n.own = true;
       });
       if (row.status === "ok") revenue += qty * row.qty * row.sell * (1 - s.cut);
     });
-    var cost = 0, unpriced = [];
+    var cost = 0, unpriced = [], own = [];
     var reagents = Object.keys(need).map(function (id) {
       var n = need[id];
-      var found = priceFor(data, s.house, id, s.buyBasis, true);
+      var found = n.own ? null : priceFor(data, s.house, id, s.buyBasis, true);
       var total = found ? found.price * n.qty : null;
-      if (total === null) unpriced.push(n.name); else cost += total;
-      return { id: id, name: n.name, qty: n.qty, unit: found ? found.price : null, source: found ? found.source : "missing", total: total };
+      if (n.own) own.push(n.name); else if (total === null) unpriced.push(n.name); else cost += total;
+      return { id: id, name: n.name, qty: n.qty, unit: found ? found.price : null, source: n.own ? "own" : found ? found.source : "missing", total: total };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-    return { lines: lines, reagents: reagents, cost: cost, revenue: revenue, profit: revenue - cost, unpriced: unpriced };
+    return { lines: lines, reagents: reagents, cost: cost, revenue: revenue, profit: revenue - cost, unpriced: unpriced, own: own };
   }
 
   // Which house is mine? entries: [{ itemId, price }] with the lowest price seen in game, in gold.
@@ -1611,7 +1618,7 @@
               chip.appendChild(el("span", part, "nw"));
             });
           }
-          chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source, "src-" + g.source));
+          chip.appendChild(el("em", g.source === "missing" ? "no price" : g.source === "own" ? "can't be traded" : g.source, "src-" + g.source));
           wrap.appendChild(chip);
         });
         if (r.qty > 1) wrap.appendChild(el("span", "Makes " + (r.made || r.qty) + " per craft"));
@@ -1633,7 +1640,7 @@
           if (r.src.b) wline.title = "Taken from Vanilla data, so it is unconfirmed for Forever.";
           dcell.appendChild(wline);
         }
-        if (r.reagents.some(function (g) { return g.source !== "vendor"; })) {
+        if (r.reagents.some(function (g) { return g.source !== "vendor" && g.source !== "own"; })) {
           var srow = el("div", null, "sendrow");
           srow.appendChild(el("span", "Make", "muted"));
           var makeN = el("input", null, "qty");
@@ -1679,7 +1686,7 @@
   function marginCode(house, makes, reagents) {
     // whole numbers only (rounded up): the addon reads digits, so "2.5" would have been read as 2
     var make = makes.filter(function (m) { return m.itemId && m.qty > 0; }).map(function (m) { return m.itemId + "x" + Math.ceil(m.qty); });
-    var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.qty > 0; }).map(function (g) { return g.id + "x" + Math.ceil(g.qty); });
+    var buy = reagents.filter(function (g) { return g.source !== "vendor" && g.source !== "own" && g.qty > 0; }).map(function (g) { return g.id + "x" + Math.ceil(g.qty); });
     if (!buy.length) return null;
     // (a European house's number is a US one's too, so it says so; addons before 2.0.8 read no house from it)
     return "MARGIN1;house=" + (region === "eu" ? "eu:" : "") + house + ";" + (make.length ? "make=" + make.join(",") + ";" : "") + "buy=" + buy.join(",");
@@ -1716,7 +1723,7 @@
       out.push("Crafts:");
       t.lines.forEach(function (l) { out.push(l.qty + " x " + l.name + " (" + l.prof + ")"); });
       out.push("", "Materials to buy:");
-      t.reagents.forEach(function (g) { out.push(g.qty + " x " + g.name + (g.total !== null ? " (~" + formatGold(g.total) + ")" : "")); });
+      t.reagents.forEach(function (g) { out.push(g.qty + " x " + g.name + (g.total !== null ? " (~" + formatGold(g.total) + ")" : g.source === "own" ? " (can't be traded)" : "")); });
     }
     if (items.length) {
       if (out.length) out.push("");
@@ -1744,6 +1751,7 @@
     box.appendChild(stats);
     var unpriced = t.unpriced.concat(items.filter(function (g) { return g.total === null; }).map(function (g) { return g.name; }));
     if (unpriced.length) box.appendChild(note("No price found for: " + unpriced.join(", ") + ". The cost is lower than it really is.", "warn"));
+    if (t.own.length) box.appendChild(note("Nobody can sell you " + t.own.join(" or ") + ": you get that yourself, so it isn't in the cost."));
 
     if (t.lines.length) box.appendChild(el("h3", "Crafts", "sub-h"));
     var ct = makeTable([{ label: "Recipe" }, { label: "Profession", hideSm: true }, { label: "How many", num: true }, { label: "" }]);
@@ -1785,7 +1793,7 @@
       t.reagents.forEach(function (g) {
         var gn = el("span");
         gn.appendChild(tipName(g.name, g.id));
-        if (g.source === "vendor") gn.appendChild(document.createTextNode(" (vendor)"));
+        if (g.source === "vendor" || g.source === "own") gn.appendChild(document.createTextNode(g.source === "own" ? " (can't be traded)" : " (vendor)"));
         addRow(rt, [gn, g.qty, formatGold(g.unit), formatGold(g.total)]);
       });
       box.appendChild(rt.wrap);
@@ -1796,7 +1804,7 @@
       // one code for the addon: the crafts, their materials and the loose items (same item twice: added up)
       var buy = {};
       t.reagents.concat(items).forEach(function (g) {
-        if (g.source === "vendor") return;
+        if (g.source === "vendor" || g.source === "own") return;
         var b = buy[g.id] || (buy[g.id] = { id: g.id, qty: 0, source: "ah" });
         b.qty += g.qty;
       });

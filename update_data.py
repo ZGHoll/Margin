@@ -338,6 +338,22 @@ def fix_recipe_skills(profession_data, fixes=None):
     return n
 
 
+def mark_bound_materials(profession_data, fixes=None):
+    """Materials nobody can sell you, because they bind when picked up (Skin of Shadow, Demonic Rune): reagent["bound"] = 1, so
+    the site says you get them yourself instead of hiding the recipe or counting a price no vendor asks (Zach, 01/01/2027)."""
+    bound, n = (fixes if fixes is not None else load_json(RECIPE_FIXES, {}) or {}).get("bound") or {}, 0
+    for profession in profession_data:
+        for recipe in profession["recipes"]:
+            for g in recipe.get("reagents") or []:
+                g.pop("bound", None)
+                if str(g["id"]) in bound:
+                    g["bound"] = 1
+            n += any(g.get("bound") for g in recipe.get("reagents") or [])
+    if n:
+        print(f"Recipes: {n} need something that can't be traded.")
+    return n
+
+
 def drop_missing_recipes(profession_data, for_sale, fixes=None):
     """Recipes for items Blizzard's servers say don't exist (Season of Discovery's, or not out yet): out, unless one is for sale at any
     auction house after all (for_sale: the item ids listed anywhere this hour)."""
@@ -5094,6 +5110,7 @@ def main():
         raise UpdateError("No profession could be loaded. " + " | ".join(errors))
     try:
         fix_recipes(profession_data)
+        mark_bound_materials(profession_data)
     except Exception as err:  # never let this stop the update
         print(f"WARNING: recipe fixes skipped: {err}", file=sys.stderr)
 

@@ -1,5 +1,5 @@
 {
- "_about": "Written by tools/recipe_check.py: what Blizzard's web data gets wrong about recipes, checked against the game's own tables. By recipe id. made: [name, what it says, [fewest, most]]. materials: [name, {item id: [item, what it says, what's right (0: not needed)]}]. skills: [name, what we had, what a trainer (else the recipe item) asks]. gone: [name, item id], recipes for items Blizzard's servers say don't exist, left out unless one is for sale. Trainers and item answers: Efficient Games (https://efficient.games), CC BY 4.0.",
+ "_about": "Written by tools/recipe_check.py: what Blizzard's web data gets wrong about recipes, checked against the game's own tables. By recipe id. made: [name, what it says, [fewest, most]]. materials: [name, {item id: [item, what it says, what's right (0: not needed)]}]. skills: [name, what we had, what a trainer (else the recipe item) asks]. gone: [name, item id], recipes for items Blizzard's servers say don't exist, left out unless one is for sale. bound: materials that bind when picked up, so nobody can sell you one. Trainers and item answers: Efficient Games (https://efficient.games), CC BY 4.0.",
  "build": "1.60.1.71619",
  "made": {
   "2427": ["Coarse Dynamite", 1.0, [1, 3]],
@@ -505,5 +505,18 @@
   "56795": ["SAF-T Teleport", 260830],
   "56880": ["Critter Cookie", 263507],
   "59089": ["Serrated Strap", 280309]
+ },
+ "bound": {
+  "10543": "Goblin Construction Helmet",
+  "12662": "Demonic Rune",
+  "12735": "Frayed Abomination Stitching",
+  "12753": "Skin of Shadow",
+  "12938": "Blood of Heroes",
+  "13180": "Stratholme Holy Water",
+  "18240": "Ogre Tannin",
+  "213370": "Irradiated Leather Scraps",
+  "213373": "Reflective Scrapmetal",
+  "213378": "Unstable Microfilament",
+  "213381": "Pile of Tarnished Gears"
  }
 }
