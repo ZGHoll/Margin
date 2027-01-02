@@ -32,6 +32,7 @@ check("behind the whole page: its own picture", p.bandArt ~= false and HB.pages.
 local craft = p.rows[1][3]
 craft.scripts.OnEnter(craft) UI.finishTweens()
 check("the mouse on another: it takes its place, all of it", p.on:find("^craft") ~= nil and plain(p.big.name:GetText()) == "Runecloth Bag" and plain(p.big.unit:GetText()) == "profit each" and p.big.line:GetText():find("About 106 sell a day", 1, true) ~= nil, p.big.line:GetText())
+check("the heading goes with it", p.title:GetText() == "Best craft at " .. HB.market() .. " right now" and plain(p.rows[1][1].value:GetText()):find("/hr$") ~= nil and plain(craft.value:GetText()):find("each$") ~= nil, p.title:GetText())
 check("two buttons, side by side", p.big.buttons[1]:IsShown() and p.big.buttons[2]:IsShown() and p.big.buttons[2].word == "Add to list")
 p.big.buttons[2].scripts.OnClick(p.big.buttons[2])
 check("the second puts it on the list", MarginShop.list() ~= nil or #MarginShop.toCraft() > 0)
@@ -63,7 +64,7 @@ do   -- a route: its map fills the page behind it, nothing outside, and its word
   C_Map.GetMapArtLayers, C_Map.GetMapArtLayerTextures, C_MapExplorationInfo = layers, files, seen
   local b = p.rows[1][2]
   b.scripts.OnEnter(b)
-  check("a route's words and its two buttons", p.big.line:GetText():find("minute loop") ~= nil and p.big.buttons[1].word == "Start route" and p.big.buttons[2].word == "See the loop" and p.bandRoute ~= false, p.big.line:GetText())
+  check("a route's words and its two buttons", p.big.line:GetText():find("minute loop") ~= nil and p.big.buttons[1].word == "See the loop" and p.big.buttons[2].word == "Start route" and p.bandRoute ~= false, p.big.line:GetText())
   b.scripts.OnLeave(b)
 end
 do   -- level 15: a dungeon for level 15 isn't claimed to be "most", but the empty page suggests it
@@ -159,7 +160,13 @@ check("no runs: what to do, and the best one for you", n:IsShown() and n.title:G
 n.buttons[1].scripts.OnClick(n.buttons[1]) check("its button goes there", HB.current() == "dungeon")
 d.runs = { { i = "Stratholme", w = "Stratholme: Live", secs = 2300, clear = 2240, value = 210000, start = time() - 5000, b = {} } }
 HB.open("runs")
-check("one run: the page as it is", not n:IsShown() and HB.pages.runs.frame.big:IsShown() and HB.pages.runs.frame.bandArt == false)
+do
+  local p, pic = HB.pages.runs.frame, MarginItems.art("Stratholme: Live")
+  check("one run: the page as it is, its dungeon behind it", not n:IsShown() and p.big:IsShown() and pic ~= nil and p.bandArt == pic, tostring(p.bandArt))
+  check("...and its card is no box: no picture of its own, no fill until the mouse is on it", not rawget(p.big, "over") and p.big.pic == false)
+  p.big.scripts.OnEnter(p.big) check("the mouse lights it", p.big.over == true)
+  p.big.scripts.OnLeave(p.big) check("...and off again", p.big.over == false)
+end
 n = empty("nodes")
 check("no spots yet: said, no pickers over nothing", n:IsShown() and n.title:GetText() == "No spots yet" and not HB.pages.nodes.frame.kinds[1]:IsShown())
 d.nodes = { "1411,0.5,0.5,2447," .. time() }

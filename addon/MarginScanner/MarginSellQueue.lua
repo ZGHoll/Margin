@@ -1026,7 +1026,12 @@ local function drawRows(f, q, count, value)
       if nm:match("^Item %d+$") then r.sig = nil end   -- the name isn't in yet: look again next time
       r.name:SetTextColor(cr, cg, cb)
       setT(r.value, v)
-      if rawget(r, "under") then setT(r.under, x.under or "") end
+      if rawget(r, "under") then
+        setT(r.under, x.under or "")
+        if rawget(f, "tall") then   -- (nothing to say under it: its name stands beside the middle of its icon)
+          if x.under then r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and 1 or 2) else r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 6, i == 1 and -5 or -4) end
+        end
+      end
       r:SetAlpha(x.alpha or 1)
       end
       if not r:IsShown() then r:Show() end

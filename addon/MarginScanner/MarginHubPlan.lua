@@ -9,7 +9,7 @@ local PW, PH = HB.PW, HB.PH
 local GREEN = "|cff72d68f"
 UI.onTheme(function(s) GREEN = s.green or GREEN end)
 local MOST, HIGH, NOTCH, GAP = 5, 44, 10, 3   -- arrows a row; how high one is; its point; the gap between two
-local REST = 0.13                             -- this long on an arrow before it takes the big one's place
+local REST, PAST = 0.13, 0.35                 -- this long on an arrow before it takes the big one's place; longer on your way up from the row under it
 local function grey(t) return S("grey") .. t .. "|r" end
 local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
 local function whole(n) return math.floor((n or 0) + 0.5) end
@@ -38,10 +38,10 @@ local function routeAnswer(r, est, can)
   local running = ns.MarginRoute.running() == r
   local function run() if running then ns.MarginRoute.stop() else ns.MarginRoute.start(r) end HB.refresh() end
   local function open() HB.open("route", r.id) end
-  return { key = "route" .. tostring(r.id), name = r.zone, value = (est or 0) > 0 and coins(est) or "", num = est or 0, unit = (est or 0) > 0 and "an hour" or "", route = r, go = open,
+  return { key = "route" .. tostring(r.id), name = r.zone, value = (est or 0) > 0 and coins(est) or "", num = est or 0, unit = (est or 0) > 0 and "an hour" or "", per = (est or 0) > 0 and "/hr" or nil, head = "Best farm route at ", route = r, go = open,
     line = (r.prof == "Mining" and "Ore" or "Herbs") .. ((r.skill or 0) > 0 and ", skill " .. r.skill .. " and up" or "") .. "."
       .. (mins > 0 and " A " .. mins .. " minute loop" .. (stops > 0 and " with " .. stops .. " stops" or "") .. (can and ", and you have the skill for it." or ".") or ""),
-    buttons = { { running and "Stop route" or "Start route", run }, { "See the loop", open } } }
+    buttons = { { "See the loop", open }, { running and "Stop route" or "Start route", run } } }
 end
 local function dungeonAnswer(d)   -- { name, an hour, players, levels }
   local full
@@ -50,7 +50,7 @@ local function dungeonAnswer(d)   -- { name, an hour, players, levels }
   for _, x in ipairs(full and type(full[8]) == "table" and full[8] or {}) do if #drops < 2 and x[1] then drops[#drops + 1] = x[1] end end
   local players = d[3] or 5
   local function open() HB.open("dungeon", d[1]) end
-  return { key = "dungeon", name = d[1], value = coins(d[2]), num = d[2], unit = "an hour" .. (players > 1 and " each" or ""), art = IT.art(d[1]), go = open,
+  return { key = "dungeon", name = d[1], value = coins(d[2]), num = d[2], unit = "an hour" .. (players > 1 and " each" or ""), per = "/hr", head = "Best dungeon at ", art = IT.art(d[1]), go = open,
     line = players .. " players" .. ((d[4] or "") ~= "" and ", level " .. d[4] or "") .. (full and ", about " .. full[4] .. " minutes a clear" or "") .. "."
       .. (#drops == 2 and " " .. drops[1] .. " and " .. drops[2] .. " pay the most." or #drops == 1 and " " .. drops[1] .. " pays the most." or ""),
     buttons = { { "See its drops", open } } }
@@ -58,7 +58,7 @@ end
 local function craftAnswer(c, mine)
   local id = (c[6] or 0) > 0 and c[6] or nil
   local function open() HB.open("craft", mine and id or c[1]) end
-  return { key = "craft" .. (id or c[1]), name = HB.named(c[1], c[5]), value = up(c[2]), num = c[2], unit = "profit each", section = "crafting", go = open,
+  return { key = "craft" .. (id or c[1]), name = HB.named(c[1], c[5]), value = up(c[2]), num = c[2], unit = "profit each", per = "each", head = mine and "Your best craft at " or "Best craft at ", section = "crafting", go = open,
     line = c[3] .. ((c[4] or 0) > 0 and " " .. c[4] or "") .. (mine and (c.cd and ", and your cooldown is ready." or ", and one of your characters can make it.") or ".") .. sells(c[10]),
     buttons = { { "Open it", open }, toList(c) } }
 end
@@ -74,7 +74,7 @@ local function flipAnswer()
   if not f then return end
   local n = f[9] or 1
   local function open() HB.open("flip", key) end
-  return { key = "flip", name = HB.named(f[1], f[4]), value = up(f[2]), num = f[2], unit = n > 1 and "for " .. commas(n) .. " of them" or "profit", section = "prices", go = open,
+  return { key = "flip", name = HB.named(f[1], f[4]), value = up(f[2]), num = f[2], unit = n > 1 and "for " .. commas(n) .. " of them" or "profit", per = n > 1 and "for " .. commas(n) or nil, head = "Best to buy low at ", section = "prices", go = open,
     line = "Listed " .. f[3] .. "% under what " .. (n > 1 and "they usually go" or "it usually goes") .. " for. Buy " .. (n > 1 and "them" or "it") .. " at the auction house and post " .. (n > 1 and "them" or "it") .. " again.",
     buttons = { { "Open it", open } } }
 end
@@ -141,7 +141,7 @@ function TILES.gold()
   local s = UI.on("gold") and ns.MarginGold.summary()
   if not s then return end
   local function open() HB.go("gold") end
-  return { key = "gold", name = "Gold per hour", value = coins(s.rate), unit = s.live and "an hour right now" or "an hour last time", go = open, section = "gold",
+  return { key = "gold", name = "Gold per hour", value = coins(s.rate), unit = s.live and "an hour right now" or "an hour last time", per = "/hr", go = open, section = "gold",
     line = (s.zone or "?") .. ", " .. ns.MarginGold.clock(s.secs) .. ", " .. ns.MarginGold.coinsRound(s.total) .. " earned.", buttons = { { "Open it", open } }, tick = s.live and TILES.gold or nil }
 end
 function TILES.auctions()
@@ -216,7 +216,7 @@ end
 local function buildArrow(p)
   local b = CreateFrame("Button", nil, p)
   b:SetHeight(HIGH)
-  b.x, b.over = false, false
+  b.x, b.over, b.row = false, false, 1
   b.shape = HB.arrow(b, NOTCH)
   b.name, b.value = text(b, 11), text(b, 12)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -230,7 +230,7 @@ local function buildArrow(p)
     b.paint()
     p.turn = p.turn + 1
     local mine, x = p.turn, b.x
-    C_Timer.After(REST, function() if p.turn == mine and b.over and b.x == x and x and p:IsShown() then p.answer(x) end end)
+    C_Timer.After(b.row == 1 and p.low and PAST or REST, function() if p.turn == mine and b.over and b.x == x and x and p:IsShown() then p.answer(x) end end)
   end)
   b:SetScript("OnLeave", function() b.over = false b.paint() end)
   b:SetScript("OnHide", function() b.over = false end)
@@ -245,7 +245,7 @@ local function buildArrow(p)
   return b
 end
 local function buildHome(p)
-  p.on, p.turn, p.x, p.added = false, 0, false, {}
+  p.on, p.turn, p.x, p.added, p.low, p.best = false, 0, false, {}, false, false   -- (low: the big one is from the second row)
   p.title = text(p, 12)
   -- Start here, until Got it; the weekly competition, while one runs (never both: Start here first)
   p.start = HB.panel(p, 0, 0, PW, 112)
@@ -269,7 +269,7 @@ local function buildHome(p)
     s.t2:SetPoint("TOPLEFT", 13, -83)
     s.t2:SetText("The names along the top have the rest. /margin opens this window any time.")
     s.got = HB.button(s, "Got it", function() HOME.startGot() HB.refresh() end)
-    s.got:SetPoint("TOPRIGHT", -12, -4)
+    s.got:SetPoint("LEFT", s.chips[3], "RIGHT", 16, 0)
   end
   p.comp = HB.panel(p, 0, 0, PW, 30)
   p.comp.t = text(p.comp, 12)
@@ -305,13 +305,15 @@ local function buildHome(p)
   p.rows = {}
   for i = 1, 2 do
     local r = { label = text(p, 12) }
-    for j = 1, MOST do r[j] = buildArrow(p) r[j]:Hide() end
+    for j = 1, MOST do r[j] = buildArrow(p) r[j].row = i r[j]:Hide() end
     p.rows[i] = r
   end
   function p.answer(x, quiet)   -- quiet: the same one with its new numbers
     local other = p.on ~= x.key
     p.on, p.x = x.key, x
-    for _, r in ipairs(p.rows) do for j = 1, MOST do if r[j].x then r[j].paint() end end end
+    p.low = false
+    for i, r in ipairs(p.rows) do for j = 1, MOST do if r[j].x then r[j].paint() if i == 2 and r[j].x.key == x.key then p.low = true end end end end
+    set(p.title, x.key == p.best and "What pays most at " .. HB.market() .. " right now" or p.low and (x.hide and "Ready for you" or "Yours") or (x.head or "What pays most at ") .. HB.market() .. " right now")
     if ns.MARGIN_TEXT_FONT then
       local size = 38
       while size > 20 and HB.wide(x.name, size) > PW - 130 do size = size - 3 end
@@ -361,7 +363,7 @@ local function fill(p, r, list, y, label)   -- a row of arrows, as wide as the p
       b.value:SetPoint("TOPLEFT", left, -24)
       b.value:SetPoint("RIGHT", -NOTCH - 2, 0)
       fitted(b.name, x.short or x.name, w - left - NOTCH - 4)
-      set(b.value, x.value or "")
+      set(b.value, (x.value or "") .. ((x.value or "") ~= "" and x.per and grey(x.per:sub(1, 1) == "/" and x.per or " " .. x.per) or ""))
       b.paint()
     end
   end
@@ -372,13 +374,12 @@ local function refreshHome(p, _, fresh)
   local best = HB.best()
   p.start:SetShown(starting)
   p.comp:SetShown(comp ~= nil and not starting)
-  if starting then for _, b in ipairs(p.start.chips) do b.pick(HOME.startPicked(b.key)) end
+  if starting then for _, b in ipairs(p.start.chips) do b.pick(HOME.startPicked(b.key)) if not b.on then b.text:SetTextColor(UI.rgb("btnText")) end end
   elseif comp then set(p.comp.t, "Fastest full party in " .. comp.dungeon .. " wins " .. S("goldHi") .. comp.prize .. "|r" .. grey(" \194\183 " .. HOME.compEnds(comp))) end
   local y = starting and 0 or comp and 36 or 5
   p.title:SetShown(not starting)
   p.title:ClearAllPoints()
   p.title:SetPoint("TOPLEFT", 1, -y)
-  set(p.title, best and "What pays most at " .. HB.market() .. " right now" or "What pays most")
   -- the two rows, from the bottom up: with only one, the picture gets the room
   local lines, total, ready = {}, 0, {}
   if not starting and HOME.nextOn() and HB.nextLines then lines, total = HB.nextLines() end
@@ -397,6 +398,7 @@ local function refreshHome(p, _, fresh)
   p.big:ClearAllPoints()
   p.big:SetPoint("TOPLEFT", 0, -(starting and 128 or comp and 82 or 62))
   -- the same one with its new numbers, else the first there is
+  p.best = a[1] and a[1].key or false
   local now
   for _, l in ipairs({ a, b }) do for i = 1, math.min(#l, MOST) do if l[i].key == p.on and not fresh then now = now or l[i] end end end
   now = now or a[1] or b[1]
@@ -416,7 +418,7 @@ HB.add("plan", { key = "home", first = true, label = "Home", whole = true, build
         local x = b.x and b.x.tick and b.x.tick({})
         if x then
           b.x = x
-          set(b.value, x.value or "")
+          set(b.value, (x.value or "") .. ((x.value or "") ~= "" and x.per and grey(x.per) or ""))
           if p.on == x.key then p.answer(x, true) end
         end
       end

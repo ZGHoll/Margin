@@ -284,4 +284,33 @@ do
   local kept = { i = "Dire Maul", id = 429, wg = "Dire Maul: East" }
   check("saved run: keeps its own last guess", MarginRun.name(kept) == "Dire Maul: East")
 end
+-- the dungeon's own picture behind it while you run (01/01/2027): dark by 190 down, not with the finished card, no lines anywhere
+do
+  local IT, art = MarginItems, MarginItems and MarginItems.art
+  MarginItems = MarginItems or {}
+  local crop = MarginItems.artCrop
+  MarginItems.art = function(name) return name and "pic:" .. name or nil end
+  local shape MarginItems.artCrop = function(_, _, s) shape = s end
+  local g = MarginGold.db()
+  local was = g.run
+  g.run = { i = "Zul'Farrak", id = 209, size = 5, max = 5, start = time() - 60, inAt = time() - 60, money = 0, items = {}, b = {} }
+  MarginRun.refresh()
+  local seen = {}
+  W.scene.SetHeight = function(_, h) seen.h = h end
+  W.sceneFile = false
+  W.GetHeight = function() return 400 end
+  MarginRun.refresh()
+  check("the picture is behind it, no taller than 190", W.scene.shown and W.dusk.shown and seen.h == 190 and shape and shape > 1, seen.h)
+  W.GetHeight = function() return 120 end
+  MarginRun.refresh()
+  check("a small window: no taller than it is", seen.h == 116, seen.h)
+  g.run.clear = 900
+  MarginRun.refresh()
+  check("cleared: the card has the picture, not both", W.card.shown and not W.scene.shown and not W.dusk.shown)
+  g.run.clear = nil
+  MarginItems.art = function() return nil end
+  MarginRun.refresh()
+  check("a dungeon without one: plain", not W.scene.shown and not W.dusk.shown)
+  MarginItems.art, MarginItems.artCrop, g.run, W.GetHeight = art, crop, was, nil
+end
 done()

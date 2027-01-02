@@ -24,7 +24,7 @@ HB.open("item", 7)
 p = HB.pages.item.frame
 local f = facts()
 check("its price big, and next to its usual one", plain(p.name:GetText()) ~= "" and plain(p.value:GetText()) ~= "" and plain(p.unit:GetText()):find("^4%% above its usual ") ~= nil, plain(p.unit:GetText()))
-check("nothing bought or sold: the market's facts first", f[1] == "You have" and f["You have"]:find("^3, worth") ~= nil and f["Listed here, and in all"] == "40 of 400" and at(f, "You bought") == nil, table.concat(f, "; "))
+check("nothing bought or sold: the market's facts first", f[1] == "You have" and f["You have"]:find("^3, worth") ~= nil and f["Listed here"] == "40 of 400 in all" and at(f, "You bought") == nil, table.concat(f, "; "))
 check("the line, its days and no dots", p.chart:IsShown() and (p.key:GetText() or "") == "" and #p.g.marks == 0 and plain(p.g.to:GetText()):find("^Today") ~= nil)
 check("lowest and highest of the days it had a price, today's with them", f["Lowest in 10 days"] == plain(MarginGold.coins(90, true)) and f["Highest in 10 days"] == plain(MarginGold.coins(12500, true)), f["Lowest in 10 days"])
 do   -- from edge to edge: the line goes on to both of the window's sides, and never stands over a day without a price

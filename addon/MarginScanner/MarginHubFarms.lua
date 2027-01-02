@@ -97,7 +97,7 @@ HB.add("farm", { key = "farms", tab = "where", pick = true, label = "Solo farms"
   local low = p.top + 32   -- (under the line that says whose numbers these are, and the two picks beside it)
   for i = 1, math.floor((PH - low - 20) / (ROW + 4)) do
     local b = HB.runCard(p, PW, ROW, ART)
-    b:SetPoint("TOPLEFT", 0, -low - (i - 1) * (ROW + 4))
+    b:SetPoint("TOPLEFT", -13, -low - (i - 1) * (ROW + 4))
     b.name, b.how = text(b, 13, "white"), text(b, 11, "grey")
     b.name:SetPoint("TOPLEFT", 14, -11)
     b.how:SetPoint("TOPLEFT", 14, -30)
@@ -156,9 +156,9 @@ end })
 -- One farm: what players make and kill there, and your own sessions.
 local KILLS, KROW, SROW = 8, 20, 25
 HB.add("farm", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
-  local c = HB.runCard(p, PW, 98, PW - 120)
+  local c = HB.runCard(p, PW, 98)
   p.big = c
-  c:SetPoint("TOPLEFT", 0, -p.top)
+  c:SetPoint("TOPLEFT", -13, -p.top)
   c.name, c.sub, c.you = text(c, 20, "white"), text(c, 12, "grey"), text(c, 12, "goldHi")
   c.name:SetPoint("TOPLEFT", 14, -15)
   c.sub:SetPoint("TOPLEFT", 14, -43)
@@ -201,13 +201,13 @@ HB.add("farm", { key = "farm", tab = "farms", hidden = true, feature = "dungeons
     if r then r.hideTracker = nil end
     if MF.view(r) then ns.MarginRun.open(true) else ns.MarginRun.show(true) end
   end)
-  p.win:SetPoint("BOTTOMLEFT", 0, 0)
+  p.win:SetPoint("BOTTOMLEFT", 0, 6)
 end, refresh = function(p, name)
   name = tostring(name)
   local e
   for _, x in ipairs(MF.list()) do if x.name == name then e = x end end
   local c = p.big
-  c.picture(name)
+  p.bandArt = ns.MarginItems.art(name) or false
   set(c.name, name .. ", alone")
   set(c.rate, e and e.rate > 0 and perHour(e.rate) or "")
   local d = gdb()

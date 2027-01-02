@@ -120,12 +120,12 @@ HB.add("crafting", { key = "level", label = "Level up", show = function() return
   p.tall = p.box.h
   p.L = HB.rows(p.box, { valueW = 84, lead = 62, more = p.box.note })
   p.hint = text(p, 11, "grey")
-  p.hint:SetPoint("BOTTOMLEFT", 3, 35)
+  p.hint:SetPoint("BOTTOMLEFT", 3, 41)
   p.hint:SetPoint("RIGHT", -3, 0)
   p.buy = HB.button(p, "Add the first step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan, true) HB.refresh() end
   end, true)
-  p.buy:SetPoint("BOTTOMLEFT", 0, 0)
+  p.buy:SetPoint("BOTTOMLEFT", 0, 6)
   p.all = HB.button(p, "Add every step", function()
     if p.plan and first(p.plan) then LV.toList(p.plan) p.added = p.plan.prof HB.refresh() end
   end)
@@ -193,7 +193,7 @@ HB.add("crafting", { key = "levelstep", tab = "level", hidden = true, build = fu
   p.sum = HB.panel(p, 0, p.top + 58 + 202 + GAP, PW, 3 * HB.ROW + 12)
   p.T = HB.rows(p.sum, { top = 6, n = 3, valueW = 110 })
   p.price = HB.button(p, "See its price", function() if p.s and p.s.r.item > 0 then HB.pages.item.tab = "level" HB.open("item", p.s.r.item) end end)
-  p.price:SetPoint("BOTTOMLEFT", 0, 0)
+  p.price:SetPoint("BOTTOMLEFT", 0, 6)
 end, refresh = function(p, from, fresh)
   local m = current(LV.mine())
   local plan, s = m and m[2] < TOP and LV.plan(m[1], m[2]) or nil, nil

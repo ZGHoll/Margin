@@ -695,9 +695,9 @@ HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build
   p.lenLabel:SetText("Raid length")
   buildRows(p)
   p.new = HB.link(p.box, "+ Add an item", function() finish(p) HB.refresh() if p.spec then HR.openAdd(p.spec) end end)
-  p.new:SetPoint("BOTTOMLEFT", 13, 5)
+  p.new:SetPoint("BOTTOMLEFT", 13, 9)
   p.ask = HB.link(p.box, "Ask someone to craft", function() finish(p) HB.refresh() if p.spec then ns.MarginRequests.openAsk(p.spec) end end)
-  p.ask:SetPoint("BOTTOMRIGHT", -13, 5)
+  p.ask:SetPoint("BOTTOMRIGHT", -13, 9)
   -- another class: every class and its specs, in the same panel's place
   p.pick = HB.panel(p, 0, 94, PW, PH - 94 - 36, "Pick a class")
   p.K = HB.rows(p.pick, { valueW = 10, midW = 10 })
@@ -727,7 +727,7 @@ HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build
   p.undo = HB.button(p, "Undo", function() finish(p, true) HR.undo() p.open = false HB.refresh() end)
   p:HookScript("OnHide", function() finish(p) if HR.hideWindows then HR.hideWindows() end end)   -- another page: its small windows go too
   p.foot = text(p, 12, "grey", "RIGHT")
-  p.foot:SetPoint("BOTTOMRIGHT", -3, 6)
+  p.foot:SetPoint("BOTTOMRIGHT", -3, 12)
 end, refresh = function(p, _, fresh)
   local r = data()
   if fresh then p.choosing = false end
@@ -809,7 +809,7 @@ end, refresh = function(p, _, fresh)
   for _, b in ipairs({ p.add, p.copy, p.reset, p.undo }) do
     b:ClearAllPoints()
     if b:IsShown() then
-      if last then ns.MarginUI.after(b, last) else ns.MarginUI.alone(b) b:SetPoint("BOTTOMLEFT", 0, 0) end
+      if last then ns.MarginUI.after(b, last) else ns.MarginUI.alone(b) b:SetPoint("BOTTOMLEFT", 0, 6) end
       last, used = b, used + b:GetWidth()
     end
   end

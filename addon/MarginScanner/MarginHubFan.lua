@@ -10,7 +10,8 @@ local S, coins, text, setText = HB.S, HB.coins, HB.text, UI.setText
 local W, HEAD, TOP = HB.W, HB.HEAD, HB.TOP
 local pages, SECTION = HB.pages, HB.SECTION
 local FAN = { "plan", "crafting", "farm", "prices", "trade", "gold" }
-local GREEN, RED = "|cff6bd978", "|cffff7b7b"
+local GREEN, RED = "|cff6bd978", "|cffff9d97"   -- (on pictures: a lighter red than elsewhere)
+local function soft(t) return HB.S("soft") .. t .. "|r" end
 UI.onTheme(function(s) GREEN = s.green or GREEN end)
 local function grey(t) return S("grey") .. t .. "|r" end
 local function gdb() return ns.MarginGold and ns.MarginGold.db and ns.MarginGold.db() end
@@ -382,10 +383,11 @@ function HB.paintStrip()
   for key, b in pairs(f.nav) do
     local picked = key == on
     b.shape.color(picked and "btnHot" or b.hot and "btnHot" or "btn")
-    local a, v = picked and 0.7 or b.hot and 0.85 or 0.42, picked and 0.9 or 0.8   -- (the one you're on: its picture stands out, and its name still reads)
+    local a, v = (picked or b.hot) and 0.85 or 0.3, (picked or b.hot) and 0.95 or 0.8   -- (the one you're on is lit, the rest step back)
     b.a:SetVertexColor(v, v, v, a)
     b.b:SetVertexColor(v, v, v, a)
-    if picked or b.hot then b.name:SetTextColor(1, 1, 1) else b.name:SetTextColor(UI.rgb("btnText")) end
+    local r, g, c = UI.rgb("btnText")
+    if picked or b.hot then b.name:SetTextColor(1, 1, 1, 1) else b.name:SetTextColor(r, g, c, 0.78) end
   end
   f.gear.on = on == "settings"
   f.gear.paint(false)
@@ -430,7 +432,7 @@ function LIVE.crafting()
   return c and GREEN .. "+" .. ns.MarginGold.coinsRound(c[2]) .. " a craft|r" or nil
 end
 function LIVE.farm() local x = HB.topFarm and HB.topFarm() return x and GREEN .. ns.MarginGold.coinsRound(x) .. " an hour|r" or nil end
-function LIVE.prices() local _, order = IT.moves() return #order > 0 and grey(plural(#order, "big move", "big moves")) or nil end
+function LIVE.prices() local _, order = IT.moves() return #order > 0 and soft(plural(#order, "big move", "big moves")) or nil end
 function LIVE.trade()   -- undercut first, then what's in your bags, then what's left to buy
   local f = HB.window()
   if (f.under or 0) > 0 then return RED .. f.under .. " undercut|r" end

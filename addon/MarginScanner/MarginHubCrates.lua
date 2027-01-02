@@ -109,11 +109,11 @@ HB.add("crafting", { key = "crates", label = "Crates", after = "level", build = 
     p.picked, p.done = {}, k
     HB.refresh()
   end, true)
-  p.add:SetPoint("BOTTOMLEFT", 0, 0)
+  p.add:SetPoint("BOTTOMLEFT", 0, 6)
   p.mine = HB.button(p, "Only the crates I have", function() p.only = not p.only HB.refresh(true) end)
   ns.MarginUI.after(p.mine, p.add)
   p.where = text(p, 12, "grey", "RIGHT")
-  p.where:SetPoint("BOTTOMRIGHT", -3, 6)
+  p.where:SetPoint("BOTTOMRIGHT", -3, 12)
   p.where:SetText("Hand in: " .. (UnitFactionGroup and UnitFactionGroup("player") == "Alliance" and "Three Corners, Redridge" or "west of the Crossroads"))
 end, refresh = function(p, _, fresh)
   local mine, n = MC.mine()

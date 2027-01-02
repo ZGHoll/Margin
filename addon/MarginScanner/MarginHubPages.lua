@@ -60,7 +60,7 @@ local function openItem(id, from)
 end
 local function bottomButton(p, label, go, main, prev)
   local b = HB.button(p, label, go, main)
-  if prev then ns.MarginUI.after(b, prev) else b:SetPoint("BOTTOMLEFT", 0, 0) end
+  if prev then ns.MarginUI.after(b, prev) else b:SetPoint("BOTTOMLEFT", 0, 6) end
   return b
 end
 local function head(p) local h = HB.head(p, p.top) h.top = p.top return h end
@@ -422,7 +422,7 @@ end, refresh = function(p, _, fresh)
   end
   p.M.emptyText = known > 0 and "Nothing your characters can make turns a profit at today's prices." or "Open your profession once, and what you can make shows here."
   share(p, p.mine, p.M, p.box, p.L, #rows, MINE)
-  p.M.set(parts(rows, function(i) return worthADay(mine[i]) end), not fresh)
+  p.M.set(rows, not fresh)   -- (no bars on these two: the order is profit and how many sell, the number only profit)
   local list, full = crafts()
   rows = {}
   for _, c in ipairs(list) do
@@ -430,10 +430,6 @@ end, refresh = function(p, _, fresh)
       sub = c[3] .. (c[4] > 0 and (" " .. c[4]) or "") .. (IT.alsoNeeds(c[9], 3) and " \194\183 " .. IT.alsoNeeds(c[9], 3) or ""), mid = soldText(c) and grey(soldText(c)) or "",
       value = GREEN .. "+" .. coins(c[2]) .. "|r", also = adder(p, c), go = function() HB.open("craft", c[1]) end }
   end
-  -- (the file's order: profit for what sells in a few hours, tools/best_of_day.js; a cooldown counts once, so a bar is never longer than the one above it)
-  local bars = {}
-  for i, c in ipairs(list) do bars[i] = math.min(bars[i - 1] or math.huge, c[2] * math.max(1, math.min(20, math.floor((c[10] or 0) / 40)))) end
-  parts(rows, function(i) return bars[i] end)
   if not full and #rows > 0 then rows[#rows + 1] = { name = grey(OLD_FILE) } end
   p.L.set(rows, not fresh)
 end })
@@ -451,7 +447,7 @@ HB.add("crafting", { key = "craft", tab = "crafts", hidden = true, build = funct
     HB.refresh()
   end)
   p.step.live = true
-  p.step.less:SetPoint("BOTTOMLEFT", 0, 0)
+  p.step.less:SetPoint("BOTTOMLEFT", 0, 6)
   p.add = bottomButton(p, "Add to shopping list", function()
     if not toList(p.craft, p.n, p.many) then return end
     p.added = p.added + p.n
@@ -1735,14 +1731,14 @@ local function refreshItem(p, id, fresh, deal)
   if have > 0 then fact("You have", commas(have) .. (shown and grey(", worth ") .. coins(have * shown) or "")) end
   if drawn then
     local at = h.line[#h.line]
-    fact("Lowest in " .. #h.line .. " days", coins(math.min(lo, today or at)))
+    fact("Lowest in " .. #h.line .. " days", coins(math.min(lo, today or at, price or at)))   -- (a flip: its own price is the lowest of them)
     fact("Highest in " .. #h.line .. " days", coins(math.max(hi, today or at)))
   end
   if not deal then sells() end
   if h and h.sold and shown then fact("Gold traded a day", ns.MarginGold.coinsRound(h.sold * shown)) end
-  if h then fact("Listed here, and in all", commas(h.here) .. grey(" of ") .. commas(h.all))
+  if h then fact("Listed here", commas(h.here) .. grey(" of " .. commas(h.all) .. " in all"))
   elseif deal and deal[8] then fact("Usually listed here", "about " .. deal[8]) end
-  if h and h.cheapAt and h.cheap then fact("Cheapest today, " .. houseAt(h.cheapAt), coins(h.cheap)) end
+  if h and h.cheapAt and h.cheap and not deal then fact("Cheapest today, " .. houseAt(h.cheapAt), coins(h.cheap)) end
   local vendor = C_Item and C_Item.GetItemInfo and select(11, C_Item.GetItemInfo(id))
   if type(vendor) == "number" and vendor > 0 then fact("A vendor pays", coins(vendor)) end
   p.facts = facts
@@ -1916,6 +1912,7 @@ HB.add("farm", { key = "dungeon", tab = "dungeons", hidden = true, feature = "du
   y = y + 103 + GAP
   p.more = HB.panel(p, 0, y, PW, PH - y, "Best dungeons today")
   p.B = HB.rows(p.more, { valueW = 100 })
+  p.more:SetShown(#p.B.rows > 1)   -- (no room for a list of them: the tab has it)
 end, refresh = function(p, name, fresh)
   local d
   for _, x in ipairs(dungeonList()) do if x[1] == name then d = x end end
@@ -1943,38 +1940,34 @@ end })
 -- Your runs with the dungeon behind them (Zach's pick, 12/29/2026): the newest big on its loading screen, how it did against
 -- your others there, the rest under it. A click opens that dungeon's page.
 local RUN_BIG, RUN_ROW, RUN_ART = 150, 48, 300
-local function runCard(p, w, h, art)   -- a panel with a dungeon's picture at its right, fading into it
+local function runCard(p, w, h, art)   -- no box: a dungeon's picture melting in from the right (art: how wide, nil = the page's own picture has it), a light under the mouse
   local c = CreateFrame("Button", nil, p)
-  c:SetSize(w, h)
+  c:SetSize(w + 26, h)   -- (13 past the page's edges on both sides, as HB.panel: what's written in it stands on them)
   c.fill = c:CreateTexture(nil, "BACKGROUND")
   c.fill:SetAllPoints()
   c.art = c:CreateTexture(nil, "BORDER")
-  c.art:SetSize(art, h)
-  c.art:SetPoint("TOPRIGHT")
-  c.shade = c:CreateTexture(nil, "ARTWORK")
-  c.shade:SetSize(art + 1, h)   -- (a pixel more, so no edge shows where the picture starts)
-  c.shade:SetPoint("TOPRIGHT")
-  c.over = false
+  c.art:SetSize(art or 1, h)
+  c.art:SetPoint("TOPRIGHT", -13, 0)
+  c.over, c.pic = false, false
+  local function melt(t, r, g, b, a)   -- nothing at its left, `a` at its right
+    if t.SetGradient and CreateColor then t:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, a)) else t:SetVertexColor(r, g, b, a / 2) end
+  end
   function c.paint()
-    local r, g, b = ns.MarginUI.rgb(c.over and "btn" or "soft")
-    if not ns.MarginUI.roundTexture(c.fill, 6, r, g, b, 1) then c.fill:SetColorTexture(r, g, b, 1) end
-    if c.shade.SetGradient and CreateColor then
-      c.shade:SetColorTexture(1, 1, 1, 1)
-      c.shade:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, h < 100 and (c.over and 0.4 or 0.55) or c.over and 0.1 or 0.3))   -- (the rows have numbers over it)
-    else c.shade:SetColorTexture(r, g, b, 0.7) end
+    local r, g, b = ns.MarginUI.rgb("btn")
+    c.fill:SetColorTexture(1, 1, 1, 1)
+    melt(c.fill, r, g, b, c.over and 0.75 or 0)
+    melt(c.art, 0.8, 0.8, 0.8, c.over and 0.75 or 0.5)   -- (the numbers stand on it)
   end
   ns.MarginUI.onTheme(c.paint)
-  c.pic = false
   function c.picture(name)
-    local file = IT.art(name) or ""
+    local file = art and IT.art(name) or ""
     if c.pic == file then return end
     c.pic = file
     c.art:SetShown(file ~= "")
-    c.shade:SetShown(file ~= "")
     if file ~= "" then
       c.art:SetTexture(file)
       IT.artCrop(c.art, file, art / h, 0.8, 0.485)
-      c.art:SetVertexColor(0.75, 0.75, 0.75)
+      c.paint()
     end
   end
   c.go = false
@@ -2015,9 +2008,10 @@ end
 HB.aboutRun = aboutRun   -- (for tests)
 HB.picks("runs", { { "Yours", "runs" }, { "Leaderboards", "boards" } })
 HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", build = function(p)
-  local c = runCard(p, PW, RUN_BIG, PW - 60)
+  local c = runCard(p, PW, RUN_BIG)
   p.big = c
-  c:SetPoint("TOPLEFT", 0, -p.top)
+  p.bandArt, p.bandHigh = false, p.top + RUN_BIG   -- (the newest run's dungeon is the page's picture)
+  c:SetPoint("TOPLEFT", -13, -p.top)
   c.name, c.when = text(c, 20), text(c, 12, "grey")
   c.name:SetPoint("TOPLEFT", 14, -14)
   c.when:SetPoint("TOPLEFT", 14, -40)
@@ -2028,7 +2022,7 @@ HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", bui
   p.rows, p.first = {}, 1
   for i = 1, math.floor((PH - p.top - RUN_BIG - 36) / (RUN_ROW + 4)) do
     local b = runCard(p, PW, RUN_ROW, RUN_ART)
-    b:SetPoint("TOPLEFT", 0, -p.top - RUN_BIG - 8 - (i - 1) * (RUN_ROW + 4))
+    b:SetPoint("TOPLEFT", -13, -p.top - RUN_BIG - 8 - (i - 1) * (RUN_ROW + 4))
     b.name, b.when = text(b, 12), text(b, 11, "grey")
     b.name:SetPoint("TOPLEFT", 14, -9)
     b.when:SetPoint("TOPLEFT", 14, -26)
@@ -2047,7 +2041,7 @@ HB.add("farm", { key = "runs", label = "Dungeon runs", feature = "dungeons", bui
   end)
   p.win = bottomButton(p, "Small window", function() ns.MarginGold.showRuns() end)
   p.more = text(p, 11, "grey", "RIGHT")
-  p.more:SetPoint("BOTTOMRIGHT", -3, 6)
+  p.more:SetPoint("BOTTOMRIGHT", -3, 12)
 end, refresh = function(p, _, fresh)
   local d = gdb()
   local runs, list = d and d.runs or {}, {}
@@ -2059,6 +2053,7 @@ end, refresh = function(p, _, fresh)
   p.first = math.max(1, math.min(p.first, p.n - #p.rows + 1))
   local r, c = list[1], p.big
   c:SetShown(r ~= nil)
+  if not r then p.bandArt = false end
   if r then p.none.say() else
     local best = HB.fitting()
     p.none.say({ title = "No runs yet", line = "Walk into any dungeon. Margin times it boss by boss and counts every coin and drop.", label = "Best one for you right now",
@@ -2074,7 +2069,7 @@ end, refresh = function(p, _, fresh)
       x.value, x.when, x.time = w and w.total or 0, GREEN .. "you're in it now|r", ""
       x.rate = x.value * 3600 / math.max(x.secs, 60)
     elseif d.run == r then x.value = ns.MarginRun and ns.MarginRun.worth and ns.MarginRun.worth(r).total or x.value end
-    c.picture(x.name)
+    p.bandArt = IT.art(x.name) or false
     c.go = x.go or function() HB.open("dungeon", r.w or r.i or x.name) end
     set(c.name, x.title or x.name)
     set(c.when, x.when)

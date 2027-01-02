@@ -655,7 +655,8 @@ function HB.hero(p, opts)
     ns.MarginUI.setText(h.unit, unit)
     local room = HB.PW - h.go:GetWidth() - (also and h.also:GetWidth() or 0) - 24
     local sub, mid = r.line or r.sub or "", r.line and "" or r.mid or ""
-    ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("grey") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)
+    sub, mid = sub:gsub(S("grey"), S("soft")), mid:gsub(S("grey"), S("soft"))   -- (over a picture: a lighter grey)
+    ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("soft") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)
     HB.picked = { page = HB.current(), name = r.name, value = r.big or r.value or "", unit = unit, line = h.line:GetText() or "", go = r.go, open = r.open or opts.open, art = r.art, route = r.route }
     HB.band(r.art, r.route)
   end

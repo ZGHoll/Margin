@@ -619,7 +619,7 @@ function BQ.refresh()
     ready = ns.MarginHouse.looksFree()
     local e = estFor(x)
     local have = x.want - x.need
-    local line = "Need " .. x.need .. (have > 0 and (" (have " .. have .. ")") or "")
+    local line = have > 0 and x.need .. " more, you have " .. have or "Need " .. x.need
     if e then
       line = line .. " \194\183 cheapest " .. coins(e.low) .. " each"
       if e.got < x.need then line = line .. " \194\183 |cffff9040only " .. e.got .. " listed|r" end

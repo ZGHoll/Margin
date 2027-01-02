@@ -241,7 +241,7 @@ HB.add("gold", { key = "goal", tab = "money", hidden = true, label = "Goal", sho
     HB.refresh()
     p.name:SetFocus()
   end)
-  p.change:SetPoint("BOTTOMLEFT", 0, 0)
+  p.change:SetPoint("BOTTOMLEFT", 0, 6)
   p.hide = HB.button(p, "Hide", function()
     local d = gdb()
     if d then d.goalOn = false end
@@ -264,7 +264,7 @@ end, refresh = function(p, _, fresh)
   p.change:SetShown(goal ~= nil)
   p.change:SetLabel(form and "Cancel" or "Change goal")
   p.hide:ClearAllPoints()
-  if goal then ns.MarginUI.after(p.hide, p.change) else p.hide:SetPoint("BOTTOMLEFT", 0, 0) end
+  if goal then ns.MarginUI.after(p.hide, p.change) else p.hide:SetPoint("BOTTOMLEFT", 0, 6) end
   if form then
     if p.asked ~= form then
       p.name:SetText(goal and goal[1] or "") p.much:SetText(goal and tostring(math.floor(goal[2] / 10000)) or "")
