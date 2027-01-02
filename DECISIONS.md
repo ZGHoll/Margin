@@ -251,6 +251,11 @@ call that a future change could quietly reverse. (Dates are when it was decided:
 
 ## Look
 
+- **The addon's window without boxes, and the ten changes with it** (01/01/2027, Zach: "Let's make the addon look and feel a bit better", "Mock up all ten", then "Build all ten" to the live demo; in the test build, goes out with 2.1 once Zach has tried it). No panels,
+  frames or lines: the page's own picture melts in behind all of it, with a small gap under the sections (Zach), and everything stands on the page's edges. **One highlight a list**, navy with a gold point, that glides to the row you're on. Plan is the website's "one answer": the best thing fills the page, two rows of arrows under
+  it ("Pays most", "Ready for you"), resting the mouse on one swaps it in, a click opens it; the cards, tiles and number panels are gone. An item's price runs across its page, side to side. Market has ten days on every row. Sell, Buy, Auctions, Disenchant and Cooldowns use the same rows: no grey, no gold frame, no NEXT tag (the bar
+  says it), red name = undercut. The dungeon's picture is behind the tracker, dark enough to read on. An empty page says what to do and has one thing to start with. Rarity colours are the website's softer ones, in one place (`MarginUI.QUALITY`/`RARITY`). **Movement only ever catches up**: what you click is there at once, everything lands right
+  when you click on, and "Animations and sounds" off means none of it. Replaces, for the addon: the panels of "Flat windows too", the cards of "Pictures on Today's best", "Plan's bottom row" and the gold frame on Sell.
 - **Plan is one answer** (01/01/2027, Zach: "Something about this layout feels off", then "I like One answer a lot" of four to switch between): what pays most fills the page, its name and its
   number big on its painting, and the rest is one row of joined arrows under it. Drops with their prices are a click away on purpose. "Since your last visit" is there only for what you watch or called:
   Prices opens with the rest of it. Every page now has even sides and uses more of a wide screen (it stopped short on the right, and the picture ran on). Replaces "Plan points into a big picture".
