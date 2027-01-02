@@ -412,6 +412,30 @@ function R.note(r, row)   -- what the tracker writes at a boss's right; nil: not
   return string.rep(COIN, R.worth(b))
 end
 if M.MarginRun and M.MarginRun.notes then M.MarginRun.notes[#M.MarginRun.notes + 1] = function(r, row) return R.note(r, row) end end
+-- On the card a finished dungeon leaves (Zach, 01/01/2027: "be sure to show that all Reals have been gotten somehow"): a green check once
+-- you have every one of them, else how many, and whose are still there, because the list of bosses is gone by then.
+local CHECK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:15:15:0:0|t"
+function R.cardNote(r)
+  if DB().tracker == false then return nil end
+  local d = r and R.DUNGEON[M.MarginRun.name(r) or ""]
+  local c = d and R.me()
+  if not c then return nil end
+  local all, left = R.total(d), R.left(c, d)
+  if left <= 0 then return CHECK .. " |cff6bd978All " .. all .. " Reals|r" end
+  local loot, rest = {}, {}
+  for _, b in ipairs(R.bosses(d)) do
+    if not c.got[b.id] then
+      local dead = false
+      for _, k in ipairs(waiting(c)) do if ours(k) == b then dead = true end end
+      local t = dead and loot or rest
+      t[#t + 1] = b.short or b.name
+    end
+  end
+  local list = #loot > 0 and loot or rest
+  local under = list[1] and (#loot > 0 and "Not looted yet: " or "Still there: ") .. list[1] .. (list[2] and (#list == 2 and " and " .. list[2] or ", " .. list[2] .. " and " .. #list - 2 .. " more") or "") or nil
+  return COIN .. " " .. M.MarginUI.S.goldHi .. (all - left) .. " of " .. all .. " Reals|r", under
+end
+if M.MarginRun and M.MarginRun.cardNotes then M.MarginRun.cardNotes[#M.MarginRun.cardNotes + 1] = function(r) return R.cardNote(r) end end
 
 -- Something changed: the windows that are open, and the tracker.
 function R.changed()

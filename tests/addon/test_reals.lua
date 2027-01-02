@@ -519,6 +519,36 @@ local broke = 0
 for i = 1, math.min(40, #LATER) do if not pcall(LATER[i]) then broke = broke + 1 end end
 check("the countdown runs", broke == 0)
 
+-- ---- the card a finished dungeon leaves (01/01/2027): all of them with a check, or how many and whose are missing
+do
+  local c, run = R.me(), { id = 329, w = "Stratholme: Undead", wing = "Stratholme: Undead", clear = 1502 }
+  local name = MarginRun.name
+  MarginRun.name = function(r) return r.as or "Stratholme: Undead" end
+  local keepGot, keepKills, keepLoose = c.got, c.kills, c.loose
+  c.got, c.kills, c.loose = {}, {}, {}
+  local BOSSES = R.DUNGEON["Stratholme: Undead"].bosses
+  for _, b in ipairs(BOSSES) do c.got[b.id] = R.worth(b) end
+  local t, under = MarginRun.cardNote(run)
+  check("card: every one of them, with a check", t:find("ReadyCheck", 1, true) ~= nil and t:find("All 7 Reals", 1, true) ~= nil and under == "", t)
+  c.got[BOSSES[6].id] = nil
+  t, under = MarginRun.cardNote(run)
+  check("card: one boss short, and which", t:find("5 of 7 Reals", 1, true) ~= nil and not t:find("ReadyCheck", 1, true) and under == "Still there: Baron Rivendare", t .. " / " .. tostring(under))
+  c.got[BOSSES[1].id], c.got[BOSSES[2].id] = nil, nil
+  t, under = MarginRun.cardNote(run)
+  check("card: three short", t:find("3 of 7 Reals", 1, true) ~= nil and under == "Still there: Baroness Anastari, Nerub'enkan and 1 more", under)
+  local was, inst = IsInInstance, GetInstanceInfo
+  IsInInstance = function() return true, "party" end
+  GetInstanceInfo = function() return "Stratholme", "party", 1, "", 5, 0, false, 329 end
+  c.kills = { { id = BOSSES[6].id, name = "Baron Rivendare", map = 329, at = GetServerTime and GetServerTime() or time() } }
+  t, under = MarginRun.cardNote(run)
+  check("card: dead but not looted comes first", under == "Not looted yet: Baron Rivendare", under)
+  IsInInstance, GetInstanceInfo = was, inst
+  check("card: a dungeon without any says nothing", MarginRun.cardNote({ as = "The Deadmines", clear = 900 }) == nil)
+  inSet.set(nil, false) check("card: switched off with the coins", MarginRun.cardNote(run) == nil) inSet.set(nil, true)
+  c.got, c.kills, c.loose = keepGot, keepKills, keepLoose
+  MarginRun.name = name
+end
+
 -- ---- with an older Margin Tools: one line, and nothing breaks
 local keep = MarginTools
 MarginTools = nil REALS = nil

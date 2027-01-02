@@ -790,8 +790,15 @@ local function card()
   c.word = fs(c, 11)
   c.word:SetPoint("TOPRIGHT", -9, -7)
   c.time, c.gold = fs(c, 11), fs(c, 11)
+  c.note, c.under = fs(c, 11), fs(c, 10)   -- another addon's word about the whole run (MR.cardNotes)
+  c.note:SetPoint("TOPLEFT", 9, -6)
+  c.note:SetPoint("RIGHT", c.word, "LEFT", -6, 0)
+  c.under:SetPoint("TOPLEFT", 9, -24)
+  c.under:SetPoint("RIGHT", -9, 0)
+  c.note:SetWordWrap(false)
+  c.under:SetWordWrap(false)
   local font, _, flags = c.time:GetFont()
-  if font then c.time:SetFont(font, 19, flags) c.gold:SetFont(font, 17, flags) end
+  if font then c.time:SetFont(font, 19, flags) c.gold:SetFont(font, 17, flags) c.note:SetFont(font, 13, flags) end
   function c.lift(k)
     c.time:SetPoint("BOTTOMLEFT", 9, 38 - k)
     c.gold:SetPoint("BOTTOMRIGHT", -9, 39 - k)
@@ -823,6 +830,8 @@ function MR.paintCard(t)
     end
   end
   ns.MarginUI.setText(c.word, S.gold .. t.word .. "|r")
+  ns.MarginUI.setText(c.note, t.note or "")
+  ns.MarginUI.setText(c.under, t.under or "")
   ns.MarginUI.setText(c.time, t.time)
   ns.MarginUI.setText(c.gold, coins(t.gold))
   ns.MarginUI.setText(c.rate, (t.mine and S.goldHi or S.grey) .. "~" .. ns.MarginGold.coinsRound(t.rate) .. "/hr|r")
@@ -840,9 +849,10 @@ local function drawCard(r, w)
     or best and (r.clear > best and ns.MarginGold.clock(r.clear - best) .. " over your fastest" or "as fast as your fastest") or ""
   local top
   for _, it in ipairs(w.items) do if not top or it.value > top.value then top = it end end
+  local note, under = MR.cardNote(r)
   -- (with the loot under it, the best drop is its first line)
   MR.paintCard({ name = MR.name(r), word = r.re and "started over" or "cleared", time = ns.MarginGold.clock(r.clear), gold = w.total,
-    rate = w.total * 3600 / math.max(r.clear, 60), how = how, drop = top and top.value > 0 and top or nil, alone = d and d.runCompact == true })
+    note = note, under = under, rate = w.total * 3600 / math.max(r.clear, 60), how = how, drop = top and top.value > 0 and top or nil, alone = d and d.runCompact == true })
 end
 
 -- Names too long to stand beside your best time: said shorter in this window, so the wing is always readable.
@@ -858,6 +868,15 @@ function MR.noteFor(r, b)
     if ok and type(t) == "string" and t ~= "" then out = out .. (out ~= "" and " " or "") .. t end
   end
   return out
+end
+-- The same for a finished run, on its card: MR.cardNotes[n] = function(run) return text, a smaller line under it (or nil) end. The first
+-- that has something to say. Both on one line each, drawn each time the tracker is.
+MR.cardNotes = {}
+function MR.cardNote(r)
+  for _, fn in ipairs(MR.cardNotes) do
+    local ok, t, u = pcall(fn, r)
+    if ok and type(t) == "string" and t ~= "" then return t, type(u) == "string" and u or "" end
+  end
 end
 local DRAGON = "|A:nameplates-icon-elite-silver:14:14|a"   -- the game's own mark for a rare
 function MR.title(name) win.title:SetText(string.upper(SHORT[name] or name or "Dungeon")) end
