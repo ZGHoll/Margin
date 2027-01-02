@@ -24,7 +24,7 @@ local function session(p)   -- what moves by the second
   local rows = {}
   if s then
     local cur = gdb().current
-    set(p.b.label, string.upper(s.live and (cur and cur.paused and "This session, paused" or "This session") or "Last session"))
+    set(p.b.label, ns.MarginHub.title(s.live and (cur and cur.paused and "This session, paused" or "This session") or "Last session"))
     rows[1] = { name = s.zone or "?", sub = ns.MarginGold.clock(s.secs), value = coins(s.total) }
     rows[2] = { name = "An hour", value = GREEN .. "~" .. ns.MarginGold.coinsRound(s.rate) .. "|r" }
     local by, src = {}, { gather = "Herbs and ore", skin = "Skinning", fish = "Fishing", mobs = "Mobs", dungeon = "Dungeons", quest = "Quests" }
@@ -41,7 +41,7 @@ HB.add("gold", { key = "money", label = "Today and week", show = function() retu
   p.goal = g
   g.bar, g.done = g:CreateTexture(nil, "ARTWORK", nil, 1), g:CreateTexture(nil, "ARTWORK", nil, 2)
   for _, t in ipairs({ g.bar, g.done }) do t:SetPoint("TOPLEFT", 13, -38) t:SetHeight(8) end
-  g.bar:SetWidth(PW - 26)
+  g.bar:SetWidth((HB.LOOK == "open" and PW - 2 or PW - 26))
   ns.MarginUI.onTheme(function() g.bar:SetColorTexture(ns.MarginUI.rgb("btn", 1)) g.done:SetColorTexture(ns.MarginUI.rgb("btnMain", 1)) end)
   g.say = text(g, 12, "grey")
   g.say:SetPoint("BOTTOMLEFT", 13, 13)
@@ -73,7 +73,7 @@ end, tick = session, refresh = function(p, _, fresh)
   p.goal:SetShown(goalOn())
   if goalOn() then
     local g, goal = p.goal, gdb() and type(gdb().goal) == "table" and tonumber(gdb().goal[2]) and gdb().goal or nil
-    set(g.label, string.upper(goal and goal[1] or "Goal"))
+    set(g.label, ns.MarginHub.title(goal and goal[1] or "Goal"))
     g.bar:SetShown(goal ~= nil)
     g.done:SetShown(goal ~= nil)
     g.say:SetShown(goal == nil)
@@ -81,7 +81,7 @@ end, tick = session, refresh = function(p, _, fresh)
     if g.word ~= word then g.word = word g.open:SetLabel(word) ns.MarginUI.fit(g.open, g.open.text, 24, 34) end
     if goal then
       local have = GO.have()
-      g.done:SetWidth(math.max(1, (PW - 26) * math.min(1, have / goal[2])))
+      g.done:SetWidth(math.max(1, ((HB.LOOK == "open" and PW - 2 or PW - 26)) * math.min(1, have / goal[2])))
       set(g.note, "|cffffffff" .. GO.whole(math.min(have, goal[2])) .. "|r" .. grey(" of ") .. "|cffffffff" .. GO.whole(goal[2]) .. "|r")
     else set(g.note, "") end
     y = y + GOAL_H + GAP

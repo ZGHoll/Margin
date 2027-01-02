@@ -56,8 +56,22 @@ function HB.firstFit(room, ...)
 end
 
 -- A soft panel: a rounded box a little lighter than the window, no edge. label: its small capitals; note: on the right.
+local LOOK = MARGIN_LOOK or "now"   -- (mockup, 01/01/2027: "now", "tidy" or "open")
+local OPEN, NEW = LOOK == "open", LOOK ~= "now"
+HB.LOOK = LOOK
+function HB.title(t) return NEW and t or string.upper(t) end
 function HB.panel(parent, x, y, w, h, label)
+  if OPEN then   -- no box: what's in it starts and ends where the page does
+    local right = x + w >= HB.PW - 1
+    if x <= 0 then x, w = x - 12, w + 12 end
+    if right then w = w + 12 end
+  end
   local p = CreateFrame("Frame", nil, parent)
+  if OPEN then   -- (a page that places its parts itself counts from its own edge)
+    local put, wide = p.SetPoint, p.SetWidth
+    p.SetPoint = function(self, a, bx, ...) if a == "TOPLEFT" and bx == 0 then bx = -12 end return put(self, a, bx, ...) end
+    p.SetWidth = function(self, n) if n >= HB.PW - 1 then n = HB.PW + 24 end return wide(self, n) end
+  end
   p:SetSize(w, h)
   p:SetPoint("TOPLEFT", x, -y)
   p.w, p.h = w, h
@@ -67,11 +81,13 @@ function HB.panel(parent, x, y, w, h, label)
   ns.MarginUI.onTheme(function()
     if not ns.MarginUI.roundTexture(p.fill, 6, ns.MarginUI.rgb("soft", 1)) then p.fill:SetColorTexture(ns.MarginUI.rgb("soft", 1)) end
   end)
+  if OPEN then p.fill:Hide() end
   if label then
     p.label = text(p, 10, "label")
-    ns.MarginUI.sectionLabel(p.label, 10)
-    p.label:SetPoint("TOPLEFT", 13, -12)
-    p.label:SetText(string.upper(label))
+    ns.MarginUI.sectionLabel(p.label, NEW and 12 or 10)
+    if NEW then p.label:SetTextColor(ns.MarginUI.rgb("btnText", 1)) end
+    p.label:SetPoint("TOPLEFT", 13, NEW and -10 or -12)
+    p.label:SetText(HB.title(label))
     p.note = text(p, 11, "grey", "RIGHT")
     p.note:SetPoint("TOPRIGHT", -13, -11)
     p.note:SetPoint("LEFT", p.label, "RIGHT", 10, 0)
@@ -235,6 +251,14 @@ HB.TALL = HIGH
 local function strip(b, sub, point)
   local o = { on = false }
   local fill, tip = b:CreateTexture(nil, "BORDER", nil, sub), b:CreateTexture(nil, "BORDER", nil, sub)
+  local edge = NEW and sub == 2 and b:CreateTexture(nil, "BORDER", nil, 1) or nil   -- gold only at the very tip, as on the website
+  if edge then
+    edge:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
+    edge:SetWidth(point)
+    edge:SetPoint("TOPLEFT", fill, "TOPRIGHT", 2, 0)
+    edge:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 2, 0)
+    ns.MarginUI.onTheme(function() local r, g, bl = ns.MarginUI.rgb("btnMain") edge:SetVertexColor(r, g, bl, 1) end)
+  end
   tip:SetTexture(ns.MarginUI.MEDIA .. "ButtonTip")
   tip:SetWidth(point)
   fill:SetPoint("TOPLEFT")
@@ -249,7 +273,7 @@ local function strip(b, sub, point)
     tip:SetVertexColor(r, g, bl, a)
   end
   function o.width(w) fill:SetWidth(math.max(1, w - point)) end
-  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) end
+  function o:SetShown(on) self.on = on fill:SetShown(on) tip:SetShown(on) if edge then edge:SetShown(on) end end
   function o:Show() self:SetShown(true) end
   function o:Hide() self:SetShown(false) end
   function o:IsShown() return self.on end
@@ -298,8 +322,8 @@ local function tallRow(L, b, r)
   b.soft:SetShown(r.part ~= nil or r.on == true)
   if r.on ~= b.lit then
     b.lit = r.on
-    local red, g, bl = ns.MarginUI.rgb("goldHi")
-    b.soft.color(red, g, bl, r.on and 0.34 or 0.1)
+    local red, g, bl = ns.MarginUI.rgb(NEW and not r.on and "btnHot" or "goldHi")
+    b.soft.color(red, g, bl, r.on and 0.34 or NEW and 0.5 or 0.1)
   end
   if r.on or r.part then b.soft.width(r.on and L.w - 8 or math.max(30, math.min(1, r.part) * (L.w - 8 - L.valueW))) end
 end
@@ -359,8 +383,24 @@ local function drawRows(L)
     end
   end
   if L.empty then L.empty:SetText(n == 0 and (L.emptyText or "") or "") end
+  if HB.LOOK == "tidy" and L.panel.fill and L.panel.hug ~= false then   -- a box ends where its list does
+    local f = L.panel.fill
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT") f:SetPoint("TOPRIGHT")
+    f:SetHeight(math.min(L.panel.h, L.top + math.max(1, math.min(n, #L.rows)) * (L.tall and HIGH or ROW) + 8))
+  end
   if L.more then
-    L.more:SetText(n > #L.rows and (L.first .. "-" .. math.min(n, L.first + #L.rows - 1) .. " of " .. n .. " \194\183 scroll") or "")
+    L.more:SetText(n > #L.rows and (L.first .. "-" .. math.min(n, L.first + #L.rows - 1) .. " of " .. n .. (NEW and "" or " \194\183 scroll")) or "")
+  end
+  if L.track then   -- where you are in the list
+    local more = n > #L.rows
+    L.track:SetShown(more) L.thumb:SetShown(more)
+    if more then
+      local h = L.track.tall
+      local t = math.max(18, h * #L.rows / n)
+      L.thumb:SetHeight(t)
+      L.thumb:SetPoint("TOPRIGHT", L.track, "TOPRIGHT", 0, -(h - t) * (L.first - 1) / math.max(1, n - #L.rows))
+    end
   end
 end
 function HB.rows(panel, opts)
@@ -369,6 +409,7 @@ function HB.rows(panel, opts)
   local L = { panel = panel, hero = false, rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
     whole = opts.whole and panel.w or nil }
   L.subFirst = opts.whole == "sub" or nil
+  L.top = top
   L.tall, L.act, L.w, L.lead = opts.tall and true or nil, opts.act, panel.w, opts.lead
   local ROW = opts.tall and HIGH or ROW
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
@@ -385,7 +426,7 @@ function HB.rows(panel, opts)
     ns.MarginUI.onTheme(function()
       local r, g, bl = ns.MarginUI.rgb("btnHot")
       b.hot.color(r, g, bl, 0.95)
-      if b.soft then r, g, bl = ns.MarginUI.rgb("goldHi") b.soft.color(r, g, bl, 0.1) end
+      if b.soft and NEW then r, g, bl = ns.MarginUI.rgb("btnHot") b.soft.color(r, g, bl, 0.5) elseif b.soft then r, g, bl = ns.MarginUI.rgb("goldHi") b.soft.color(r, g, bl, 0.1) end
     end)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(opts.tall and 28 or 18, opts.tall and 28 or 18)
@@ -437,6 +478,16 @@ function HB.rows(panel, opts)
   L.empty:SetPoint("RIGHT", -13, 0)
   L.empty:SetWordWrap(true)
   if opts.more then L.more = opts.more end
+  if NEW then
+    L.track, L.thumb = panel:CreateTexture(nil, "ARTWORK"), panel:CreateTexture(nil, "OVERLAY")
+    L.track.tall = n * ROW - 8
+    L.track:SetSize(2, L.track.tall)
+    L.track:SetPoint("TOPRIGHT", OPEN and 5 or -3, -top - 4)
+    L.thumb:SetSize(2, 20)
+    L.thumb:SetPoint("TOPRIGHT", L.track, "TOPRIGHT")
+    ns.MarginUI.onTheme(function() L.track:SetColorTexture(ns.MarginUI.rgb("btn", 0.7)) L.thumb:SetColorTexture(ns.MarginUI.rgb("btnMain", 0.9)) end)
+    L.track:Hide() L.thumb:Hide()
+  end
   ns.MarginController.list(L.rows, function() return L.rows end, function(d)   -- (L.rows: fewer after L.show)
     local to = math.max(1, math.min(L.first + d, #L.data - #L.rows + 1))
     if to == L.first then return false end
@@ -468,13 +519,13 @@ end
 function HB.head(p, y)
   local h = {}
   h.name = text(p, 20, "white")
-  h.name:SetPoint("TOPLEFT", 3, -(y or 0))
+  h.name:SetPoint("TOPLEFT", NEW and 1 or 3, -(y or 0))
   h.sub = text(p, 12, "grey")
-  h.sub:SetPoint("TOPLEFT", 3, -(y or 0) - 28)
+  h.sub:SetPoint("TOPLEFT", NEW and 1 or 3, -(y or 0) - 28)
   h.big = text(p, 26, "white", "RIGHT")
-  h.big:SetPoint("TOPRIGHT", -3, -(y or 0) + 3)
+  h.big:SetPoint("TOPRIGHT", NEW and -1 or -3, -(y or 0) + 3)
   h.under = text(p, 12, "grey", "RIGHT")
-  h.under:SetPoint("TOPRIGHT", -3, -(y or 0) - 28)
+  h.under:SetPoint("TOPRIGHT", NEW and -1 or -3, -(y or 0) - 28)
   h.left, h.room = 3, 3   -- where the name starts, and what's kept free at the right (a picture, buttons)
   function h.set(name, sub, big, under)
     ns.MarginUI.setText(h.big, big)
@@ -832,7 +883,7 @@ local function build()
   f.hint:SetPoint("LEFT", 18, 2)
   f.hint:Hide()
   f.sync = HB.button(low, "Sync", function() ns.MarginHome.sync() end)
-  f.sync:SetPoint("BOTTOMRIGHT", -24, 9)   -- (room for the resize grip in the corner)
+  f.sync:SetPoint("BOTTOMRIGHT", NEW and -18 or -24, 9)   -- (room for the resize grip in the corner)
   local function tip(b, title, line)
     b:HookScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_TOP")

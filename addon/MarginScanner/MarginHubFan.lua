@@ -196,7 +196,12 @@ function HB.buildBand(f)
   b.low:SetPoint("BOTTOMLEFT")
   b.low:SetPoint("BOTTOMRIGHT")
   fade(b.low, "VERTICAL", "navy", 1, 0)
-  b.high, b.key, b.zone = 0, false, false
+  b.high, b.key, b.zone, b.veil, b.clear = 0, false, false, false, false
+  if HB.LOOK == "open" then   -- the picture runs on behind the page, and melts under the list
+    b.veil, b.deep = b:CreateTexture(nil, "ARTWORK", nil, 2), b:CreateTexture(nil, "ARTWORK", nil, 2)
+    fade(b.veil, "VERTICAL", "navy", 0.9, 0)
+    UI.onTheme(function() local r, g, bl = UI.rgb("navy") b.deep:SetColorTexture(r, g, bl, 0.9) end)
+  end
   f.band = b
 end
 local function bandHeight(spec)
@@ -213,7 +218,16 @@ function HB.band(art, route)
   if not spec or spec.section == "all" or spec.frame and rawget(spec.frame, "bare") then b:Hide() return end
   if spec.frame and not art and not route then art, route = rawget(spec.frame, "bandArt") or nil, rawget(spec.frame, "bandRoute") or nil end   -- (a page about one of them)
   local h = bandHeight(spec)
-  if b.high ~= h then b.high = h b:SetHeight(h) b.low:SetHeight(h * 0.62) end
+  if b.veil then
+    local clear, all = h, 8 + HB.PH
+    if b.clear ~= clear then
+      b.clear = clear
+      b.veil:SetPoint("TOPLEFT", 0, -math.max(0, clear - 74)) b.veil:SetPoint("TOPRIGHT", 0, -math.max(0, clear - 74)) b.veil:SetHeight(math.min(clear, 74) + 26)
+      b.deep:SetPoint("TOPLEFT", 0, -clear - 26) b.deep:SetPoint("BOTTOMRIGHT")
+    end
+    h = all
+  end
+  if b.high ~= h then b.high = h b:SetHeight(h) b.low:SetHeight(b.veil and 90 or h * 0.62) end
   local a = ART[HB.tabOf(key).section]
   local map = not art and route or nil
   if map and HB.zoneArt then
