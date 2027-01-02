@@ -100,7 +100,7 @@ MS.GROUPS = {
     { kind = "switch", label = "Cooldown alerts", hint = "A toast when one is ready, on any of your characters",
       get = function(d) return d.cdAlerts ~= false end,
       set = function(d, v) d.cdAlerts = onOrFalse(v) end },
-    { kind = "switch", label = "Cooldowns from other accounts", hint = "Your characters on this PC's other WoW accounts, from the Margin Tools app. Rename an account in Crafting > Your crafts",
+    { kind = "switch", label = "Cooldowns from other accounts", hint = "Your characters on this PC's other WoW accounts, from the Margin Tools app. Rename an account in Crafting > Cooldowns",
       get = function(d) return d.cdOther ~= false end,
       set = function(d, v) d.cdOther = onOrFalse(v) end },
     { kind = "switch", label = "Craft requests", hint = "Your guild and party can see what your characters can make, and ask for it",

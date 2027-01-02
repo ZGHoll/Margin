@@ -5,7 +5,7 @@ local ADDON = ROOT .. "/addon/MarginScanner/"
 AuctionHouseFrame = nil
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubFan.lua")
-dofile(ADDON .. "MarginHubPages.lua")
+dofile(ADDON .. "MarginHubPages.lua") dofile(ADDON .. "MarginHubTrade.lua") dofile(ADDON .. "MarginHubWhere.lua") dofile(ADDON .. "MarginHubGoal.lua") dofile(ADDON .. "MarginHubMoney.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
 dofile(ADDON .. "MarginHubBags.lua")
 dofile(ADDON .. "MarginHubNext.lua")
@@ -26,6 +26,10 @@ local function every(when, args)
   end
 end
 local function rowsOf(key, L) local out = {} for _, r in ipairs(HB.pages[key].frame[L or "L"].data) do out[#out + 1] = r end return out end
+
+-- The picks beside a page's tabs: what's there, which one is on, and a click on one.
+local function picks() local o = {} for _, b in ipairs(MarginToolsHub.picks) do if b:IsShown() then o[#o + 1] = b.text:GetText() .. (b.on and "*" or "") end end return table.concat(o, " | ") end
+local function pick(word) for _, b in ipairs(MarginToolsHub.picks) do if b:IsShown() and b.text:GetText() == word then b.scripts.OnClick(b) return true end end return false end
 
 -- nothing yet: no house, no runs, no list
 d.house = nil
@@ -112,12 +116,12 @@ check("the craft's materials", #craft.L.data == 2 and #craft.T.data == 3)
 MarginShop.clear()
 craft.add.scripts.OnClick(craft.add)
 check("its materials go on the list", MarginShop.list() and #MarginShop.list().buy == 2)
-check("the strip counts them", MarginToolsHome.nav.list.note:GetText() == "2", MarginToolsHome.nav.list.note:GetText())
+check("the strip counts them", MarginToolsHome.nav.trade.note:GetText() == "2", MarginToolsHome.nav.trade.note:GetText())
 HB.open("market")
 do   -- the market: the list it was, or a map (12/29/2026)
   local mp = HB.pages.market.frame
-  check("market: opens on the list, List picked", d.marketMap == nil and mp.box:IsShown() and not mp.map:IsShown() and mp.kinds[2].on == true and not mp.kinds[1].on and mp.kinds[1]:IsShown())
-  mp.kinds[1].scripts.OnClick(mp.kinds[1])
+  check("market: opens on the list, Busiest picked", d.marketMap == nil and mp.box:IsShown() and not mp.map:IsShown() and picks() == "Busiest* | Map | Moved most", picks())
+  pick("Map")
   check("Map: a map of it", mp.map:IsShown() and not mp.box:IsShown() and mp.tiles[1].x and mp.tiles[1]:IsShown())
   local a = HB.squarify({ 50, 30, 10, 5, 3, 2 }, 0, 0, 640, 390)
   local area, inside = 0, true
@@ -132,9 +136,10 @@ do   -- the market: the list it was, or a map (12/29/2026)
   check("a tile opens the item", HB.current() == "item" and select(2, HB.current()) == mp.tiles[1].x[1])
   HB.open("market")
   check("the map stays until you pick the list", d.marketMap == true and mp.map:IsShown())
-  mp.kinds[2].scripts.OnClick(mp.kinds[2])
-  check("List: the list again", d.marketMap == nil and mp.box:IsShown() and not mp.map:IsShown())
-  mp.kinds[2].scripts.OnClick(mp.kinds[2])
+  check("and Map is the one that's lit", picks():find("| Map* |", 1, true) ~= nil, picks())
+  pick("Busiest")
+  check("Busiest: the list again", d.marketMap == nil and mp.box:IsShown() and not mp.map:IsShown())
+  pick("Busiest")
   check("the one you're on does nothing", d.marketMap == nil and mp.box:IsShown())
   errs("market map")
 end
@@ -150,15 +155,15 @@ do   -- by gold, not by how many: ammo by the thousand isn't first, and one epic
   HB.refresh(true)
   check("a busy one leaves out what hardly sells", #mp.rows == 22 and mp.rows[1].item == 900002 and mp.rows[2].item == 900001 and not ids():find("900003", 1, true), ids())
   check("the row says how many sell and today's price", mp.rows[1].mid:find("~400 a day", 1, true) and mp.rows[1].value:find("38", 1, true), mp.rows[1].value)
-  mp.kinds[1].scripts.OnClick(mp.kinds[1])
+  pick("Map")
   check("the map goes by the same", mp.tiles[1].x[1] == 900002 and mp.tiles[2].x[1] == 900001, mp.tiles[1].x[1])
-  mp.kinds[2].scripts.OnClick(mp.kinds[2])
+  pick("Busiest")
   H = {}
   HB.refresh(true)
-  check("no prices: said so, and nothing to pick", #mp.rows == 0 and not mp.kinds[1]:IsShown() and not mp.kinds[2]:IsShown())
+  check("no prices: said so", #mp.rows == 0 and mp.box:IsShown(), #mp.rows)
   IT.hists = was
   HB.refresh(true)
-  check("back again", #mp.rows == 2 and mp.kinds[1]:IsShown(), #mp.rows)
+  check("back again", #mp.rows == 2, #mp.rows)
   errs("market by gold")
 end
 rowsOf("market")[1].go()
@@ -298,7 +303,7 @@ do   -- Home's bottom row: cooldowns beside the shopping list, the zone's route 
   check("what doesn't fit is counted", h.cds.note:GetText() == (c[3].name:IsShown() and "" or "+1 more"), h.cds.note:GetText())
   check("the list says how many", h.shop.t:GetText():find("2 to buy", 1, true) ~= nil, h.shop.t:GetText())
   h.shop.go.scripts.OnClick(h.shop.go) check("Open is the shopping list", HB.current() == "list")
-  HB.open("home") h.cds.scripts.OnMouseUp(h.cds) check("a click on cooldowns opens Your crafts", HB.current() == "yours")
+  HB.open("home") h.cds.scripts.OnMouseUp(h.cds) check("a click on cooldowns opens them", HB.current() == "yours")
   MarginShop.clear() d2.shop = nil
   check("no list: cooldowns alone, the whole width", draw() == "c" and h.cds:GetWidth() == HB.PW, draw())
   d2.homeTiles.routes = true
@@ -323,8 +328,8 @@ do   -- Your crafts: both parts, either one alone, neither
   MarginSettings.setFeature("cds", true) MarginSettings.setFeature("ah", false) HB.open("yours")
   check("auction house off: only the cooldowns", yp.cds:IsShown() and not yp.box:IsShown())
   MarginSettings.setFeature("cds", false)
-  local tabs = {} for _, t in ipairs(HB.tabsOf("crafting")) do tabs[t.key] = true end
-  check("both off: no tab", not tabs.yours)
+  local there = {} for _, k in ipairs(HB.picksOf("crafts")) do there[k[2]] = true end
+  check("both off: no pick for them", not there.yours)
   MarginSettings.setFeature("cds", true) MarginSettings.setFeature("ah", true)
 end
 do   -- Cooldowns on other WoW accounts, from the app's Accounts.lua (12/25/2026)
@@ -486,11 +491,14 @@ MarginHome.pickHouse() check("pick a house", HB.current() == "house")
 -- a part turned off takes its pages (and an open one closes to the first page left)
 HB.open("dungeons")
 MarginUI.setFeature("dungeons", false)
-check("dungeons off: its page is gone", HB.current() ~= "dungeons" and not MarginToolsHome.nav.dungeons:IsShown())
+check("dungeons off: its page is gone", HB.current() ~= "dungeons" and not HB.usable("dungeons"))
+HB.open("where")
+check("and its pick, the routes stay", picks() == "All* | Herbs | Ore | In this zone", picks())
 HB.open("dungeon", "Stratholme: Live")
 check("and can't be opened", HB.current() ~= "dungeon")
 MarginUI.setFeature("dungeons", true)
-check("back on: it's back", MarginToolsHome.nav.dungeons:IsShown())
+HB.open("where")
+check("back on: it's back", HB.usable("dungeons") and picks() == "All* | Herbs | Ore | In this zone | Dungeons", picks())
 for _, f in ipairs({ "ah", "gather", "gold", "ledger", "moves", "cds", "de" }) do MarginUI.setFeature(f, false) end
 every("everything off")
 for _, f in ipairs({ "ah", "gather", "gold", "ledger", "moves", "cds", "de" }) do MarginUI.setFeature(f, true) end
@@ -545,7 +553,7 @@ do
     for L in pairs(lists) do
       for _, b in ipairs(L.rows) do
         local r = rawget(b, "r")
-        if r and r.icon then
+        if r and r.icon and not r.route then   -- (a farm route wears its herb's picture, it isn't one)
           b.scripts.OnEnter(b)
           if r.item and shown == r.item then seen = seen + 1 else bad[#bad + 1] = key .. ": " .. tostring(r.name) end
           b.scripts.OnLeave(b)
@@ -850,7 +858,7 @@ do
   errs("raid: no house")
   d.house = "1:113"
   MarginUI.setFeature("raid", false)
-  check("raid off: its page is gone", HB.current() ~= "raid" and not MarginToolsHome.nav.raid:IsShown())
+  check("raid off: its page is gone", HB.current() ~= "raid" and not HB.usable("raid") and #HB.tabsOf("trade") == 1)
   MarginUI.setFeature("raid", true)
   errs("raid")
 end
@@ -867,7 +875,7 @@ do
   check("an item from Home: Back shows", F.back:IsShown())
   F.back.scripts.OnClick(F.back)
   check("Back is Home again, and nothing before it", HB.current() == "home" and not F.back:IsShown())
-  HB.go("moves") HB.pages.item.tab = "moves" HB.open("item", id) HB.section("raid")
+  HB.go("moves") HB.pages.item.tab = "moves" HB.open("item", id) HB.go("raid")
   HB.pages.item.tab = "market"
   HB.back()
   local key, arg = HB.current()
@@ -1104,24 +1112,22 @@ do
   L.set({ { name = "Plain", sub = "skill 5+" } })
   check("a row used again without a picture hides it", not a.mark.shown and not a.tag.shown)
 end
--- 12/22: Herbs / Ore / Both on every Gathering page, remembered per character
+-- 12/22: Herbs or Ore, remembered per character; your own spots have Both too
 do
   local d = MarginGold.db()
   local had, show = d.nodes, d.gatherShow
   d.gatherShow, d.nodes = nil, { "1411,10.0,10.0,2447,1", "1411,11.0,10.0,2770,1", "1411,12.0,10.0,2770,1", "1411,13.0,10.0,99999991,1" }
   HB.open("routes")
-  local p = HB.pages.routes.frame
-  local both, ore, herb = p.kinds[1], p.kinds[2], p.kinds[3]
-  local all = #rowsOf("routes")
-  check("routes: Both to begin with", both.on and not ore.on and not herb.on and all == #MarginRoute.allRanked())
-  herb.scripts.OnClick(herb)
+  local all = #MarginRoute.allRanked()
   local herbs = #rowsOf("routes")
-  check("Herbs: herb routes only", herb.on and not both.on and herbs > 0 and herbs < all, herbs)
-  ore.scripts.OnClick(ore)
-  check("Ore: the rest", ore.on and #rowsOf("routes") == all - herbs)
+  check("routes: herbs to begin with, and only those", picks():find("Herbs*", 1, true) ~= nil and not picks():find("Ore*", 1, true) and herbs > 0 and herbs < all, picks())
+  pick("Ore")
+  check("Ore: the rest, on the same page", HB.current() == "routes" and picks():find("Ore*", 1, true) ~= nil and #rowsOf("routes") == all - herbs, picks())
+  pick("All") pick("Ore")
+  check("by way of All it's ore again", HB.current() == "routes" and #rowsOf("routes") == all - herbs)
   HB.open("nodes")
   local rows = rowsOf("nodes")
-  check("the other tabs keep the pick", HB.pages.nodes.frame.kinds[2].on and #rows == 1 and rows[1].sub:find("2 spots", 1, true), #rows)
+  check("your own spots keep the pick", HB.pages.nodes.frame.kinds[2].on and #rows == 1 and rows[1].sub:find("2 spots", 1, true), #rows)
   HB.open("here") errs("in this zone, ore only")
   local who = MarginBags.who
   MarginBags.who = function() return "Someone-Else" end
@@ -1138,11 +1144,13 @@ end
 -- 12/29: buttons beside a page's tabs never run into them ("Buttons aren't flowing properly": Solo farms took the room
 -- of Dungeons' time picks). Widths as Inter 12 has them, about 6.4 px a letter (measured on the drawn tabs); the tabs and picks add their own padding.
 do
+  local function of(key) local o = {} for _, t in ipairs(HB.tabsOf(key)) do o[#o + 1] = t.label end return o end
   local function wide(words, pad) local w = 0 for _, s in ipairs(words) do w = w + math.max(56, #s * 6.4 + (pad or 30) + 6) end return w + 3 * (#words - 1) end
-  local dungeons = wide({ "Best dungeons", "Solo farms", "Your runs", "Leaderboards" })
-  check("Dungeons: the time picks fit beside the tabs, with their question", dungeons + 10 + 87 + 12 + wide({ "30 min", "1 hour", "2 hours", "Any" }, 22) <= HB.PW, dungeons + 109 + wide({ "30 min", "1 hour", "2 hours", "Any" }, 22))
-  check("Solo farms: its two picks fit", dungeons + 10 + wide({ "All", "For a warlock" }) <= HB.PW, dungeons + wide({ "All", "For a warlock" }))
-  check("Market: Map and List fit beside every tab", wide({ "Market", "Flips", "Price moves", "Disenchant", "Watching" }) + 10 + wide({ "List", "Map" }) <= HB.PW)
+  local fits = { farm = { "All", "Herbs", "Ore", "In this zone", "Dungeons", "Alone" }, crafting = { "Best to make", "Cooldowns", "Requests 12" }, prices = { "Busiest", "Map", "Moved most", "Watching" }, trade = { "All", "To buy", "To sell", "Up now", "Disenchant" } }
+  for key, words in pairs(fits) do
+    check(key .. ": its picks fit beside its tabs", wide(of(key)) + 10 + wide(words) <= HB.PW, wide(of(key)) + 10 + wide(words))
+  end
+  check("Raid supplies: the class's specs fit too, in front of Another class", wide(of("trade")) + 10 + wide({ "Beast Mastery", "Marksmanship", "Survival" }) + 14 + wide({ "Another class" }) <= HB.PW)
 end
 -- 12/28: how long have you got, on Dungeons
 do
@@ -1193,7 +1201,7 @@ do
   MarginPrices.dungeons = { [h] = { row("Long Spire", 595000, 60, "55-60", 1) } } HB.refresh()
   check("one that fits and nothing else", big() == "Long Spire" and names() == "Long Spire", names())
   MarginPrices.dungeons = { [h] = {} } HB.refresh()
-  check("no values: no picks, and the top says what the page is for", big() == "Best dungeons" and not p.hero.go:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0, big())
+  check("no values: no picks, and the top says what the page is for", big() == "Dungeons" and not p.hero.go:IsShown() and not one:IsShown() and #rowsOf("dungeons") == 0, big())
   MarginPrices.dungeons = real HB.refresh()
   any.scripts.OnClick(any)
   check("Any again: nothing kept", d.dungeonTime == nil and #p.L.rows == full)
@@ -1214,7 +1222,7 @@ do
   local p = HB.pages.routes.frame
   local full = #p.L.rows
   local function zones() local o = {} for _, r in ipairs(rowsOf("routes")) do o[#o + 1] = r.name:match("Zone (%a)") end return table.concat(o) end
-  check("routes: without herbalism or mining, every one of them", not p.next:IsShown() and zones() == "abecdf", zones())
+  check("routes: without herbalism or mining, every herb route", not p.next:IsShown() and zones() == "abcd", zones())
   herb = 205 HB.refresh()
   check("routes: what the skill can farm", zones() == "c", zones())
   check("routes: next up is the first that pays better, not the first that opens", p.next:IsShown() and p.next.name:GetText():find("Zone a", 1, true) ~= nil and p.next.sub:GetText():find("25 points to go", 1, true) ~= nil, p.next.name:GetText())
@@ -1225,21 +1233,15 @@ do
   HB.open = open
   check("routes: a click opens it", went == "route:a", went)
   mine = 64 HB.refresh()
-  check("routes: both professions: the closest next one, everything you can do", p.next.name:GetText():find("Zone e", 1, true) ~= nil and p.next.sub:GetText():find("1 point to go", 1, true) ~= nil and zones() == "cf", zones())
-  herb = 230 HB.refresh()
-  check("routes: ore that pays less than your herbs isn't next", not p.next:IsShown(), p.next.name:GetText())
-  p.kinds[2].scripts.OnClick(p.kinds[2])
-  check("routes: with only Ore picked it is", p.next:IsShown() and p.next.name:GetText():find("Zone e", 1, true) ~= nil and zones() == "f", zones())
-  p.kinds[1].scripts.OnClick(p.kinds[1])
-  herb = 205 HB.refresh()
-  local kinds = p.kinds
-  kinds[3].scripts.OnClick(kinds[3])
-  check("routes: Herbs: the next herb route", p.next.name:GetText():find("Zone a", 1, true) ~= nil and zones() == "c", zones())
-  kinds[1].scripts.OnClick(kinds[1])
-  herb, mine = 300, nil HB.refresh()
+  check("routes: ore doesn't get into the herbs", p.next.name:GetText():find("Zone a", 1, true) ~= nil and zones() == "c", zones())
+  pick("Ore")
+  check("Ore: what your mining can do, and the next vein", p.next:IsShown() and p.next.name:GetText():find("Zone e", 1, true) ~= nil and p.next.sub:GetText():find("1 point to go", 1, true) ~= nil and zones() == "f", zones())
+  herb = nil d.gatherShow = nil HB.refresh()
+  check("a miner who isn't a herbalist opens on ore", zones() == "f" and picks():find("Ore*", 1, true) ~= nil, picks())
+  herb, mine = 300, nil HB.open("routes") HB.refresh()
   check("routes: nothing better to come: no line", not p.next:IsShown() and zones() == "abcd" and #p.L.rows == full, zones())
   herb = 1 HB.refresh()
-  check("routes: a new herbalist: the next one, and every route under it", p.next:IsShown() and p.next.name:GetText():find("Zone c", 1, true) ~= nil and #zones() == 6, zones())
+  check("routes: a new herbalist: the next one, and every herb route under it", p.next:IsShown() and p.next.name:GetText():find("Zone c", 1, true) ~= nil and #zones() == 4, zones())
   MarginRoute.allRanked, MarginLoop.skill, d.gatherShow = ranked, skill, show
   HB.refresh(true)
   errs("next up")

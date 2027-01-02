@@ -120,12 +120,12 @@ check("the biggest first", t.bought[1].i == 765 and t.bought[#t.bought].i == 258
 
 -- the page
 AuctionHouseFrame = nil
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubGoal", "MarginHubMoney", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
 local HB = MarginHub
 d.startDone = true
 HB.open("ahday")
 local p = HB.pages.ahday.frame
-check("the page is there, between gold per hour and the ledger", HB.current() == "ahday" and HB.tabsOf("gold")[2].key == "ahday")
+check("the page is there, under Gold's one tab", HB.current() == "ahday" and HB.tabOf("ahday").key == "money" and HB.pages.ahday.section == "gold")
 check("no error", not HB.lastError, HB.lastError)
 local function rows(L) local o = {} for _, b in ipairs(L.rows) do if b.shown then o[#o + 1] = b.name:GetText() end end return table.concat(o, "|") end
 check("sold and bought, the deposits last", rows(p.S):find("Wool Cloth", 1, true) == nil and #p.S.data == 1 and #p.B.data == 7 and p.B.data[4].name:find("1 bid back", 1, true) ~= nil and p.B.data[5].name:find("Deposits on 6 auctions", 1, true) ~= nil, #p.B.data .. " " .. tostring(p.B.data[5] and p.B.data[5].name))

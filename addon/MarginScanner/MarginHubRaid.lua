@@ -673,7 +673,7 @@ local function pickSpec(p, s)
   HB.refresh()
 end
 
-HB.add("raid", { key = "raid", label = "Raid", feature = "raid", build = function(p)
+HB.add("trade", { key = "raid", label = "Raid supplies", feature = "raid", build = function(p)
   p.first, p.list, p.choosing, p.open, p.follow, p.added, p.spec, p.editing = 1, {}, false, false, false, false, false, false
   p.chips = {}
   p.another = HB.link(p, "Another class", function() finish(p) p.choosing = not p.choosing HB.refresh() end)
@@ -745,16 +745,18 @@ end, refresh = function(p, _, fresh)
     p.h.set("Raid", "What a raid night takes, by class and spec", "", "")
     return
   end
-  -- the class's specs, as chips along the top
-  local x = 0
+  set(p.another.text, p.choosing and "Back" or "Another class")
+  ns.MarginUI.refit(p.another)
+  -- the class's specs, at the right of the tabs, in front of Another class
+  local x, wide = 0, 0
   for _, s in ipairs(r.specs) do
     if s[1] == spec[1] then
       x = x + 1
       local b = p.chips[x]
       if not b then
-        b = HB.pick(p, nil, 26)
+        b = HB.pick(p, nil, 24)
         b:SetScript("OnClick", function(self) ns.MarginUI.click() pickSpec(p, self.spec) end)
-        if x == 1 then b:SetPoint("TOPLEFT") else ns.MarginUI.after(b, p.chips[x - 1]) end
+        if x > 1 then ns.MarginUI.after(b, p.chips[x - 1]) end
         p.chips[x] = b
       end
       b.spec = s
@@ -762,11 +764,14 @@ end, refresh = function(p, _, fresh)
       ns.MarginUI.refit(b)
       b.pick(s == spec)
       b:Show()
+      wide = wide + b:GetWidth() - (x > 1 and ns.MarginUI.overlap(b) or 0)
     end
   end
   for i = x + 1, #p.chips do p.chips[i]:Hide() end
-  set(p.another.text, p.choosing and "Back" or "Another class")
-  ns.MarginUI.refit(p.another)
+  if x > 0 then
+    p.chips[1]:ClearAllPoints()
+    p.chips[1]:SetPoint("TOPLEFT", PW - p.another:GetWidth() - 14 - wide, -1)
+  end
 
   local rows = HR.lines(spec)
   local any = false

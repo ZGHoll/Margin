@@ -296,15 +296,15 @@ ev:SetScript("OnEvent", function(_, event, a, b)
 end)
 
 -- ---------------------------------------------------------------- totals
--- Totals for the last n days: { total, bySource = {src = copper}, byChar = {name = copper}, chars = count }
-function LG.totals(days)
+-- Totals for the last n days (only: that one day, "2027-01-01"): { total, bySource = {src = copper}, byChar = {name = copper}, chars = count }
+function LG.totals(days, only)
   local d = gdb()
   local out = { total = 0, bySource = {}, byChar = {}, chars = 0 }
   if not (d and type(d.ledger) == "table") then return out end
   local cutoff = date("%Y-%m-%d", time() - (days - 1) * 86400)
   local seen = {}
   for day, chars in pairs(d.ledger) do
-    if day >= cutoff then
+    if only and day == only or not only and day >= cutoff then
       for who, row in pairs(chars) do
         local name = tostring(who):match("^(.-)%-") or who
         for src, c in pairs(row) do

@@ -1,6 +1,6 @@
--- Margin Tools: a goal to save for, a tab in Gold (Zach's pick, 12/29/2026). A name and an amount, how far all your characters
+-- Margin Tools: a goal to save for, opened from Gold (Zach's pick, 12/29/2026). A name and an amount, how far all your characters
 -- together are, what the last seven days brought in, and the quickest way to the rest at today's prices. Each character's gold
--- is noted as you play it (gold.purse) and never leaves your PC. Hide takes the tab away; Settings > Gold brings it back.
+-- is noted as you play it (gold.purse) and never leaves your PC. Hide takes it off that page; Settings > Gold brings it back.
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
 local HB, IT = ns.MarginHub, ns.MarginItems
 ns.MarginGoal = ns.MarginGoal or {}
@@ -79,6 +79,62 @@ local function whole(c)   -- "612g", gold only once it's a gold
 end
 local function hours(h) return h < 1 and "under an hour" or h < 1.5 and "about an hour" or "about " .. math.floor(h + 0.5) .. " hours" end
 
+GO.whole = whole
+
+-- What you made each of the last seven days, as bars in a panel: a day you spent more than came in hangs under the line.
+-- pick(day): a click on one (day as the ledger has it, "2027-01-01").
+function HB.dayBars(panel, pick)
+  local o, w = { cols = {} }, (PW - 26) / 7
+  local zero = panel:CreateTexture(nil, "ARTWORK", nil, -1)
+  zero:SetHeight(1)
+  zero:SetPoint("LEFT", 13, 0)
+  zero:SetPoint("RIGHT", -13, 0)
+  for i = 1, 7 do
+    local c = { bar = panel:CreateTexture(nil, "ARTWORK"), sum = text(panel, 11, nil, "CENTER"), day = text(panel, 11, "grey", "CENTER") }
+    c.x = 13 + (i - 0.5) * w
+    c.bar:SetWidth(w - 14)
+    c.day:SetPoint("BOTTOM", panel, "BOTTOMLEFT", c.x, 9)
+    if pick then
+      local b = CreateFrame("Button", nil, panel)
+      b:SetPoint("BOTTOMLEFT", c.x - w / 2 + 2, 2)
+      b:SetSize(w - 4, 110)
+      b.hot = b:CreateTexture(nil, "BORDER")
+      b.hot:SetAllPoints()
+      b.hot:SetColorTexture(1, 1, 1, 0.05)
+      b.hot:Hide()
+      b:SetScript("OnEnter", function() b.hot:Show() end)
+      b:SetScript("OnLeave", function() b.hot:Hide() end)
+      b:SetScript("OnHide", function() b.hot:Hide() end)
+      b:SetScript("OnClick", function() ns.MarginUI.click() pick(date("%Y-%m-%d", time() - (7 - i) * 86400)) end)
+      HB.says(b, function() return date("%A", time() - (7 - i) * 86400) .. ": everything that came in and went out." end)
+      c.button = b
+    end
+    o.cols[i] = c
+  end
+  function o.set(days, high)   -- high: the panel's height
+    local most, least, at = 0, 0, 27
+    for i = 1, 7 do most, least = math.max(most, days[i]), math.min(least, days[i]) end
+    local each = (high - 82) / math.max(1, most - least)
+    local base = at + (least < 0 and math.floor(-least * each + 0.5) or 0)
+    zero:SetPoint("BOTTOM", panel, "BOTTOM", 0, base)
+    zero:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
+    for i, c in ipairs(o.cols) do
+      local v = days[i]
+      c.bar:SetShown(v ~= 0)
+      c.bar:SetHeight(math.max(2, math.abs(v) * each))
+      c.bar:SetColorTexture(ns.MarginUI.rgb(v < 0 and "neg" or i == 7 and "btnMain" or "btnHot", v < 0 and 0.55 or 1))
+      c.bar:ClearAllPoints()
+      c.bar:SetPoint(v < 0 and "TOP" or "BOTTOM", panel, "BOTTOMLEFT", c.x, base)
+      c.sum:ClearAllPoints()   -- (over the bar, over the line for one under it)
+      c.sum:SetPoint("BOTTOM", panel, "BOTTOMLEFT", c.x, base + (v > 0 and math.max(2, v * each) or 0) + 5)
+      ns.MarginUI.setText(c.sum, v == 0 and "" or (v < 0 and "-" or "") .. whole(math.abs(v)))
+      ns.MarginUI.setText(c.day, i == 7 and WHITE .. "Today|r" or date("%a", time() - (7 - i) * 86400))
+      if c.button then c.button:SetHeight(high - 34) end
+    end
+  end
+  return o
+end
+
 -- ---------------------------------------------------------------- the page
 local BAR, TIP = 46, 18
 local function field(parent, w, hint)
@@ -116,7 +172,7 @@ local function arrow(f, sub)
   function a.width(w) a[1]:SetWidth(math.max(1, w - TIP)) end
   return a
 end
-HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb() return not (d and d.goalOn == false) end, build = function(p)
+HB.add("gold", { key = "goal", tab = "money", hidden = true, label = "Goal", show = function() local d = gdb() return not (d and d.goalOn == false) end, build = function(p)
   p.h = HB.head(p, p.top)
   p.bar = CreateFrame("Frame", nil, p)
   p.bar:SetSize(PW, BAR)
@@ -140,19 +196,8 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
   local y = p.top + 54 + BAR + GAP
   p.week = HB.panel(p, 0, y, PW, 164, "What you made each day, last 7 days")
   p.week.note:SetText("after what you spent")
-  p.zero = p.week:CreateTexture(nil, "ARTWORK", nil, -1)
-  p.zero:SetHeight(1)
-  p.zero:SetPoint("LEFT", 13, 0)
-  p.zero:SetPoint("RIGHT", -13, 0)
-  p.cols = {}
-  local w = (PW - 26) / 7
-  for i = 1, 7 do
-    local c = { bar = p.week:CreateTexture(nil, "ARTWORK"), sum = text(p.week, 11, nil, "CENTER"), day = text(p.week, 11, "grey", "CENTER") }
-    c.x = 13 + (i - 0.5) * w
-    c.bar:SetWidth(w - 14)
-    c.day:SetPoint("BOTTOM", p.week, "BOTTOMLEFT", 13 + (i - 0.5) * w, 9)
-    p.cols[i] = c
-  end
+  p.days = HB.dayBars(p.week)
+  p.cols = p.days.cols
   y = y + 164 + GAP
   p.quick = HB.panel(p, 0, y, PW, 32 + 2 * HB.ROW + 6, "Quickest way there from here")
   p.quick.note:SetText("at today's prices")
@@ -201,11 +246,11 @@ HB.add("gold", { key = "goal", label = "Goal", show = function() local d = gdb()
     local d = gdb()
     if d then d.goalOn = false end
     p.editing = false
-    HB.open("gold")
+    HB.open("money")
   end)
   p.hide:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Takes this tab away. Settings > Gold brings it back.", 1, 1, 1, 1, true)
+    GameTooltip:SetText("Takes your goal off the Gold page. Settings > Gold brings it back.", 1, 1, 1, 1, true)
     GameTooltip:Show()
   end)
   p.hide:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -247,26 +292,7 @@ end, refresh = function(p, _, fresh)
   if inside then p.bar.pct:SetTextColor(ns.MarginUI.rgb("onGold")) else p.bar.pct:SetTextColor(1, 1, 1) end
   ns.MarginUI.setText(p.bar.pct, pct .. "%")
   ns.MarginUI.setText(p.bar.left, left > 0 and PW - wide > 130 and whole(left) .. grey(" to go") or "")
-  -- a day you spent more than came in hangs under the line
-  local most, least = 0, 0
-  for i = 1, 7 do most, least = math.max(most, days[i]), math.min(least, days[i]) end
-  local ROOM, at = 82, 27
-  local each = ROOM / math.max(1, most - least)
-  local base = at + (least < 0 and math.floor(-least * each + 0.5) or 0)
-  p.zero:SetPoint("BOTTOM", p.week, "BOTTOM", 0, base)
-  p.zero:SetColorTexture(ns.MarginUI.rgb("btnHot", 1))
-  for i, c in ipairs(p.cols) do
-    local v = days[i]
-    c.bar:SetShown(v ~= 0)
-    c.bar:SetHeight(math.max(2, math.abs(v) * each))
-    c.bar:SetColorTexture(ns.MarginUI.rgb(v < 0 and "neg" or i == 7 and "btnMain" or "btnHot", v < 0 and 0.55 or 1))
-    c.bar:ClearAllPoints()
-    c.bar:SetPoint(v < 0 and "TOP" or "BOTTOM", p.week, "BOTTOMLEFT", c.x, base)
-    c.sum:ClearAllPoints()   -- (over the bar, over the line for one under it)
-    c.sum:SetPoint("BOTTOM", p.week, "BOTTOMLEFT", c.x, base + (v > 0 and math.max(2, v * each) or 0) + 5)
-    ns.MarginUI.setText(c.sum, v == 0 and "" or (v < 0 and "-" or "") .. whole(math.abs(v)))
-    ns.MarginUI.setText(c.day, i == 7 and WHITE .. "Today|r" or date("%a", time() - (7 - i) * 86400))
-  end
+  p.days.set(days, 164)
   local rows = {}
   for i, w in ipairs(left > 0 and GO.ways(left) or {}) do
     if i <= 2 then rows[i] = { name = w.name, mid = grey(hours(w.hours)), value = "~" .. coins(w.rate) .. "/hr", go = w.go } end

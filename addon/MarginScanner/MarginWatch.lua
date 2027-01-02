@@ -287,7 +287,7 @@ local function sorted()
   return out
 end
 
-HB.add("prices", { key = "watch", label = "Watching", after = "moves", feature = "ah", build = function(p)
+HB.add("prices", { key = "watch", tab = "market", pick = true, label = "Watching", feature = "ah", build = function(p)
   p.box = HB.panel(p, 0, p.top, PW, PH - p.top - ADD_H - GAP - 24, "Watching")
   p.heads = {}
   for _, c in ipairs({ { 198, "Now" }, { 285, "Last 10 days" }, { 457, "Tell me under" } }) do   -- (what each column is)

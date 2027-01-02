@@ -1,4 +1,4 @@
--- Margin Tools: Dungeons > Solo farms (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
+-- Margin Tools: Farm > Alone (Zach's pick, 12/29/2026). What players really made farming each dungeon alone, from
 -- their own runs with the reset and the walk back in, best paid first; yours beside it. A farm has no number until enough
 -- players have run it (three runs by two of them), and says so. The hourly price file has it (MarginPrices.solo).
 local ns = select(2, ...)   -- Margin Tools' own table: what the files share, so none of it is global
@@ -79,10 +79,10 @@ function MF.list(cls)
 end
 
 local ROW, ART = 54, 330
-HB.add("dungeons", { key = "farms", label = "Solo farms", after = "dungeons", feature = "dungeons", build = function(p)
+HB.add("farm", { key = "farms", tab = "where", pick = true, label = "Solo farms", feature = "dungeons", build = function(p)
   p.cls = false
   p.me, p.all = HB.pick(p, "For your class"), HB.pick(p, "All")
-  p.me:SetPoint("TOPRIGHT", 0, -1)
+  p.me:SetPoint("TOPRIGHT", 0, -p.top)
   ns.MarginUI.before(p.all, p.me)
   for _, b in ipairs({ p.all, p.me }) do
     b:SetScript("OnClick", function(self)
@@ -94,9 +94,10 @@ HB.add("dungeons", { key = "farms", label = "Solo farms", after = "dungeons", fe
     end)
   end
   p.rows, p.first = {}, 1
-  for i = 1, math.floor((PH - p.top - 30) / (ROW + 4)) do
+  local low = p.top + 32   -- (under the line that says whose numbers these are, and the two picks beside it)
+  for i = 1, math.floor((PH - low - 20) / (ROW + 4)) do
     local b = HB.runCard(p, PW, ROW, ART)
-    b:SetPoint("TOPLEFT", 0, -p.top - (i - 1) * (ROW + 4))
+    b:SetPoint("TOPLEFT", 0, -low - (i - 1) * (ROW + 4))
     b.name, b.how = text(b, 13, "white"), text(b, 11, "grey")
     b.name:SetPoint("TOPLEFT", 14, -11)
     b.how:SetPoint("TOPLEFT", 14, -30)
@@ -113,7 +114,7 @@ HB.add("dungeons", { key = "farms", label = "Solo farms", after = "dungeons", fe
     if to ~= p.first then p.first = to HB.refresh() end
   end)
   p.note, p.more = text(p, 12, "grey"), text(p, 11, "grey", "RIGHT")
-  p.note:SetPoint("BOTTOMLEFT", 3, 6)
+  p.note:SetPoint("TOPLEFT", 3, -p.top - 6)
   p.more:SetPoint("BOTTOMRIGHT", -3, 6)
 end, refresh = function(p, _, fresh)
   local class, cls = UnitClass("player")
@@ -149,14 +150,12 @@ end, refresh = function(p, _, fresh)
     end
   end
   set(p.note, p.n == 0 and "No " .. tostring(class or ""):lower() .. " has synced a run of a dungeon alone yet." or (list[1].rate > 0 or #solo() > 0) and "What players really made alone, the walk back in included." or "Each gets its number once enough players have farmed it alone. Yours shows after two runs.")
-  p.note:ClearAllPoints()
-  if p.n == 0 then p.note:SetPoint("TOPLEFT", 3, -p.top - 6) else p.note:SetPoint("BOTTOMLEFT", 3, 6) end
   set(p.more, p.n > #p.rows and p.first .. "-" .. math.min(p.n, p.first + #p.rows - 1) .. " of " .. p.n .. " \194\183 scroll" or "")
 end })
 
 -- One farm: what players make and kill there, and your own sessions.
 local KILLS, KROW, SROW = 8, 20, 25
-HB.add("dungeons", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
+HB.add("farm", { key = "farm", tab = "farms", hidden = true, feature = "dungeons", build = function(p)
   local c = HB.runCard(p, PW, 98, PW - 120)
   p.big = c
   c:SetPoint("TOPLEFT", 0, -p.top)

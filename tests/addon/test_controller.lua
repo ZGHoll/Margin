@@ -176,7 +176,7 @@ ConsolePort = nil
 -- ---- Margin's own windows
 dofile(A .. "MarginHub.lua")
 dofile(A .. "MarginHubFan.lua")
-dofile(A .. "MarginHubPages.lua")
+dofile(A .. "MarginHubPages.lua") dofile(A .. "MarginHubTrade.lua") dofile(A .. "MarginHubWhere.lua") dofile(A .. "MarginHubGoal.lua") dofile(A .. "MarginHubMoney.lua")
 dofile(A .. "MarginHubRaid.lua")
 MarginSellQueue.make() MarginBuyQueue.make()
 check("Sell and Buy are signed up", C.wins[MarginToolsSellQueue] and C.wins[MarginToolsBuyQueue] and not C.wins[MarginToolsBuyQueue].focus)

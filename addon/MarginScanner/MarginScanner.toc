@@ -58,6 +58,7 @@ MarginNote.lua
 MarginHub.lua
 MarginHubFan.lua
 MarginHubPages.lua
+MarginHubTrade.lua
 MarginHubRaid.lua
 MarginHubBags.lua
 MarginLevels.lua
@@ -67,7 +68,9 @@ MarginHubLevel.lua
 MarginWatch.lua
 MarginHubCrates.lua
 MarginHubGoal.lua
+MarginHubMoney.lua
 MarginHubFarms.lua
+MarginHubWhere.lua
 MarginRaidList.lua
 MarginRequests.lua
 MarginReport.lua

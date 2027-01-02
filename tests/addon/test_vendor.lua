@@ -4,7 +4,7 @@ dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
 local ADDON = arg[0]:match("^(.*)/") .. "/../../addon/MarginScanner/"
 dofile(ADDON .. "MarginHub.lua")
 dofile(ADDON .. "MarginHubFan.lua")
-dofile(ADDON .. "MarginHubPages.lua")
+dofile(ADDON .. "MarginHubPages.lua") dofile(ADDON .. "MarginHubTrade.lua") dofile(ADDON .. "MarginHubWhere.lua") dofile(ADDON .. "MarginHubGoal.lua") dofile(ADDON .. "MarginHubMoney.lua")
 dofile(ADDON .. "MarginHubRaid.lua")
 dofile(ADDON .. "MarginRaidList.lua")
 dofile(ADDON .. "MarginRequests.lua")

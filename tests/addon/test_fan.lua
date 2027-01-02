@@ -2,7 +2,7 @@
 -- row on top of a list, and the bar it folds into.
 dofile((arg and arg[0] or ""):match("^(.*[/\\])") and (arg[0]:match("^(.*[/\\])") .. "setup.lua") or "tests/addon/setup.lua")
 local A = (ROOT and ROOT .. "/addon/MarginScanner/") or ADDON
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests", "MarginLevels", "MarginLevel", "MarginHubLevel", "MarginWatch", "MarginHubCrates", "MarginHubGoal", "MarginHubFarms" }) do dofile(A .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginHubBags", "MarginHubNext", "MarginRaidList", "MarginRequests", "MarginLevels", "MarginLevel", "MarginHubLevel", "MarginWatch", "MarginHubCrates", "MarginHubGoal", "MarginHubMoney", "MarginHubFarms" }) do dofile(A .. f .. ".lua") end
 local HB, UI = MarginHub, MarginUI
 local d = MarginGold.db()
 d.startDone, d.house = true, "1:113"
@@ -23,36 +23,47 @@ local F, P = MarginToolsHub, HB.pages.all.frame
 check("opens on the fan", HB.shown() and HB.current() == "all")
 errs("the fan")
 check("no strip there: it has every name itself", not F.strip:IsShown())
-do   -- every page there is can be reached from it in one click
+do   -- every page there is: its section, its name, its pick. Two clicks from the fan at the most
   local goes, missing = {}, {}
   for _, b in ipairs(P.panels) do
     if b:IsShown() then
-      for _, l in ipairs(b.pages) do if l:IsShown() and l.go then l.scripts.OnClick(l) goes[HB.current()] = true HB.go("all") end end
+      for _, l in ipairs(b.pages) do
+        if l:IsShown() and l.go then
+          l.scripts.OnClick(l)
+          local page = HB.current()
+          goes[page] = true
+          for i = 1, #F.picks do   -- (each from its tab's own page, as you'd click it)
+            HB.go(page)
+            local k = F.picks[i]
+            if k:IsShown() then k.scripts.OnClick(k) goes[HB.current()] = true end
+          end
+          HB.go("all")
+        end
+      end
       b.scripts.OnClick(b) goes[HB.current()] = true HB.go("all")
     end
   end
-  for _, b in ipairs(P.own) do b.scripts.OnClick(b) goes[HB.current()] = true HB.go("all") end
   for key, s in pairs(HB.pages) do
-    if not s.hidden and s.section ~= "settings" and not goes[key] and (not s.show or s.show()) and s.section ~= "gold" then missing[#missing + 1] = key end
+    if not s.hidden and s.section ~= "settings" and not goes[key] and HB.usable(key) then missing[#missing + 1] = key end
   end
   table.sort(missing)
-  check("every page is one click away", #missing == 0, table.concat(missing, ","))
+  check("every page is two clicks away at the most", #missing == 0, table.concat(missing, ","))
   errs("going everywhere from the fan")
 end
 do   -- what each page is for, said while the mouse is on its name
   local none = {}
   for key, s in pairs(HB.pages) do if not s.hidden and s.section ~= "settings" and not HB.SAYS[key] then none[#none + 1] = key end end
   check("every page says what it's for", #none == 0, table.concat(none, ","))
-  local l = P.panels[4].pages[2]
-  check("the second under Prices is Flips", plain(l.text:GetText()) == "Flips", l.text:GetText())
+  local l = P.panels[4].pages[1]
+  check("the first under Prices is Buy low", plain(l.text:GetText()) == "Buy low", l.text:GetText())
   fire(l, "OnEnter")
-  check("its hint is at the bottom of the window", F.hint:IsShown() and F.hint:GetText() == "Flips: listed well under what they usually go for." and not F.yours:IsShown(), F.hint:GetText())
+  check("its hint is at the bottom of the window", F.hint:IsShown() and F.hint:GetText() == "Buy low: listed well under what they usually go for." and not F.yours:IsShown(), F.hint:GetText())
   fire(l, "OnLeave")
   check("and your market is back after it", not F.hint:IsShown() and F.yours:IsShown())
 end
 
 -- ================ the strip
-local NAMES = { "all", "plan", "crafting", "gathering", "prices", "dungeons", "raid", "list", "bags", "auctions", "gold" }
+local NAMES = { "all", "plan", "crafting", "farm", "prices", "trade", "gold" }
 local function strip()   -- the buttons showing, in order, and where the last one ends
   local out, x = {}, 0
   for _, k in ipairs(NAMES) do
@@ -64,7 +75,7 @@ end
 HB.go("crafts")
 check("inside a page the strip is there", F.strip:IsShown())
 local all, fin = strip()
-check("every section on it", #all == 11, #all)
+check("every section on it, and no more", #all == 7, #all)
 check("from edge to edge", math.abs(fin - HB.PW) < 0.5, fin)
 do   -- each one's point sits in the next one's notch, 3 px apart
   local ok = true
@@ -94,18 +105,18 @@ do   -- the pictures go right into the points (Zach, 01/01/2027): an upper and a
       for _, x in ipairs(b.a.u) do if x < 0 or x > 1 then bad[#bad + 1] = b.key .. " outside" end end
     end
   end
-  check("a picture on every one", #seen >= 9, table.concat(seen, ","))
+  check("a picture on every one", #seen == 6, table.concat(seen, ","))
   check("into the notch and right into the point", #bad == 0, table.concat(bad, ","))
 end
-UI.setFeature("dungeons", false)
+UI.setFeature("dungeons", false) UI.setFeature("gather", false)
 do
   local now, x = strip()
-  check("a part that's off leaves no hole", #now == 10 and math.abs(x - HB.PW) < 0.5 and not F.nav.dungeons:IsShown(), #now .. " " .. x)
+  check("a part that's off leaves no hole", #now == 6 and math.abs(x - HB.PW) < 0.5 and not F.nav.farm:IsShown(), #now .. " " .. x)
   HB.go("all")
   local n = 0 for _, b in ipairs(P.panels) do if b:IsShown() then n = n + 1 end end
   check("nor in the fan", n == 5 and P.panels[6].x > P.panels[4].x and math.abs(P.panels[6].x + P.panels[6].w - (HB.W - 2)) < 0.5, n)
 end
-UI.setFeature("dungeons", true)
+UI.setFeature("dungeons", true) UI.setFeature("gather", true)
 for _, k in ipairs({ "gather", "ah", "dungeons", "raid", "gold", "ledger", "moves", "de", "cds" }) do UI.setFeature(k, false) end
 HB.go("all") HB.refresh(true)
 errs("nearly everything off")
@@ -142,13 +153,13 @@ do
   check("a second button for crafts", h.also:IsShown() and h.also.word == "Add to list", h.also.word)
   h.also.scripts.OnClick(h.also) h.also.scripts.OnClick(h.also)
   check("it puts the materials on the list, once a click", h.also.word == "Added 2" and MarginShop.list().buy[1][2] == 8, h.also.word)
-  check("the strip counts what's to buy", F.nav.list.note:GetText() == "1", F.nav.list.note:GetText())
+  check("the strip counts what's to buy", F.nav.trade.note:GetText() == "1", F.nav.trade.note:GetText())
   MarginShop.clear()
   h.go.scripts.OnClick(h.go)
   check("its button opens it", HB.current() == "craft" and select(2, HB.current()) == "Third")
   MarginPrices.best[house] = { crafts = {} }
   HB.open("crafts") HB.refresh(true)
-  check("nothing to show: what the page is for", h.name:GetText() == "Best crafts" and h.line:GetText() == "What sells for more than its materials cost." and not h.go:IsShown() and not h.also:IsShown(), h.line:GetText())
+  check("nothing to show: what the page is for", h.name:GetText() == "Crafts" and h.line:GetText() == "What sells for more than its materials cost." and not h.go:IsShown() and not h.also:IsShown(), h.line:GetText())
   MarginPrices.best[house] = was
   C_Timer.After = after
   errs("the row on top")

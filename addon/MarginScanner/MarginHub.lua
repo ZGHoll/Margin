@@ -224,7 +224,7 @@ end
 -- The value sits in a fixed column at the right and the
 -- middle one left of it, so amounts line up; a long name is cut short instead of running into them. More rows than
 -- fit scroll with the wheel. A row with mark (a picture: { file, left, right, top, bottom }) has it, then its sub, in
--- columns of their own past the longest name (farm routes). opts: whole (the grey part goes before a name is cut short), top (first row's distance from the panel's top), n (rows), valueW, midW.
+-- columns of their own past the longest name (farm routes). opts: whole (the grey part goes before a name is cut short; "sub": it goes in front instead, for a number that has to stay), top (first row's distance from the panel's top), n (rows), valueW, midW.
 -- opts.tall: two lines a row (Zach's pick, 12/29/2026: "Lists that are nicer to read"): the name over its sub and middle, a
 -- bigger icon (or art, a dungeon's picture), and a soft bar as long as part (0 to 1) says. Under the mouse a row becomes an
 -- arrow. opts.act: a button at the right of each row (r.act its word); without the word, its middle stands there in grey.
@@ -344,7 +344,7 @@ local function drawRows(L)
         end
       end
       local full = (r.name or "") .. (sub and (S("grey") .. "  " .. sub .. "|r") or "")
-      if L.whole and sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, r.name or "") end
+      if L.whole and sub then full = HB.firstFit(L.whole - 8 - right - (r.icon and 36 or 9), full, L.subFirst and S("grey") .. sub .. "|r " .. (r.name or "") or r.name or "") end
       ns.MarginUI.setText(b.name, full)
       end
       b:EnableMouse((r.go or r.tip or (HB.ITEM_TIPS and r.item)) and true or false)
@@ -368,6 +368,7 @@ function HB.rows(panel, opts)
   local top = opts.top or (panel.label and 32 or 8)
   local L = { panel = panel, hero = false, rows = {}, data = {}, first = 1, valueW = opts.valueW or 92, midW = opts.midW or 92, emptyText = opts.empty,
     whole = opts.whole and panel.w or nil }
+  L.subFirst = opts.whole == "sub" or nil
   L.tall, L.act, L.w, L.lead = opts.tall and true or nil, opts.act, panel.w, opts.lead
   local ROW = opts.tall and HIGH or ROW
   local n = opts.n or math.floor((panel.h - top - 6) / ROW)
@@ -489,7 +490,7 @@ function HB.head(p, y)
 end
 
 -- What a list's row says, big, over the picture at the top of its page (the website's "one answer"): its name, its number, one
--- line and a button that opens it. The first row to start with, then whichever one the mouse rests on: going up to the button
+-- line and a button that opens it. (r.open: the button's word for that row.) The first row to start with, then whichever one the mouse rests on: going up to the button
 -- past other rows doesn't change it. opts: unit (what the number is), open (the button's word). r.unit, r.line and
 -- r.also ({ word, what it does }, a second button) are the row's own; r.art a dungeon, r.route a farm route: its picture.
 HB.HERO = 88
@@ -507,6 +508,7 @@ function HB.hero(p, opts)
   h.line = text(p, 12)
   h.line:SetPoint("TOPLEFT", 1, -y - 57)
   h.go = HB.button(p, opts.open or "Open it", function() if h.r and h.r.go then h.r.go() end end)
+  h.go.word = opts.open or "Open it"
   h.also = HB.button(p, "", function() if h.r and h.r.also then h.r.also[2]() end end)
   h.also.word = ""
   function h.add(L) L.hero = h h.lists[#h.lists + 1] = L return L end
@@ -532,6 +534,12 @@ function HB.hero(p, opts)
       h.also:SetLabel(r.also[1])
       ns.MarginUI.fit(h.also, h.also.text, 34, 60)
     end
+    local open = r.open or opts.open or "Open it"
+    if h.go.word ~= open then
+      h.go.word = open
+      h.go:SetLabel(open)
+      ns.MarginUI.fit(h.go, h.go.text, 34, 60)
+    end
     h.go:ClearAllPoints()
     if also then
       h.also:ClearAllPoints()
@@ -545,7 +553,7 @@ function HB.hero(p, opts)
     local room = HB.PW - h.go:GetWidth() - (also and h.also:GetWidth() or 0) - 24
     local sub, mid = r.line or r.sub or "", r.line and "" or r.mid or ""
     ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("grey") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)
-    HB.picked = { page = HB.current(), name = r.name, value = r.big or r.value or "", unit = unit, line = h.line:GetText() or "", go = r.go, open = opts.open, art = r.art, route = r.route }
+    HB.picked = { page = HB.current(), name = r.name, value = r.big or r.value or "", unit = unit, line = h.line:GetText() or "", go = r.go, open = r.open or opts.open, art = r.art, route = r.route }
     HB.band(r.art, r.route)
   end
   function h.point(L, b)   -- the mouse is on a row
@@ -587,12 +595,10 @@ end
 
 -- ---------------------------------------------------------------- pages
 -- HB.add(section, { key, label (its tab), feature, show (an extra test), build(p), refresh(p, arg) })
-local ORDER = { "plan", "crafting", "gathering", "prices", "dungeons", "raid", "list", "bags", "auctions", "gold", "settings" }
-local SECTION = {
-  plan = { "Plan", "NavPlan" }, crafting = { "Crafting", "NavCrafting" }, gathering = { "Gathering", "NavGathering" },
-  prices = { "Prices", "NavPrices" }, dungeons = { "Dungeons", "NavDungeons" }, raid = { "Raid", "NavRaid" }, list = { "Shopping list", "NavList" },
-  bags = { "Your bags", "NavBags" }, auctions = { "Auctions", "NavAuctions" }, gold = { "Gold", "NavGold" }, settings = { "Settings", "NavSettings" },
-}
+-- Six sections (Zach, 01/01/2027: "condense our menus ... Less to click through, more obvious options"). A tab can be more than one
+-- list: its picks, at the right of the tabs, are one click each (HB.picks). A page with pick = true is one of those, tab = whose.
+local ORDER = { "plan", "crafting", "farm", "prices", "trade", "gold", "settings" }
+local SECTION = { plan = { "Plan" }, crafting = { "Crafting" }, farm = { "Farm" }, prices = { "Prices" }, trade = { "Buy & sell" }, gold = { "Gold" }, settings = { "Settings" } }
 local pages, bySection = {}, {}
 for _, s in ipairs(ORDER) do bySection[s] = {} end
 HB.pages, HB.ORDER, HB.SECTION, HB.bySection = pages, ORDER, SECTION, bySection
@@ -600,9 +606,9 @@ bySection.all = {}   -- (the fan: every section at once, in none of them)
 function HB.add(section, spec)
   spec.section = section
   pages[spec.key] = spec
-  if spec.hidden then return end   -- (opened from another page, no tab)
+  if spec.hidden or spec.pick then return end   -- (opened from another page, or one of a tab's picks: no tab)
   local t = bySection[section]
-  local at = #t + 1
+  local at = spec.first and 1 or #t + 1
   for i, s in ipairs(t) do if s.key == spec.after then at = i + 1 end end   -- (after: the tab it goes behind)
   table.insert(t, at, spec)
 end
@@ -611,9 +617,30 @@ local function usable(spec)
   if spec.show and not spec.show() then return false end
   return true
 end
+-- tab -> { { its word (or what gives it), page, set = done before it opens, on = is it this one (two picks can be one page) }, ... }
+local PICKS = {}
+HB.PICKS = PICKS
+function HB.picks(tab, list) PICKS[tab] = list end
+local function picksOf(tab)   -- the ones that are on
+  local out = {}
+  for _, k in ipairs(PICKS[tab] or {}) do if pages[k[2]] and usable(pages[k[2]]) then out[#out + 1] = k end end
+  return out
+end
+HB.picksOf = picksOf
+-- The tab a page belongs to: its own, or the one it was opened from (an item's page).
+local function tabOf(spec)
+  for _ = 1, 5 do
+    local up = spec.tab and pages[spec.tab]
+    if not up then break end
+    spec = up
+  end
+  return spec
+end
+function HB.usable(key) return pages[key] ~= nil and usable(pages[key]) end
+function HB.tabOf(key) return pages[key] and tabOf(pages[key]) end
 function HB.tabsOf(section)
   local out = {}
-  for _, spec in ipairs(bySection[section] or {}) do if usable(spec) then out[#out + 1] = spec end end
+  for _, spec in ipairs(bySection[section] or {}) do if usable(spec) or picksOf(spec.key)[1] then out[#out + 1] = spec end end
   return out
 end
 
@@ -634,10 +661,10 @@ local past = {}                    -- the pages before this one, for Back: { key
 -- A page's tabs, along its top (none when its section has just one page).
 local function layoutTabs()
   for _, b in ipairs(frame.tabs) do b:Hide() end
-  local spec = pages[current]
-  local list = HB.tabsOf(spec.section)
+  local top = tabOf(pages[current])        -- (an item's page keeps the tab it came from lit)
+  local list = HB.tabsOf(top.section)
   if #list < 2 then return end
-  local on = spec.tab or spec.key          -- (an item's page keeps the tab it came from lit)
+  local on = top.key
   local x = 0
   for i, t in ipairs(list) do
     local b = frame.tabs[i]
@@ -655,6 +682,52 @@ local function layoutTabs()
     b:ClearAllPoints()
     if i == 1 then b:SetPoint("TOPLEFT") else ns.MarginUI.after(b, frame.tabs[i - 1]) end
     b:Show()
+  end
+end
+
+-- The tab's picks, at the right on the same line. Only on the picks' own pages: one opened from them has Back.
+local function layoutPicks()
+  local spec = pages[current or ""]
+  if not spec then return end
+  local top = tabOf(spec)
+  local list = (spec == top or spec.pick) and picksOf(top.key) or {}
+  if #list < 2 then list = {} end
+  local sig = { current }
+  for i, k in ipairs(list) do
+    list[i] = { k = k, word = type(k[1]) == "function" and k[1]() or k[1], on = k[2] == current and (not k.on or k.on()) }
+    sig[#sig + 1] = list[i].word .. (list[i].on and "*" or "")
+  end
+  sig = table.concat(sig, "|")
+  if sig == frame.pickSig then return end   -- (every redraw asks)
+  frame.pickSig = sig
+  local wide = 0
+  for i, x in ipairs(list) do
+    local b = frame.picks[i]
+    if not b then
+      b = HB.pick(frame.main, nil, 24)
+      b.k = false
+      b:SetScript("OnClick", function(self)
+        local k = self.k
+        if not k or self.on then return end
+        ns.MarginUI.click()
+        if k.set then k.set() end
+        HB.go(k[2])
+      end)
+      HB.says(b, function() return b.k and HB.pageSays(b.k[2], b.k.says) end)
+      if i > 1 then ns.MarginUI.after(b, frame.picks[i - 1]) end
+      frame.picks[i] = b
+    end
+    b.k = x.k
+    b.text:SetText(x.word)
+    ns.MarginUI.refit(b)
+    b.pick(x.on)
+    b:Show()
+    wide = wide + b:GetWidth() - (i > 1 and ns.MarginUI.overlap(b) or 0)
+  end
+  for i = #list + 1, #frame.picks do frame.picks[i].k = false frame.picks[i]:Hide() end
+  if list[1] then
+    frame.picks[1]:ClearAllPoints()
+    frame.picks[1]:SetPoint("TOPLEFT", HB.PW - wide, -1)
   end
 end
 
@@ -784,7 +857,7 @@ local function build()
   f.main:SetSize(HB.PW, HB.PH)
   f.main:SetPoint("TOPLEFT", 18, -HB.TOP - 8)
   f.main:SetFrameLevel(f:GetFrameLevel() + 4)   -- over the picture
-  f.tabs = {}
+  f.tabs, f.picks, f.pickSig = {}, {}, ""
   HB.buildBar(f)
   f:SetScale(ns.MarginGold.scale and ns.MarginGold.scale() or 1)
   if ns.MarginGold.sizeGrip then f.grip = ns.MarginGold.sizeGrip(f) end
@@ -827,6 +900,14 @@ end
 local currentTab                   -- the tab the page on screen came from (an item's page changes its own)
 function HB.go(key, arg, back)
   local spec = pages[key]
+  if spec and not usable(spec) then   -- (this part is off: another of the same tab's lists, if there is one)
+    local k = picksOf(key)[1]
+    if k then
+      if k.set then k.set() end
+      key, arg = k[2], nil
+      spec = pages[key]
+    end
+  end
   if not spec or not usable(spec) then key = firstPage() spec, arg = pages[key], nil end
   ensure()
   local was = current and pages[current]
@@ -845,7 +926,7 @@ function HB.go(key, arg, back)
     p:SetAllPoints()
     spec.frame = p
     -- where the page starts: under the tabs when its section has some, and under the row that's on top of its list
-    p.top = (#bySection[spec.section] > 1 and 36 or 0) + (spec.hero and HB.HERO or 0)
+    p.top = ((#bySection[spec.section] > 1 or PICKS[tabOf(spec).key]) and 36 or 0) + (spec.hero and HB.HERO or 0)
     spec.texts = {}
     made = spec.texts
     guard(spec.build, p)
@@ -855,6 +936,7 @@ function HB.go(key, arg, back)
   HB.picked = nil
   HB.layoutStrip()
   layoutTabs()
+  layoutPicks()
   HB.band()
   frame.back:SetShown(before() ~= nil)
   frame.results:Hide()
@@ -875,7 +957,7 @@ function HB.section(key)
   if not t[1] then return end
   local last = lastIn[key]
   -- the section you're already in: back to its first tab; another one: where you left it
-  if last and pages[last] and usable(pages[last]) and not (current and pages[current].section == key) then HB.go(last) else HB.go(t[1].key) end
+  if last and pages[last] and usable(pages[last]) and not (current and tabOf(pages[current]).section == key) then HB.go(last) else HB.go(t[1].key) end
 end
 function HB.current() return current, currentArg end
 function HB.window() return frame end
@@ -959,6 +1041,7 @@ function HB.refresh(fresh)
   if spec and not usable(spec) then HB.go(firstPage()) return end   -- its part was just turned off
   guard(header)
   guard(HB.notes)
+  guard(layoutPicks)
   if spec and spec.frame and spec.refresh then
     local was = HB.drawing
     HB.drawing = true
@@ -976,5 +1059,6 @@ function HB.refresh(fresh)
     end
   end
 end
-ns.MarginUI.onFeature(function() if frame and current then HB.layoutStrip() layoutTabs() HB.refresh() end end)
-ns.MarginUI.afterRefit(function() if frame and current then HB.layoutStrip() layoutTabs() HB.refresh() end end)
+local function again() if frame and current then frame.pickSig = "" HB.layoutStrip() layoutTabs() layoutPicks() HB.refresh() end end
+ns.MarginUI.onFeature(again)
+ns.MarginUI.afterRefit(again)

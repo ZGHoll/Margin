@@ -1214,7 +1214,7 @@ local function cell(p, x, w)
   end
   return c
 end
-HB.add("crafting", { key = "requests", label = "Requests", show = function()
+HB.add("crafting", { key = "requests", tab = "crafts", pick = true, label = "Requests", show = function()
   return RQ.on() and (RQ.mine() ~= nil or next(store().inb) ~= nil or HB.current() == "requests")   -- (emptied while you look: it stays)
 end, build = function(p)
   p.mine = HB.panel(p, 0, p.top, PW, 32 + MOST * OUT_H + 8, "You asked for")

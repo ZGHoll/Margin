@@ -9,8 +9,7 @@ local HB, IT, UI = ns.MarginHub, ns.MarginItems, ns.MarginUI
 local S, coins, text, setText = HB.S, HB.coins, HB.text, UI.setText
 local W, HEAD, TOP = HB.W, HB.HEAD, HB.TOP
 local pages, SECTION = HB.pages, HB.SECTION
-local WORLD, YOURS = { "plan", "crafting", "gathering", "prices", "dungeons", "raid" }, { "list", "bags", "auctions", "gold" }
-local SHORT = { list = "List", bags = "Bags" }   -- on the strip
+local FAN = { "plan", "crafting", "farm", "prices", "trade", "gold" }
 local GREEN, RED = "|cff6bd978", "|cffff7b7b"
 UI.onTheme(function(s) GREEN = s.green or GREEN end)
 local function grey(t) return S("grey") .. t .. "|r" end
@@ -20,23 +19,24 @@ local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) 
 -- What each page is for, in a few plain words (shown while the mouse is on its name).
 local SAYS = {
   home = "what pays most right now, and what's ready for you",
-  crafts = "what sells for more than its materials cost", yours = "cooldowns, and what's waiting to be made",
+  crafts = "what sells for more than its materials cost", yours = "cooldowns on all your characters, and what's waiting to be made",
   requests = "players who want something you can make", level = "the cheapest way to raise a profession", crates = "the cheapest way to fill each Waylaid Crate",
+  where = "routes, dungeons and solo farms in one list, best gold an hour first",
   routes = "loops to farm, best gold an hour first", here = "what there is to gather where you are", nodes = "every herb and vein you've found",
   market = "every item that sells, most gold traded first", flips = "listed well under what they usually go for", moves = "what went up or down since yesterday",
   watch = "your own price alerts", de = "gear worth more as dust and shards",
   dungeons = "what each dungeon pays an hour", farms = "dungeons players farm alone", runs = "every run you've finished, and what it paid", boards = "the fastest clears this week",
+  trade = "what to buy, what to post and what's up, side by side",
   raid = "what to bring for your class, and what you still need", list = "what you still need to buy", bags = "one answer for everything you carry",
   auctions = "everything you have up, and who undercut it",
-  gold = "times what you're doing and says what it pays", ahday = "what you earned and spent at the auction house today", ledger = "gold in and out, day by day", goal = "how far you are from what you're saving for",
+  money = "what you made today and this week, and how far your goal is", gold = "times what you're doing and says what it pays", ahday = "what you earned and spent at the auction house today", ledger = "gold in and out, day by day", goal = "how far you are from what you're saving for",
 }
 HB.SAYS = SAYS
 
 -- ---------------------------------------------------------------- pictures
--- Each section's: a dungeon's loading screen, how far along it the best part is, and how far down. Gathering has a zone's map.
-local ART = { plan = { "Stratholme", 0.5, 0.4 }, crafting = { "Blackrock Depths", 0.22, 0.45 }, prices = { "Scarlet Monastery", 0.5, 0.35 }, dungeons = { "Dire Maul", 0.2, 0.45 },
-  raid = { "Blackrock Spire", 0.26, 0.3 }, list = { "The Deadmines", 0.5, 0.45 }, bags = { "Maraudon", 0.5, 0.45 }, auctions = { "Gnomeregan", 0.5, 0.45 },
-  gold = { "Scholomance", 0.62, 0.45 }, settings = { "Gnomeregan", 0.2, 0.45 } }
+-- Each section's: a dungeon's loading screen, how far along it the best part is, and how far down.
+local ART = { plan = { "Stratholme", 0.5, 0.4 }, crafting = { "Blackrock Depths", 0.22, 0.45 }, farm = { "Zul'Farrak", 0.6, 0.45 }, prices = { "Scarlet Monastery", 0.5, 0.35 },
+  trade = { "The Deadmines", 0.42, 0.45 }, gold = { "Scholomance", 0.9, 0.45 }, settings = { "Gnomeregan", 0.2, 0.45 } }
 -- The part of a picture that fills a space shape times as wide as it's high: left, right, top, bottom of it.
 local function crop(file, shape, at, mid)
   local kind, top, bottom = IT.artBox(file)
@@ -71,27 +71,6 @@ local function fade(t, dir, key, a0, a1)   -- the window's own colour, from a0 (
     else t:SetColorTexture(r, g, b, (a0 + a1) / 2) end
   end)
 end
--- Gathering's map: the zone of the route that pays best (any of them before there are prices).
-local ranked, rankedFor = nil, nil
-local function topRoute()   -- { route, what it pays an hour } (80 routes: worked out once a minute)
-  local R, d = ns.MarginRoute, gdb()
-  local now = tostring(d and d.house) .. " " .. tostring(ns.MarginPrices and ns.MarginPrices.time) .. " " .. math.floor(GetTime() / 60)
-  if now ~= rankedFor then
-    local all = R and R.allRanked and R.allRanked()
-    ranked, rankedFor = all and all[1] or false, now
-  end
-  return ranked or nil
-end
-local function bestRoute()
-  local x = topRoute()
-  return x and x.route or (ns.MarginRoutes or {})[1]
-end
-local function mapPiece()
-  local r = bestRoute()
-  local b = r and IT.zoneBlock(r.map)
-  return b and b.files[1] or nil
-end
-
 -- ---------------------------------------------------------------- arrows of any height
 -- An arrow button with a point as deep as it needs: pieces like UI.pill's (the body, its point, the notch for the one in front).
 local function arrow(b, point)
@@ -159,13 +138,35 @@ function HB.says(b, words)   -- words: the text, or what gives it
   b:HookScript("OnLeave", function() HB.hint() end)
   b:HookScript("OnHide", function() if HB.window() and HB.window().hint:IsShown() then HB.hint() end end)
 end
-local function pageSays(key) return pages[key].label .. ": " .. (SAYS[key] or "") .. "." end
+local function pageSays(key, own) return own or pages[key].label .. ": " .. (SAYS[key] or "") .. "." end   -- (own: a pick that says it itself)
+-- For the search: every page you can go to, with the names it had before.
+local OLD = { home = "home today's best", crafts = "best crafts", yours = "your crafts mooncloth transmute", where = "best routes dungeons gathering", routes = "farm routes herbs ore gathering",
+  here = "zone", nodes = "found spots", dungeons = "best dungeons", farms = "alone", boards = "records", flips = "flips deals", moves = "price moves moving today", watch = "price alerts",
+  trade = "buy sell side by side", bags = "to sell", list = "to buy", auctions = "up now undercut", de = "dust shards enchanting", raid = "raid consumables", money = "gold today week", goal = "saving" }
+local NAMED = { trade = "Buy & sell", money = "Gold" }   -- (a tab's own word says too little by itself)
+function HB.searchPages()
+  local out = {}
+  for key, s in pairs(pages) do
+    if OLD[key] and HB.usable(key) and (key ~= "goal" or not s.show or s.show()) then
+      out[#out + 1] = { key = key, name = NAMED[key] or s.label, section = SECTION[s.section][1], old = OLD[key], go = function() HB.open(key) end }
+    end
+  end
+  for _, key in ipairs({ "level", "crates", "runs", "requests" }) do
+    if pages[key] and HB.usable(key) then out[#out + 1] = { key = key, name = pages[key].label, section = SECTION[pages[key].section][1], go = function() HB.open(key) end } end
+  end
+  table.sort(out, function(a, b) return a.name < b.name end)
+  return out
+end
+-- What a section is for, and what the number beside its name counts.
+local SECTIONSAYS = { crafting = "what to make, what's off cooldown, and the cheapest way up", farm = "where to go for gold, out in the world or in a dungeon",
+  prices = "what's cheap right now, and what every item goes for", trade = "your shopping list, your bags and your auctions, side by side" }
 local function sectionSays(key)
-  local t = HB.tabsOf(key)
-  if #t < 2 then return SECTION[key][1] .. ": " .. (SAYS[t[1] and t[1].key or ""] or "") .. "." end
-  local names = {}
-  for i, x in ipairs(t) do names[i] = i == 1 and x.label or x.label:sub(1, 1):lower() .. x.label:sub(2) end
-  return SECTION[key][1] .. ": " .. table.concat(names, ", ") .. "."
+  local t, f = HB.tabsOf(key), HB.window()
+  local more = ""
+  if key == "trade" and f and (f.under or 0) > 0 then more = " " .. plural(f.under, "auction", "auctions") .. " undercut."
+  elseif key == "trade" and f and (f.todo or 0) > 0 then more = " " .. plural(f.todo, "thing", "things") .. " still to buy."
+  elseif key == "crafting" and f and (f.asks or 0) > 0 then more = " " .. plural(f.asks, "player wants", "players want") .. " something made." end
+  return SECTION[key][1] .. ": " .. (SECTIONSAYS[key] or SAYS[t[1] and t[1].key or ""] or "") .. "." .. more
 end
 HB.pageSays, HB.sectionSays = pageSays, sectionSays
 
@@ -208,8 +209,8 @@ function HB.band(art, route)
   if spec.frame and not art and not route then art, route = rawget(spec.frame, "bandArt") or nil, rawget(spec.frame, "bandRoute") or nil end   -- (a page about one of them)
   local h = bandHeight(spec)
   if b.high ~= h then b.high = h b:SetHeight(h) b.low:SetHeight(h * 0.62) end
-  local a = ART[spec.section]
-  local map = not art and (route or spec.section == "gathering" and bestRoute()) or nil
+  local a = ART[HB.tabOf(key).section]
+  local map = not art and route or nil
   if map and HB.zoneArt then
     b.zone = b.zone or HB.zoneArt(b, 0, W - 2, nil, h, "BACKGROUND")
     map = b.zone(map.map, map, 1.2, 0, W - 2, h) and map or nil
@@ -241,7 +242,7 @@ local function stripButton(f, key)
     if t.SetShadowOffset then t:SetShadowOffset(1, -1) t:SetShadowColor(0, 0, 0, 0.9) end
   end
   b.note:SetPoint("LEFT", b.name, "RIGHT", 5, 0)
-  setText(b.name, key == "all" and "All" or SHORT[key] or SECTION[key][1])
+  setText(b.name, key == "all" and "All" or SECTION[key][1])
   b:SetScript("OnEnter", function(self) self.hot = true HB.paintStrip() end)
   b:SetScript("OnLeave", function(self) self.hot = false HB.paintStrip() end)
   b:SetScript("OnHide", function(self) self.hot = false end)
@@ -258,17 +259,16 @@ function HB.buildStrip(f)
   s:SetPoint("TOPLEFT", 18, -HEAD - 1)
   s:SetSize(HB.PW, SH)
   f.strip, f.nav, f.sig = s, { all = stripButton(s, "all") }, ""
-  for _, l in ipairs({ WORLD, YOURS }) do for _, key in ipairs(l) do f.nav[key] = stripButton(s, key) end end
+  for _, key in ipairs(FAN) do f.nav[key] = stripButton(s, key) end
 end
 local function face(b, w, joined)   -- the picture, cut to the button's own arrow
   local key = b.key
   local a = ART[key]
-  local file = a and IT.art(a[1]) or key == "gathering" and mapPiece() or nil
+  local file = a and IT.art(a[1]) or nil
   b.a:SetShown(file ~= nil)
   b.b:SetShown(file ~= nil)
   if not file then return end
-  local l, r, u, d
-  if a then l, r, u, d = crop(file, w / SH, a[2], a[3]) else l, r, u, d = 0.05, 0.95, 0.3, 0.3 + 0.9 * SH / w end
+  local l, r, u, d = crop(file, w / SH, a[2], a[3])
   b.a:SetTexture(file)
   b.b:SetTexture(file)
   local n, mid = joined and NOTCH or 0, (u + d) / 2
@@ -281,7 +281,7 @@ function HB.layoutStrip()
   if not f then return end
   local room = f.folded and HB.PW - 60 or HB.PW
   local list, sum, sig = {}, 0, { room }
-  for _, l in ipairs({ { "all" }, WORLD, YOURS }) do
+  for _, l in ipairs({ { "all" }, FAN }) do
     for _, key in ipairs(l) do
       local b = f.nav[key]
       if key == "all" or #HB.tabsOf(key) > 0 then
@@ -317,7 +317,7 @@ function HB.paintStrip()
   if not f then return end
   local cur = HB.current()
   local shown = f.folded and f.bar.what and f.bar.what.page or not f.folded and cur   -- (as a bar: the section of what it says)
-  local on = shown and pages[shown] and pages[shown].section
+  local on = shown and pages[shown] and HB.tabOf(shown).section
   for key, b in pairs(f.nav) do
     local picked = key == on
     b.shape.color(picked and "btnHot" or b.hot and "btnHot" or "btn")
@@ -330,27 +330,27 @@ function HB.paintStrip()
   f.gear.paint(false)
   f.strip:SetShown(f.folded or cur ~= "all")
 end
--- The small numbers beside your things: how many on the list, auctions undercut, crafts asked for.
+-- The small numbers beside two names: auctions undercut (else how many things are left to buy), and crafts asked for.
 function HB.notes()
   local f = HB.window()
   if not f then return end
   local l = ns.MarginShop and ns.MarginShop.list and ns.MarginShop.list()
   local todo = 0
   for _, e in ipairs(l and l.buy or {}) do if ns.MarginShop.owned(e[1]) < e[2] then todo = todo + 1 end end
-  setText(f.nav.list.note, todo > 0 and tostring(todo) or "")
   local asks = ns.MarginRequests and ns.MarginRequests.on() and select(2, ns.MarginRequests.inbox()) or 0
   setText(f.nav.crafting.note, asks > 0 and tostring(asks) or "")
   local s = ns.MarginUndercut and ns.MarginUndercut.snapshot and ns.MarginUndercut.snapshot()
   local under = s and s.at and (s.under or 0) or 0
-  setText(f.nav.auctions.note, under > 0 and (RED .. under .. "|r") or "")
-  for _, key in ipairs({ "list", "crafting" }) do f.nav[key].note:SetTextColor(UI.rgb("goldHi")) end
-  f.todo, f.under = todo, under
+  setText(f.nav.trade.note, under > 0 and (RED .. under .. "|r") or todo > 0 and tostring(todo) or "")
+  for _, key in ipairs({ "trade", "crafting" }) do f.nav[key].note:SetTextColor(UI.rgb("goldHi")) end
+  f.todo, f.under, f.asks = todo, under, asks
   HB.layoutStrip()
 end
 
 -- ---------------------------------------------------------------- the fan
-local K, FH, LY = 36, 400, 232   -- how far a panel leans, how high it is, where its pages start
-local LINE, MOST = 27, 6
+local K, FH, LY = 44, 478, 300   -- how far a panel leans, how high it is, where its pages start
+local NY, VY = 228, 258           -- where its name is, and what it has for you
+local LINE, MOST = 30, 5
 -- What each section has for you now, in two or three words (nil: nothing to say).
 local LIVE = {}
 local lines, ready = {}, 0   -- what's ready for you, as of this redraw
@@ -361,29 +361,14 @@ function LIVE.crafting()
   local c = mine[1] or b and b.craft
   return c and GREEN .. "+" .. ns.MarginGold.coinsRound(c[2]) .. " a craft|r" or nil
 end
-function LIVE.gathering()
-  local x = topRoute()
-  return x and (x.est or 0) > 0 and GREEN .. ns.MarginGold.coinsRound(x.est) .. " an hour|r" or nil
-end
+function LIVE.farm() local x = HB.topFarm and HB.topFarm() return x and GREEN .. ns.MarginGold.coinsRound(x) .. " an hour|r" or nil end
 function LIVE.prices() local _, order = IT.moves() return #order > 0 and grey(plural(#order, "big move", "big moves")) or nil end
-function LIVE.dungeons()
-  local b = HB.best and HB.best()
-  return b and b.dungeon and GREEN .. ns.MarginGold.coinsRound(b.dungeon[2]) .. " an hour|r" or nil
-end
-function LIVE.raid()
-  local HR = ns.MarginHubRaid
-  return HR and HR.picked and HR.picked() and grey(HR.specName and HR.specName(HR.spec()) or "Your list") or grey("pick your class")
-end
-function LIVE.list() local n = HB.window().todo or 0 return grey(n > 0 and n .. " to buy" or "Nothing to buy") end
-function LIVE.bags()
-  local A = ns.MarginBags and ns.MarginBags.answers and ns.MarginBags.answers()
-  return A and #A.sell > 0 and GREEN .. ns.MarginGold.coinsRound(A.sell.total) .. " to post|r" or grey("Nothing to post")
-end
-function LIVE.auctions()
-  local s = ns.MarginUndercut and ns.MarginUndercut.snapshot and ns.MarginUndercut.snapshot()
-  if not (s and s.at) then return grey("After your next visit") end
-  if (s.under or 0) > 0 then return RED .. s.under .. " undercut|r" end
-  return grey((s.listed or 0) > 0 and s.listed .. " up, none undercut" or "None up")
+function LIVE.trade()   -- undercut first, then what's in your bags, then what's left to buy
+  local f = HB.window()
+  if (f.under or 0) > 0 then return RED .. f.under .. " undercut|r" end
+  local A = ns.MarginUI.on("ah") and ns.MarginBags and ns.MarginBags.answers and ns.MarginBags.answers()
+  if A and #A.sell > 0 then return GREEN .. ns.MarginGold.coinsRound(A.sell.total) .. " to post|r" end
+  return grey((f.todo or 0) > 0 and f.todo .. " to buy" or "Nothing waiting")
 end
 function LIVE.gold()
   local t = ns.MarginLedger and ns.MarginLedger.ahToday and ns.MarginUI.on("ledger") and ns.MarginLedger.ahToday()
@@ -413,10 +398,9 @@ end
 local function buildFan(p)
   p:ClearAllPoints()   -- (the whole window under the header, edge to edge)
   p:SetPoint("TOPLEFT", p:GetParent(), "TOPLEFT", -17, TOP + 8 - HEAD)
-  p:SetSize(W - 2, FH + 90)
+  p:SetSize(W - 2, FH)
   p.back = CreateFrame("Frame", nil, p)   -- the pictures
   p.back:SetAllPoints()
-  p.map = HB.zoneArt and HB.zoneArt(p.back, 0, 1, nil, FH, "BACKGROUND") or false
   p.seams = CreateFrame("Frame", nil, p)
   p.seams:SetAllPoints()
   p.seams:SetFrameLevel(p.back:GetFrameLevel() + 1)
@@ -428,7 +412,7 @@ local function buildFan(p)
     fade(t, "VERTICAL", "navy", z[4], z[3])
   end
   p.panels, p.lines, p.sig = {}, {}, ""
-  for i, key in ipairs(WORLD) do
+  for i, key in ipairs(FAN) do
     local b = CreateFrame("Button", nil, p)
     b:SetFrameLevel(p.back:GetFrameLevel() + 2)
     b.key = key
@@ -440,12 +424,12 @@ local function buildFan(p)
     b:SetScript("OnHide", function() b.lit(false) end)
     b:SetScript("OnClick", function() UI.click() HB.section(key) end)
     HB.says(b, function() return sectionSays(key) end)
-    b.name = word(b, 18)
-    b.name:SetHeight(26)
+    b.name = word(b, 21)
+    b.name:SetHeight(28)
     b.name.go = function() HB.section(key) end
-    b.now = text(b, 12)
+    b.now = text(b, 13)
     b.pages = {}
-    for j = 1, MOST do b.pages[j] = word(b, 12) b.pages[j]:SetHeight(LINE - 3) end
+    for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) end
     p.panels[i] = b
     p.lines[i] = p.seams.CreateLine and p.seams:CreateLine(nil, "ARTWORK") or false
     if p.lines[i] then
@@ -453,22 +437,6 @@ local function buildFan(p)
       p.lines[i]:SetThickness(6)
       UI.onTheme(function() p.lines[i]:SetVertexColor(UI.rgb("navy", 1)) end)
     end
-  end
-  p.own = {}
-  for i, key in ipairs(YOURS) do
-    local b = CreateFrame("Button", nil, p)
-    b:SetSize(10, 56)
-    b.key = key
-    b.shape = arrow(b, 16)
-    b.name = text(b, 14)
-    b.now = text(b, 12)
-    setText(b.name, SECTION[key][1])
-    b:SetScript("OnEnter", function() b.shape.color("btnHot") end)
-    b:SetScript("OnLeave", function() b.shape.color("btn") end)
-    b:SetScript("OnHide", function() b.shape.color("btn") end)
-    b:SetScript("OnClick", function() UI.click() HB.section(key) end)
-    HB.says(b, function() return sectionSays(key) end)
-    p.own[i] = b
   end
 end
 local function layoutFan(p)
@@ -478,7 +446,6 @@ local function layoutFan(p)
     b.art:SetShown(false)
     if b:IsShown() then on[#on + 1] = b sig[#sig + 1] = b.key end
   end
-  for _, b in ipairs(p.own) do if #HB.tabsOf(b.key) > 0 then sig[#sig + 1] = b.key end end
   sig = table.concat(sig, " ")
   local n = #on
   local w = (W - 2 + (n - 1) * (K - GAP)) / n
@@ -490,9 +457,6 @@ local function layoutFan(p)
     if file then
       b.art:SetTexture(file)
       cut(b.art, p.back, b.x, 0, w, FH, i > 1 and K or 0, 0, 0, i < n and K or 0, crop(file, w / FH, a[2], a[3]))
-    elseif b.key == "gathering" and p.map then
-      local r = bestRoute()
-      if r then p.map(r.map, r, math.max(1, 1.62 * FH / w), b.x, w, FH) end
     end
   end
   for i, l in ipairs(p.lines) do
@@ -512,18 +476,6 @@ local function layoutFan(p)
     b:SetPoint("TOPLEFT", b.x + (i > 1 and K / 2 or 0), 0)
     b:SetSize(w - (i > 1 and K / 2 or 0) - (i < n and K / 2 or 0), FH)
   end
-  local own = {}
-  for _, b in ipairs(p.own) do b:SetShown(#HB.tabsOf(b.key) > 0) if b:IsShown() then own[#own + 1] = b end end
-  local m = #own
-  local each = (HB.PW + (m - 1) * (16 - 4)) / math.max(1, m)
-  for i, b in ipairs(own) do
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", 17 + (i - 1) * (each - 16 + 4), -FH - 14)
-    b:SetWidth(each)
-    b.shape.join(i > 1)
-    b.name:SetPoint("LEFT", i > 1 and 32 or 16, 9)
-    b.now:SetPoint("LEFT", i > 1 and 32 or 16, -9)
-  end
 end
 local function put(b, w, x, y, h)   -- a word at x of the fan, its middle at y; the panel's own left edge leans
   w:ClearAllPoints()
@@ -541,9 +493,9 @@ local function refreshFan(p)
       local room = b.w - K - 16
       setText(b.name.text, SECTION[b.key][1])
       b.name.words = sectionSays(b.key)
-      put(b, b.name, at(170), 170, room)
+      put(b, b.name, at(NY), NY, room)
       b.now:ClearAllPoints()
-      b.now:SetPoint("LEFT", b, "TOPLEFT", at(196) - (b.first and 0 or K / 2), -196)
+      b.now:SetPoint("LEFT", b, "TOPLEFT", at(VY) - (b.first and 0 or K / 2), -VY)
       setText(b.now, live(b.key))
       local rows = {}
       if b.key == "plan" then   -- what's ready for you, each straight to where you do it
@@ -554,7 +506,7 @@ local function refreshFan(p)
       else
         local t = HB.tabsOf(b.key)
         for _, x in ipairs(#t > 1 and t or {}) do rows[#rows + 1] = { x.label, function() HB.go(x.key) end, pageSays(x.key) } end
-        if #rows == 0 and t[1] then rows[1] = { "What to bring", function() HB.go(t[1].key) end, pageSays(t[1].key) } end
+        if #rows == 0 and t[1] then rows[1] = { t[1].label, function() HB.go(t[1].key) end, pageSays(t[1].key) } end
       end
       for j, l in ipairs(b.pages) do
         local r = rows[j]
@@ -569,7 +521,6 @@ local function refreshFan(p)
       end
     end
   end
-  for _, b in ipairs(p.own) do if b:IsShown() then setText(b.now, live(b.key)) end end
 end
 HB.add("all", { key = "all", hidden = true, label = "All", build = buildFan, refresh = refreshFan })
 

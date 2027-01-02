@@ -108,7 +108,7 @@ local function draw(b, list, group)
   set(b.more, #list > room and grey("and " .. (#list - room) .. " more") or "")
 end
 
-HB.add("bags", { key = "bags", label = "Your bags", feature = "ah", build = function(p)
+HB.add("trade", { key = "bags", tab = "trade", pick = true, label = "Your bags", feature = "ah", build = function(p)
   p.h = HB.head(p, p.top)
   p.g = {}
   for i, g in ipairs(GROUPS) do
@@ -174,7 +174,7 @@ end, refresh = function(p, _, fresh)
 end })
 
 -- What each would go for, when you're not at the auction house.
-HB.add("bags", { key = "bagsell", tab = "bags", hidden = true, feature = "ah", build = function(p)
+HB.add("trade", { key = "bagsell", tab = "bags", hidden = true, feature = "ah", build = function(p)
   p.h = HB.head(p, p.top)
   p.box = HB.panel(p, 0, p.top + 56, PW, PH - p.top - 56 - 26, "What each would go for")
   p.L = HB.rows(p.box, { valueW = 100, midW = 130, more = p.box.note, empty = "Nothing in your bags sells for more at the auction house than at a vendor." })
@@ -196,7 +196,7 @@ end })
 local ev, pending = CreateFrame("Frame"), false
 ev:RegisterEvent("BAG_UPDATE_DELAYED")
 ev:SetScript("OnEvent", function()
-  local function here() local k = HB.current() return HB.shown() and (k == "bags" or k == "bagsell") end
+  local function here() local k = HB.current() return HB.shown() and (k == "bags" or k == "bagsell" or k == "trade") end
   if pending or not here() then return end
   pending = true
   local function go() pending = false if here() then HB.refresh() end end

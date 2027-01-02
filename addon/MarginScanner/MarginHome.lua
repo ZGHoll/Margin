@@ -1384,7 +1384,7 @@ local function searchList()
   local out = {}
   -- (a window of a part turned off in Settings > Features isn't offered)
   local WIN_FEATURE = { ["Gold per hour"] = "gold", ["Gold per hour history"] = "gold", ["Gold ledger"] = "ledger", ["Today's AH Ledger"] = "ledger",
-    ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Raid consumables"] = "raid", ["Shopping list: paste from margintools.app"] = "ah",
+    ["Dungeon runs"] = "dungeons", ["Profession cooldowns"] = "cds", ["Shopping list: paste from margintools.app"] = "ah",
     ["Disenchant queue"] = "de", ["Farm route for this zone"] = "gather" }
   local function add(kind, name, go, sub)
     if kind == "Window" and WIN_FEATURE[name] and not ns.MarginUI.on(WIN_FEATURE[name]) then return end
@@ -1398,7 +1398,11 @@ local function searchList()
   if ns.MarginLedger then add("Window", "Today's AH Ledger", function() ns.MarginHub.open("ahday") end) end
   add("Window", "Dungeon runs", function() if G() then G().command("runs", "") end end)
   add("Window", "Profession cooldowns", cmd("cd"))
-  if ns.MarginHubRaid then add("Window", "Raid consumables", function() ns.MarginHub.open("raid") end) end
+  -- every page of the window, also by the name it had before 2.1 ("Flips" is Buy low now)
+  for _, p in ipairs(ns.MarginHub and ns.MarginHub.searchPages and ns.MarginHub.searchPages() or {}) do
+    add("Page", p.name, p.go, p.section)
+    out[#out].old = p.old
+  end
   add("Window", "Counts on your characters (alts)", cmd("alts"))
   add("Window", "Shopping list: paste from margintools.app", function() if ns.MarginShop then ns.MarginShop.open() end end)
   add("Window", "Upload code", function() HOME.uploadCode() end)
@@ -1452,7 +1456,7 @@ function HOME.itemPick(id, name)
   say(name .. ": " .. (normal and ("normal price " .. (coins and coins(normal, true) or normal) .. " at your auction house") or "no normal price at your house yet") ..
     (total > 0 and (", you have " .. total .. " across your characters") or "") .. ".")
 end
-local KIND_RANK = { Window = 0, Item = 1, Route = 2, Setting = 3 }
+local KIND_RANK = { Page = 0, Window = 0, Item = 1, Route = 2, Setting = 3 }
 local function editDistance(a, b)   -- letters to change to turn a into b (typo matching)
   local prev = {}
   for j = 0, #b do prev[j] = j end
@@ -1498,10 +1502,11 @@ function HOME.search(text)
   local hits = {}
   for _, x in ipairs(searchIndex) do
     local hay = x.sub and (x.low .. " " .. x.sub:lower()) or x.low   -- (thousands of items: no new strings for them)
+    if x.old then hay = hay .. " " .. x.old end
     local all = true
     for _, w in ipairs(words) do if not hay:find(w, 1, true) then all = false break end end
     if all then
-      local at = x.low:find(words[1], 1, true)
+      local at = x.low:find(words[1], 1, true) or x.old and x.old:find(words[1], 1, true) and 2
       local tier = x.low == q and 0 or at == 1 and 1 or at and 2 or 3
       hits[#hits + 1] = { x = x, score = tier * 10 + (KIND_RANK[x.kind] or 5) }
     end

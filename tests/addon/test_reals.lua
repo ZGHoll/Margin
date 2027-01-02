@@ -1,6 +1,6 @@
 -- Margin Tools: Real Quick (its own addon, needs Margin Tools): counting Reals, whose they were, the road to your item, the windows.
 dofile((arg[0]:match("^(.*)/") or ".") .. "/setup.lua")
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ROOT .. "/addon/MarginScanner/" .. f .. ".lua") end
 MarginTools = MarginTools or _G
 local DIR = ROOT .. "/addon/MarginReals/"
 

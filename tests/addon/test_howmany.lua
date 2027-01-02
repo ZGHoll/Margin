@@ -12,7 +12,7 @@ local clock, tick = 1800000000, 1000
 GetServerTime = function() return clock end
 time = function() return clock end
 GetTime = function() return tick end
-for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ADDON .. f .. ".lua") end
+for _, f in ipairs({ "MarginHub", "MarginHubFan", "MarginHubPages", "MarginHubTrade", "MarginHubWhere", "MarginHubRaid", "MarginRaidList", "MarginRequests" }) do dofile(ADDON .. f .. ".lua") end
 MarginHouse.detected, MarginHouse.confirmed = "1:113", true
 local d, RQ, HB, MS, S = MarginGold.db(), MarginRequests, MarginHub, MarginShop, MarginUI.S
 d.house = "1:113"
