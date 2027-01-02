@@ -298,7 +298,7 @@ local function stripButton(f, key)
   b.w, b.to, b.rest, b.fix, b.near = 0, 0, 0, 0, 0   -- how wide: now, where it's going, with no mouse on it, without any room round its name
   b.shape = arrow(b, NOTCH)
   b.a, b.b = b:CreateTexture(nil, "BORDER"), b:CreateTexture(nil, "BORDER")   -- its picture: the upper and the lower half
-  b.art = false
+  b.art, b.mark = false, false
   b.name = text(b, 12)
   b.note = text(b, 12)
   for _, t in ipairs({ b.name, b.note }) do
@@ -306,6 +306,14 @@ local function stripButton(f, key)
   end
   b.note:SetPoint("LEFT", b.name, "RIGHT", 5, 0)
   setText(b.name, key == "all" and "All" or SECTION[key][1])
+  if key == "all" then   -- Margin's own target, its bullseye behind the word, cut off by the arrow's edges (Zach, 01/01/2027: "Let's give the ALL button a background"); its colour is the theme's
+    local big = SH * 2.5
+    b.mark = b:CreateTexture(nil, "BORDER")
+    UI.logo(b.mark)
+    b.mark:SetSize(big, SH)
+    b.mark:SetPoint("CENTER", b.name, "CENTER", 7, 0)
+    b.mark:SetTexCoord(0, 1, 0.575 - SH / big / 2, 0.575 + SH / big / 2)
+  end
   b:SetScript("OnEnter", function(self) self.hot = true HB.paintStrip() HB.aimStrip(self) end)
   b:SetScript("OnLeave", function(self)
     self.hot = false
@@ -438,6 +446,7 @@ function HB.paintStrip()
     local a, v = (picked or b.hot) and 0.85 or 0.3, (picked or b.hot) and 0.95 or 0.8   -- (the one you're on is lit, the rest step back)
     b.a:SetVertexColor(v, v, v, a)
     b.b:SetVertexColor(v, v, v, a)
+    if b.mark then b.mark:SetAlpha((picked or b.hot) and 0.6 or 0.34) end   -- (a little less than the pictures: the word stands on it)
     local r, g, c = UI.rgb("btnText")
     if picked or b.hot then b.name:SetTextColor(1, 1, 1, 1) else b.name:SetTextColor(r, g, c, 0.78) end
   end

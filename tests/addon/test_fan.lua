@@ -228,6 +228,19 @@ do
   check("folding makes nothing new", #FRAMES == n, #FRAMES - n)
   errs("at the end")
 end
+-- All has a picture too: Margin's target behind the word, as dim as the sections' (Zach, 01/01/2027)
+do
+  HB.go("crafts")
+  local m, v = F.nav.all.mark, nil
+  check("the target is behind All, and only there", m and m.point[2] == F.nav.all.name and not F.nav.crafting.mark and not F.nav.gold.mark)
+  m.SetAlpha = function(_, a) v = a end
+  HB.paintStrip() local rest = v
+  F.nav.all.hot = true HB.paintStrip()
+  check("dim, and brighter under the mouse", rest < 0.5 and v > rest and v < 0.85, tostring(rest) .. " " .. tostring(v))
+  F.nav.all.hot = false HB.paintStrip()
+  m.SetAlpha = nil
+  errs("All's picture")
+end
 -- what each section's number is of, under it: on two lines when it has to, a click opens that very thing
 do
   HB.fold(false) HB.open("all")
