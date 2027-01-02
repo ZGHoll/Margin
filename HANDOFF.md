@@ -7,9 +7,15 @@ something is done, take it out (git keeps it). The long version, with every fini
 
 Zach picked "One answer" of four layouts. Live since 01/01/2027. What each part does: DECISIONS.md ("Plan is one answer"), NEWLOOK.md. Test: `tests/browser/test_answer.py`.
 
-**Waits on Zach:** the addon's window (01/01/2027). Zach liked Bar and Fan of the second round ("Keep bar and fan in mind"), but it has to be "intuitive and make sense to navigate. Things still need to be easy to find."
-Third round, every page reachable and every section's name in view: Fan (average 1.1 clicks to a page), Bar, Side list and Four arrows (1.5 to 1.6, as today's window); nowhere more than two clicks from any page to any other.
-In Zach's artifact "Margin layouts", in #mockups and in `8 Mockups and tests/Easy to find, addon windows`. Nothing of it is in the addon yet; it would be part of 2.1.
+**Waits on Zach, two things about the addon's window (01/01/2027):**
+- **Fan with Bar is built, to try in game** ("Build out the Fan with Bar so i can test it"): branch `fan` (worktree `Margin-fan`, from hub-ideas), merged into `certified` and in Zach's game folder (**restart the game**: new files `MarginHubFan.lua`, `Media/Seam.tga`).
+  Not in hub-ideas or next-three until he says so. It opens on the fan (six slanted pictures with every page's name, four arrows for your own things); inside a page the sections are a strip along the top, each picture right into its arrow's point
+  ("the backgrounds don't extend the whole way to the end of the arrow"); six list pages (Best crafts, Routes, Market, Flips, Price moves, Best dungeons) show the row under the mouse big on top; what's under the mouse is explained at the bottom left; Fold up makes it a bar that
+  stays through a `/reload` and that Esc leaves alone. The one search box is in the header (Home's is gone). Window 860 x 580, pages 824 wide (`HB.PW`): every page lays itself out from that.
+  How the pictures get their shape: `Texture:SetVertexOffset` with eight texture coordinates (`cut` in MarginHubFan.lua). **Not seen in the real game yet:** the slanted edges, the soft seams, a bar near the screen's bottom edge, a controller. `tests/addon/test_fan.lua`.
+  Once he likes it: the sidebar's pictures (`Media/Nav*.tga` but NavSettings) can go, and DECISIONS.md gets its line.
+- **Shorter menus, mocked up** ("I think we need to condense our menus in the addon. Less to click through, more obvious options?"): six sections (Plan, Crafting, Farm, Prices, Buy & sell, Gold) with 11 pages instead of 26 (Settings not counted), nothing lost.
+  In #mockups and `8 Mockups and tests/Shorter menus, addon`. Requests and cooldowns go into Crafts; Price moves and Watching become picks on Market; Leaderboards go beside your own runs; Your nodes onto a route's page. Nothing of it is built.
 
 ## Margin's Discord (12/23/2026)
 
