@@ -538,13 +538,14 @@ function HB.hero(p, opts)
       h.also:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -p.top + 10)
       ns.MarginUI.before(h.go, h.also)
     else h.go:SetPoint("BOTTOMRIGHT", p, "TOPRIGHT", 0, -p.top + 10) end
-    ns.MarginUI.setText(h.name, r.name)
-    ns.MarginUI.setText(h.value, r.big or r.value)
-    ns.MarginUI.setText(h.unit, r.unit or opts.unit or "")
+    ns.MarginUI.setText(h.name, HB.onArt(r.name))
+    ns.MarginUI.setText(h.value, r.big or r.value or "")
+    local unit = (r.big or r.value or "") ~= "" and (r.unit or opts.unit) or ""   -- (a row that only says something has no number)
+    ns.MarginUI.setText(h.unit, unit)
     local room = HB.PW - h.go:GetWidth() - (also and h.also:GetWidth() or 0) - 24
     local sub, mid = r.line or r.sub or "", r.line and "" or r.mid or ""
     ns.MarginUI.setText(h.line, mid ~= "" and sub ~= "" and HB.firstFit(room, sub .. S("grey") .. " \194\183 |r" .. mid, sub) or sub ~= "" and sub or mid)
-    HB.picked = { page = HB.current(), name = r.name, value = r.big or r.value, unit = r.unit or opts.unit or "", line = h.line:GetText() or "", go = r.go, open = opts.open, art = r.art, route = r.route }
+    HB.picked = { page = HB.current(), name = r.name, value = r.big or r.value or "", unit = unit, line = h.line:GetText() or "", go = r.go, open = opts.open, art = r.art, route = r.route }
     HB.band(r.art, r.route)
   end
   function h.point(L, b)   -- the mouse is on a row
@@ -744,7 +745,7 @@ local function build()
   f.dot = yours:CreateTexture(nil, "ARTWORK")
   f.dot:SetTexture(ns.MarginUI.MEDIA .. "Dot")
   f.dot:SetSize(7, 7)
-  f.dot:SetPoint("LEFT", 18, -1)
+  f.dot:SetPoint("LEFT", 18, 2)
   f.market = text(yours, 12)
   f.market:SetPoint("LEFT", f.dot, "RIGHT", 7, 0)
   f.change = HB.link(yours, "Change", function() HB.pickHouse() end)
@@ -755,7 +756,7 @@ local function build()
   f.reload:SetPoint("LEFT", f.age, "RIGHT", 10, 0)
   f.reload:Hide()
   f.hint = text(low, 12)
-  f.hint:SetPoint("LEFT", 18, -1)
+  f.hint:SetPoint("LEFT", 18, 2)
   f.hint:Hide()
   f.sync = HB.button(low, "Sync", function() ns.MarginHome.sync() end)
   f.sync:SetPoint("BOTTOMRIGHT", -24, 9)   -- (room for the resize grip in the corner)

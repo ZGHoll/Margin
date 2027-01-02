@@ -136,7 +136,7 @@ function HB.iconButton(parent, media, onClick, says)
   b.icon:SetPoint("CENTER")
   b.on = false
   function b.paint(hot)
-    if b.on then b.icon:SetVertexColor(UI.rgb("goldHi", 1)) elseif hot then b.icon:SetVertexColor(1, 1, 1, 1) else b.icon:SetVertexColor(UI.rgb("grey", 1)) end
+    if b.on then b.icon:SetVertexColor(UI.rgb("goldHi", 1)) elseif hot or media:find("\\") then b.icon:SetVertexColor(1, 1, 1, 1) else b.icon:SetVertexColor(UI.rgb("grey", 1)) end
   end
   b:SetScript("OnEnter", function() b.paint(true) end)
   b:SetScript("OnLeave", function() b.paint(false) end)
@@ -297,7 +297,6 @@ function HB.layoutStrip()
   f.sig = sig
   local n = #list
   local pad = (room - sum - n * (2 * NOTCH) + NOTCH + (n - 1) * (NOTCH - GAP)) / n   -- (the first has no notch)
-  if n < 8 then pad = math.min(pad, 34) end
   local x = 0
   for i, b in ipairs(list) do
     local joined = i > 1
@@ -317,11 +316,12 @@ function HB.paintStrip()
   local f = HB.window()
   if not f then return end
   local cur = HB.current()
-  local on = not f.folded and cur and pages[cur] and pages[cur].section
+  local shown = f.folded and f.bar.what and f.bar.what.page or not f.folded and cur   -- (as a bar: the section of what it says)
+  local on = shown and pages[shown] and pages[shown].section
   for key, b in pairs(f.nav) do
     local picked = key == on
     b.shape.color(picked and "btnHot" or b.hot and "btnHot" or "btn")
-    local a, v = picked and 0.12 or b.hot and 0.85 or 0.6, 0.8
+    local a, v = picked and 0.7 or b.hot and 0.85 or 0.42, picked and 0.9 or 0.8   -- (the one you're on: its picture stands out, and its name still reads)
     b.a:SetVertexColor(v, v, v, a)
     b.b:SetVertexColor(v, v, v, a)
     if picked or b.hot then b.name:SetTextColor(1, 1, 1) else b.name:SetTextColor(UI.rgb("btnText")) end
@@ -359,7 +359,7 @@ function LIVE.crafting()
   local mine = HB.yourCrafts and HB.yourCrafts() or {}
   local b = HB.best and HB.best()
   local c = mine[1] or b and b.craft
-  return c and GREEN .. "+" .. ns.MarginGold.coinsRound(c[2]) .. "|r" or nil
+  return c and GREEN .. "+" .. ns.MarginGold.coinsRound(c[2]) .. " a craft|r" or nil
 end
 function LIVE.gathering()
   local x = topRoute()
@@ -630,6 +630,7 @@ function HB.drawBar()
   local b = f.bar
   local w = HB.picked or HB.answer and HB.answer() or nil
   b.what = w or false
+  HB.paintStrip()
   setText(b.name, w and w.name or "Margin Tools")
   setText(b.value, w and w.value or "")
   setText(b.unit, w and w.unit or "")

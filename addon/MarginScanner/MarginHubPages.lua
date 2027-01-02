@@ -204,7 +204,7 @@ local function buildHome(p)
     local s = p.start
     s.h = text(s, 14, "white")
     s.h:SetPoint("TOPLEFT", 13, -12)
-    s.h:SetText("Start here: what do you do for gold?")
+    s.h:SetText("Start here: what do you do for gold? Pick any that fit.")
     s.chips = {}
     for i, c in ipairs({ { "gather", "Gather" }, { "craft", "Craft" }, { "trade", "Trade" } }) do
       local b = HB.pick(s, c[2])
@@ -331,6 +331,7 @@ local function buildHome(p)
 end
 -- On a card a name sits over its picture: the game's blue and purple are too dark there, so a lighter blue and purple.
 local ON_ART = { [3] = "|cff5aa9ff", [4] = "|cffc98bff" }
+function HB.onArt(name) return (tostring(name or ""):gsub("|cff0070dd", ON_ART[3]):gsub("|cffa335ee", ON_ART[4])) end   -- (blue and purple, readable over a picture)
 local function fillCard(c, name, value, sub, go, ic, file, route, q, item)
   c.item = item or false
   HOME.cardArt(c, ic, file)
@@ -1661,7 +1662,8 @@ end, refresh = function(p, _, fresh)
     p.rows = {}
     for i, x in ipairs(traded(200)) do
       local id = x[1]
-      p.rows[i] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = grey("~" .. commas(x[4]) .. " a day"), value = coins(x[5]), go = function() openItem(id, "market") end }
+      p.rows[i] = { icon = icon(id), item = itemId(id), name = IT.colored(id), mid = grey("~" .. commas(x[4]) .. " a day"), value = coins(x[5]),
+        line = "~" .. commas(x[4]) .. " sold a day" .. grey(" \194\183 " .. ns.MarginGold.coinsRound(x[4] * x[5]) .. grey(" changes hands")), go = function() openItem(id, "market") end }
     end
   end
   picks(#p.rows > 0)   -- (nothing to show either way: no picks)
