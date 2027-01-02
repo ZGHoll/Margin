@@ -31,7 +31,7 @@ local function me() return ns.MarginParty.nameOf("player") end
 local function who() return ns.MarginBags and ns.MarginBags.who and ns.MarginBags.who() or "?" end
 local function say(t) DEFAULT_CHAT_FRAME:AddMessage(ns.MarginUI.S.gold .. "Margin Tools|r: " .. t) end
 local function itemName(id) return HR.info(id)[1] end
-local function redraw() if HB.shown and HB.shown() then HB.refresh() end end
+local function redraw() if HB.shown and HB.shown() then HB.later() end end
 
 local function store()
   local d = gdb()

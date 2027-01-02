@@ -328,7 +328,9 @@ do
   local wide, x, w = b.w, b.x, b.w
   check("the one under the mouse is wider, its picture closer", wide > half and wide <= rest + 90.01 and b.near == 1, wide - rest)
   check("the others gave way, never into their own words", edge() and fits() and P[1].back == 1)
-  check("its words have the room too", math.abs(b.name:GetWidth() - (b.w - 60)) < 0.01, b.name:GetWidth())
+  local least = true
+  for _, x in ipairs(P) do if x.name:GetWidth() > x.w - 60 + 0.01 or x.name:GetWidth() < x.name.text:GetStringWidth() then least = false end end
+  check("every word has its room, also in those that gave way", least)
   HB.refresh()
   check("a redraw leaves it as it stands", b.w == w and b.x == x and p.near == b)
   b.scripts.OnLeave(b) b.pages[1].scripts.OnEnter(b.pages[1]) UI.finishTweens()
@@ -349,6 +351,71 @@ do
   b.scripts.OnLeave(b)
   MarginGold.db().fade = nil
   errs("the growing panels")
+  -- ======== a fast sweep: one even movement, and a frame of it only moves things (Zach, 01/01/2027: "perfectly smooth no matter what")
+  local function rides(fps, each, open)   -- the mouse over all of them and back, each of them for that long
+    if open ~= false then HB.open("all") UI.finishTweens() p.back.scripts.OnHide(p.back) end
+    local now, on, dt, w, jolt, most, right = 0, nil, 1 / fps, {}, 0, 0, true
+    for i, x in ipairs(P) do w[i] = { x.w, 0 } end
+    while now < each * n * 2 + 0.6 do
+      local at = math.floor(now / each) + 1
+      at = at > n and n * 2 + 1 - at or at
+      local to = P[at] or false
+      if to ~= on then
+        if on then fire(on, "OnLeave") end
+        if to then fire(to, "OnEnter") end
+        on = to
+      end
+      local f = UI.tweenFrame.scripts.OnUpdate
+      if f then f(UI.tweenFrame, dt) end
+      for i, x in ipairs(P) do
+        local v = (x.w - w[i][1]) / dt
+        jolt, most = math.max(jolt, math.abs(v - w[i][2]) / dt), math.max(most, x.w - rest)
+        w[i][1], w[i][2] = x.w, v
+      end
+      right = right and edge()
+      now = now + dt
+    end
+    return jolt, most, right
+  end
+  local jolt, most, right = rides(144, 0.03)
+  check("crossing them in a fifth of a second: never a jolt", jolt < 90 * 24 * 24 * 1.05, jolt)
+  check("edge to edge in every frame of it", right)
+  check("and at rest again after", math.abs(P[1].w - rest) < 0.01 and math.abs(P[n].w - rest) < 0.01 and not p.near)
+  local a = { rides(30, 0.25) } local z = { rides(240, 0.25) }
+  check("the same move at 30 frames a second as at 240", math.abs(a[2] - z[2]) < 2, a[2] .. " " .. z[2])
+  -- nothing is worked out, measured, cut or drawn again on the way
+  local calls, undo = {}, {}
+  local function watch(name, on, key)
+    local real = on[key]
+    calls[name] = 0
+    on[key] = function(...) calls[name] = calls[name] + 1 return real(...) end
+    undo[#undo + 1] = function() on[key] = real end
+  end
+  rides(60, 0.03)   -- (each line at the bottom is measured once)
+  watch("best", HB, "top") watch("refresh", HB, "refresh") watch("fit", HB, "firstFit") watch("raid", MarginHubRaid, "missing")
+  for _, x in ipairs(P) do for _, l in ipairs(x.all) do watch("width " .. x.key .. " " .. tostring(l), l, "SetWidth") end watch("number " .. x.key, x.now, "SetText") watch("corner " .. x.key, x.art, "SetVertexOffset") end
+  rides(144, 0.03, false)
+  local did = {} for k, v in pairs(calls) do if v > 0 then did[#did + 1] = k .. " " .. v end end
+  for _, fn in ipairs(undo) do fn() end
+  check("a sweep only moves things", #did == 0, table.concat(did, ", "))
+  -- what redraws by itself waits for the mouse to stand still
+  local real, x, y, draws = GetCursorPosition, 10, 10, 0
+  local draw = HB.refresh
+  HB.refresh = function(...) draws = draws + 1 return draw(...) end
+  GetCursorPosition = function() return x, y end
+  local tick = F.scripts.OnUpdate
+  tick(F, 0.5) draws = 0
+  for _ = 1, 110 do x = x + 3 tick(F, 0.1) end
+  check("the redraw every ten seconds waits while your mouse is on its way", draws == 0 and not HB.calm(), draws)
+  HB.later()
+  check("so does one for a price or a name that came in", draws == 0)
+  tick(F, 0.1) tick(F, 0.1) tick(F, 0.1) check("not yet", draws == 0) tick(F, 0.15)
+  check("and comes once it stands still, once", draws == 1 and HB.calm(), draws)
+  tick(F, 0.1) check("only once", draws == 1, draws)
+  HB.later() check("with the mouse still it's there at once", draws == 2, draws)
+  HB.refresh, GetCursorPosition = draw, real
+  tick(F, 1)
+  errs("a fast sweep")
 end
 -- ...and the row of sections the same way
 do

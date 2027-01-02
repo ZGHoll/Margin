@@ -1154,11 +1154,16 @@ local tweens, twFrame = {}, CreateFrame("Frame")
 local function twStep(_, dt)
   local ended
   for key, t in pairs(tweens) do
+   if t.step then
+    local ok, there = pcall(t.step, dt)
+    if not ok or there then tweens[key] = nil end
+   else
     t.k = t.k + dt / t.dur
     local k = t.k >= 1 and 1 or t.k
     local e = 1 - (1 - k) * (1 - k) * (1 - k)   -- ease out: quick start, soft landing
     pcall(t.apply, t.from + (t.to - t.from) * e)
     if k >= 1 then tweens[key] = nil if t.done then ended = ended or {} ended[#ended + 1] = t.done end end
+   end
   end
   for _, done in ipairs(ended or {}) do pcall(done) end   -- (after the loop: one may start the next move)
   if not next(tweens) then twFrame:SetScript("OnUpdate", nil) end
@@ -1179,12 +1184,31 @@ function UI.tween(key, from, to, dur, apply, done)
   apply(from)
   twFrame:SetScript("OnUpdate", twStep)
 end
+-- Something that keeps following a goal that may change on the way, in one even move: m.step(dt) takes it a frame further (true:
+-- it's there), m.finish() puts it there at once. Nothing is made anew each time, so it can be asked for as often as the mouse moves.
+function UI.follow(key, m)
+  if tweens[key] == m then return end
+  tweens[key] = m
+  twFrame:SetScript("OnUpdate", twStep)
+end
+-- One dot of the screen in f's own sizes, and a picture that moves by less than one (the game puts each on whole dots by itself,
+-- so the end of a slow move went in small jumps).
+function UI.dot(f)
+  local _, high = GetPhysicalScreenSize()
+  local scale = f:GetEffectiveScale()
+  return type(high) == "number" and high > 0 and type(scale) == "number" and scale > 0 and 768 / high / scale or 1
+end
+function UI.free(t)
+  if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false) end
+  if t.SetTexelSnappingBias then t:SetTexelSnappingBias(0) end
+end
 UI.tweenFrame = twFrame   -- (tests drive it frame by frame)
 -- Land one move now (the next one is about to start from where it ends).
 function UI.land(key)
   local t = tweens[key]
   if not t then return end
   tweens[key] = nil
+  if t.step then pcall(t.finish) return end
   pcall(t.apply, t.to)
   if t.done then pcall(t.done) end
 end
@@ -1273,6 +1297,8 @@ quietFrame:Hide()
 quietFrame:SetScript("OnUpdate", function()
   local co = quiet[1]
   if not co then quietFrame:Hide() return end
+  local HB = ns.MarginHub
+  if HB and HB.calm and not HB.calm() then return end   -- (it can wait until your mouse stands still)
   if not UI.piece(co, 2) then table.remove(quiet, 1) end
 end)
 function UI.quietly(fn) quiet[#quiet + 1] = coroutine.create(fn) quietFrame:Show() end

@@ -54,13 +54,13 @@ local function cut(t, f, x, y, w, h, ul, ll, ur, lr, l, r, u, d)
   t:ClearAllPoints()
   t:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
   t:SetSize(w, h)
-  local function at(px) return l + (r - l) * px / w end
   if t.SetVertexOffset then
+    local s = (r - l) / w
     t:SetVertexOffset(1, ul, 0)
     t:SetVertexOffset(2, ll, 0)
     t:SetVertexOffset(3, -ur, 0)
     t:SetVertexOffset(4, -lr, 0)
-    t:SetTexCoord(at(ul), u, at(ll), d, at(w - ur), u, at(w - lr), d)
+    t:SetTexCoord(l + s * ul, u, l + s * ll, d, r - s * ur, u, r - s * lr, d)
   else t:SetTexCoord(l, r, u, d) end
 end
 HB.cut, HB.crop = cut, crop   -- (for tests)
@@ -129,12 +129,32 @@ function HB.iconButton(parent, media, onClick, says)
 end
 
 -- ---------------------------------------------------------------- what's under the mouse, in words
+local fits, known, leaving = {}, 0, false   -- (words measured before; the mouse left something and isn't on the next yet)
+local function wipe()
+  if not leaving then return end
+  leaving = false
+  local f = HB.window()
+  setText(f.hint, "")
+  f.hint:Hide()
+  f.yours:Show()
+end
 function HB.hint(words)
   local f = HB.window()
   if not f then return end
-  setText(f.hint, words and HB.firstFit(HB.SAYROOM, words, words:match("^.-%.%f[%s]") or words) or "")   -- (too long: its first sentence)
-  f.hint:SetShown(words ~= nil)
-  f.yours:SetShown(words == nil)
+  if words == nil then   -- (a frame later: from one thing straight onto the next, only its words change)
+    if not leaving then leaving = true C_Timer.After(0, wipe) end
+    return
+  end
+  leaving = false
+  local t = fits[words]
+  if not t then
+    if known > 200 then fits, known = {}, 0 end
+    t = HB.firstFit(HB.SAYROOM, words, words:match("^.-%.%f[%s]") or words)   -- (too long: its first sentence)
+    fits[words], known = t, known + 1
+  end
+  setText(f.hint, t)
+  f.hint:Show()
+  f.yours:Hide()
 end
 function HB.says(b, words)   -- words: the text, or what gives it
   b:HookScript("OnEnter", function() HB.hint(type(words) == "function" and words() or words) end)
@@ -504,10 +524,10 @@ function HB.notes()
 end
 
 -- ---------------------------------------------------------------- the fan
-local K, FH, LY = 44, 478, 300   -- how far a panel leans, how high it is, where its pages start
+local K, FH, LY = 44, 478, 206   -- how far a panel leans, how high it is, where its pages start
 local LOW = 410                  -- where the row along the bottom is
-local NY, VY = 222, 252           -- where its name is, and what it has for you
-local WIDER, CLOSER, MOVE = 90, 0.07, 0.24   -- the one under the mouse: how much wider at the most, how much closer its picture comes, how long it takes
+local NY, VY = 128, 158           -- where its name is, and what it has for you: with its pages in the middle between the header and the bottom row (they stood low, with "a lot of negative space above": Zach, 01/01/2027)
+local WIDER, CLOSER = 90, 0.07   -- the one under the mouse: how much wider at the most, how much closer its picture comes
 local function part(b)   -- the part of its picture a panel shows right now
   local a = ART[b.key]
   local l, r, u, d = crop(b.file, b.w / FH, a[2], a[3])
@@ -653,62 +673,95 @@ local function word(parent, size)   -- a word that's a button, at the left of it
   return b
 end
 -- The panel under the mouse grows and the others make room (Zach, 01/01/2027: "Enlarge the hovered panel?"), each only as far
--- as its own words leave it, so nothing gets cut. w: how wide a panel is now, to: where it's going; near: 1 = the one under the mouse.
-local function rooms(b, w) for _, x in ipairs(b.all) do x:SetWidth(w - K - 16) end end
+-- as its own words leave it, so nothing gets cut. w: how wide a panel is now, to: where it's going; near: 1 = the one under the
+-- mouse; back: 1 = one that made room; the three v's: how fast each is changing.
+-- However fast the mouse crosses them it's one even move: where they're going changes, where they are and how fast they go never
+-- jumps (each new panel used to start the move over: "a little bit of frame loss if you move too quickly"). A frame of it only
+-- moves things: no words are measured, cut or set.
+local SWIFT = 24   -- there in about a fifth of a second
+local exp, floor, abs = math.exp, math.floor, math.abs
+local function rooms(p)   -- what their words get is the least they'll ever have, so it never has to change on the way
+  local all = 0
+  for _, b in ipairs(p.on) do all = all + b.spare end
+  for _, b in ipairs(p.on) do
+    local least = p.w
+    for _, c in ipairs(p.on) do
+      local spare = all - c.spare
+      if c ~= b and spare > 0 then least = math.min(least, p.w - math.min(WIDER, spare) * b.spare / spare) end
+    end
+    local w = floor(least) - K - 16
+    if b.room ~= w then
+      b.room = w
+      for _, x in ipairs(b.all) do x:SetWidth(w) end
+    end
+  end
+end
 local function spread(p)   -- every panel as it is right now: its picture, the line beside it, where its words stand
-  local x, n = 0, #p.on
-  for i, b in ipairs(p.on) do
-    local l, r = i > 1 and K or 0, i < n and K or 0
+  local x, n, back, dot = 0, #p.on, p.back, p.dot
+  for i = 1, n do
+    local b = p.on[i]
+    local w, l, r = b.w, i > 1 and K or 0, i < n and K or 0
     b.x = x
     if b.file then
-      local v = p.over == b and not UI.motion() and 1 or 0.84 + 0.16 * b.near - 0.22 * b.back
-      b.art:SetVertexColor(v, v, v)
-      cut(b.art, p.back, x, 0, b.w, FH, l, 0, 0, r, part(b))
+      local art, v = b.art, p.over == b and not UI.motion() and 1 or 0.84 + 0.16 * b.near - 0.22 * b.back
+      local a, z, u, d = part(b)
+      local s = (z - a) / w
+      art:SetVertexColor(v, v, v)
+      art:SetPoint("TOPLEFT", back, "TOPLEFT", x, 0)
+      art:SetWidth(w)
+      art:SetTexCoord(a + s * l, u, a, d, z, u, z - s * r, d)
     end
-    b:SetPoint("TOPLEFT", x + l / 2, 0)
-    b:SetSize(b.w - l / 2 - r / 2, FH)
+    b:SetPoint("TOPLEFT", floor((x + l / 2) / dot + 0.5) * dot, 0)   -- (whole dots of the screen: its words step together)
+    b:SetWidth(w - l / 2 - r / 2)
     local s = p.lines[i - 1]
     if s then
       s:SetStartPoint("TOPLEFT", p.seams, x + K - GAP / 2, 0)
       s:SetEndPoint("TOPLEFT", p.seams, x - GAP / 2, -FH)
     end
-    x = x + b.w - K + GAP
+    x = x + w - K + GAP
   end
 end
-local function goals(p, near)   -- how wide each should be with the mouse on that one (nil: on none)
+local function goals(p, near)   -- how wide each should be with the mouse on that one (false: on none)
   local spare = 0
   for _, b in ipairs(p.on) do if b ~= near then spare = spare + b.spare end end
   local more = near and math.min(WIDER, spare) or 0
-  local moves = false
-  for _, b in ipairs(p.on) do
-    local w = b == near and p.w + more or p.w - (spare > 0 and more * b.spare / spare or 0)
-    if math.abs(w - b.to) > 0.01 then moves = true end
-    b.to = w
-  end
-  return moves
+  for _, b in ipairs(p.on) do b.to = b == near and p.w + more or p.w - (spare > 0 and more * b.spare / spare or 0) end
+  p.near = near
 end
-local function aim(p, near)
-  if not UI.motion() then near = nil end
-  if not goals(p, near) and near == (p.near or nil) then return end
-  p.near = near or false
+local function ease(x, v, to, dt, e)   -- a spring that never swings past: where it is and how fast it goes after dt, whatever the frame rate
+  local d = x - to
+  local j = (v + SWIFT * d) * dt
+  return to + (d + j) * e, (v - SWIFT * j) * e
+end
+local function stand(p)   -- where they're going, at once
+  goals(p, UI.motion() and p.over or false)
   for _, b in ipairs(p.on) do
-    b.w0, b.near0, b.back0 = b.w, b.near, b.back
-    rooms(b, math.min(b.w, b.to))
+    b.w, b.near, b.back = b.to, b == p.near and 1 or 0, p.near and b ~= p.near and 1 or 0
+    b.vw, b.vn, b.vb = 0, 0, 0
   end
-  UI.tween("fan", 0, 1, MOVE, function(k)
-    for _, b in ipairs(p.on) do
-      b.w = b.w0 + (b.to - b.w0) * k
-      b.near = b.near0 + ((b == p.near and 1 or 0) - b.near0) * k
-      b.back = b.back0 + ((p.near and b ~= p.near and 1 or 0) - b.back0) * k
-    end
-    spread(p)
-  end, function() for _, b in ipairs(p.on) do rooms(b, b.to) end end)
+  spread(p)
+end
+local function step(p, dt)   -- a frame further; true: they stand
+  if p.over then p.away = 0 if p.near ~= p.over then goals(p, p.over) end
+  else
+    p.away = p.away + dt
+    if p.near and p.away > 0.05 then goals(p, false) end   -- (onto one of its words: it stays)
+  end
+  local e, there = exp(-SWIFT * dt), p.over ~= false or not p.near
+  for _, b in ipairs(p.on) do
+    local n, k = b == p.near and 1 or 0, p.near and b ~= p.near and 1 or 0
+    b.w, b.vw = ease(b.w, b.vw, b.to, dt, e)
+    b.near, b.vn = ease(b.near, b.vn, n, dt, e)
+    b.back, b.vb = ease(b.back, b.vb, k, dt, e)
+    if abs(b.w - b.to) > 0.1 or abs(b.vw) > 2 or abs(b.near - n) > 0.004 or abs(b.back - k) > 0.004 then there = false end
+  end
+  if there then stand(p) return true end
+  spread(p)
 end
 local function still(p)   -- as they stand with no mouse on them, at once
   UI.drop("fan")
-  p.near, p.over = false, false
-  for _, b in ipairs(p.on) do b.w, b.to, b.near, b.back = p.w, p.w, 0, 0 rooms(b, p.w) end
-  spread(p)
+  p.over = false
+  stand(p)
 end
 local function buildFan(p)
   p:ClearAllPoints()   -- (the whole window under the header, edge to edge)
@@ -724,14 +777,15 @@ local function buildFan(p)
   p.low:SetSize(HB.PW, FH - LOW)
   p.low:SetFrameLevel(p.back:GetFrameLevel() + 6)
   HB.buildLow(p.low)
-  for _, z in ipairs({ { 0.16, 0.46, 0, 0.66 }, { 0.46, 1, 0.66, 1 } }) do   -- dark under the words: two soft steps down to the window's own colour
+  for _, z in ipairs({ { 0, 0.27, 0, 0.58 }, { 0.27, 0.66, 0.58, 0.62 }, { 0.66, 1, 0.62, 1 } }) do   -- dark under the words: soft steps down to the window's own colour
     local t = p.seams:CreateTexture(nil, "BACKGROUND")
     t:SetPoint("TOPLEFT", 0, -FH * z[1])
     t:SetPoint("TOPRIGHT", 0, -FH * z[1])
     t:SetHeight(FH * (z[2] - z[1]))
     fade(t, "VERTICAL", "navy", z[4], z[3])
   end
-  p.panels, p.lines, p.sig, p.on, p.w, p.near, p.over = {}, {}, "", {}, 0, false, false
+  p.panels, p.lines, p.sig, p.on, p.w, p.near, p.over, p.away, p.dot = {}, {}, "", {}, 0, false, false, 0, 1
+  p.move = { step = function(dt) return step(p, dt) end, finish = function() stand(p) end }
   p.back:SetScript("OnHide", function() still(p) end)
   for i, key in ipairs(FAN) do
     local b = CreateFrame("Button", nil, p)
@@ -739,21 +793,26 @@ local function buildFan(p)
     b.key = key
     b.art = p.back:CreateTexture(nil, "BORDER")
     b.art:SetVertexColor(0.84, 0.84, 0.84)
+    UI.free(b.art)
     b.lit = function(on)   -- the mouse came onto it or a word of it, or went
       if on then p.over = b elseif p.over == b then p.over = false end
       if not UI.motion() then local v = on and 1 or 0.84 b.art:SetVertexColor(v, v, v) return end
-      if on then aim(p, b) else C_Timer.After(0.05, function() if not p.over then aim(p) end end) end   -- (onto one of its words: it stays)
+      UI.follow("fan", p.move)
     end
     b:SetScript("OnEnter", function() b.lit(true) end)
     b:SetScript("OnLeave", function() b.lit(false) end)
     local function open() HB.grow(b, function() HB.section(key) end) end
     b.x, b.w, b.to, b.near, b.back, b.spare, b.file, b.first, b.last = 0, 0, 0, 0, 0, 0, false, false, false
+    b.vw, b.vn, b.vb, b.room, b.says = 0, 0, 0, false, false
+    b:SetHeight(FH)
+    b.art:SetHeight(FH)
     b:SetScript("OnClick", function() UI.click() open() end)
-    HB.says(b, function() return sectionSays(key) end)
+    HB.says(b, function() return b.says end)   -- (worked out when the page is drawn, never while the mouse moves)
     b.name = word(b, 18)   -- (20 left "Dungeons" no room: the game draws letters a little wider than they measure here)
     b.name:SetHeight(28)
     b.name.go = open
     b.now = text(b, 13)
+    if b.now.SetShadowOffset then b.now:SetShadowOffset(1, -1) b.now:SetShadowColor(0, 0, 0, 0.9) end
     b.pages = {}
     b.all = { b.name }
     for j = 1, MOST do b.pages[j] = word(b, 13) b.pages[j]:SetHeight(LINE - 3) b.all[#b.all + 1] = b.pages[j] end
@@ -762,6 +821,7 @@ local function buildFan(p)
     if p.lines[i] then
       p.lines[i]:SetTexture(UI.MEDIA .. "Seam")
       p.lines[i]:SetThickness(6)
+      UI.free(p.lines[i])
       UI.onTheme(function() p.lines[i]:SetVertexColor(UI.rgb("navy", 1)) end)
     end
   end
@@ -781,11 +841,16 @@ local function layoutFan(p)
     b.first, b.last = i == 1, i == n
     b.art:SetShown(b.file ~= false)
     if b.file then b.art:SetTexture(b.file) end
+    if b.art.SetVertexOffset then   -- (its corners: upper left and lower right)
+      b.art:SetVertexOffset(1, i > 1 and K or 0, 0)
+      b.art:SetVertexOffset(4, i < n and -K or 0, 0)
+    end
   end
+  p.dot = UI.dot(p)
   for i, l in ipairs(p.lines) do if l then l:SetShown(on[i + 1] ~= nil) end end
   if sig ~= p.sig then
     p.sig = sig
-    for _, b in ipairs(on) do b:ClearAllPoints() end
+    for _, b in ipairs(on) do b:ClearAllPoints() b.art:ClearAllPoints() end
     still(p)
   else spread(p) end
 end
@@ -804,7 +869,8 @@ local function drawFan(p)
       local function at(y) return b.first and 17 or 13 + K * (1 - y / FH) end
       setText(b.name.text, SECTION[b.key][1])
       local widest = b.name.text:GetStringWidth()
-      b.name.words = sectionSays(b.key)
+      b.says = sectionSays(b.key)
+      b.name.words = b.says
       put(b, b.name, at(NY), NY)
       b.now:ClearAllPoints()
       b.now:SetPoint("LEFT", b, "TOPLEFT", at(VY) - (b.first and 0 or K / 2), -VY)
@@ -830,8 +896,8 @@ local function drawFan(p)
     end
   end
   p.low.draw()
-  if p.near then aim(p, p.near) end   -- (its words changed under the mouse)
-  for _, b in ipairs(p.on) do rooms(b, math.min(b.w, b.to)) end
+  rooms(p)
+  if p.near then goals(p, p.near) UI.follow("fan", p.move) end   -- (its words changed under the mouse)
 end
 HB.add("all", { key = "all", hidden = true, label = "All", build = buildFan, refresh = function(p) HB.oneDraw(drawFan, p) end, tick = function(p) p.low.tick() end })
 

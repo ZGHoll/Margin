@@ -866,6 +866,7 @@ loginEv:SetScript("OnEvent", function(_, event)
   local i = 0
   local function prebuild()
     if InCombatLockdown and InCombatLockdown() then C_Timer.After(5, prebuild) return end
+    if ns.MarginHub and ns.MarginHub.calm and not ns.MarginHub.calm() then C_Timer.After(0.5, prebuild) return end   -- (you opened it already and your mouse is on the way: each of these is a whole window in one frame)
     i = i + 1
     if steps[i] then pcall(steps[i]) C_Timer.After(0.5, prebuild) end
   end

@@ -568,7 +568,7 @@ local function soon()
     pcall(CD.scan)
     pcall(CD.check)
     if ns.MarginHome and ns.MarginHome.refresh then pcall(ns.MarginHome.refresh) end
-    if ns.MarginHub and ns.MarginHub.refresh then pcall(ns.MarginHub.refresh) end
+    if ns.MarginHub and ns.MarginHub.later then pcall(ns.MarginHub.later) end
   end
   if C_Timer and C_Timer.After then C_Timer.After(1, run) else run() end
 end

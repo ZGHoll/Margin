@@ -880,6 +880,14 @@ local frame
 local current, currentArg          -- the page on screen
 local lastIn = {}                  -- section -> the tab you were last on
 local nameTries = 0                -- how often this page may still be drawn again for names that weren't there yet
+-- A redraw nobody clicked for (the clock, a name or a price that came in) is work in one frame, and while your mouse crosses the
+-- window that frame shows (Zach, 01/01/2027: "perfectly smooth no matter what"). So it waits until the mouse stands still.
+local STILL = 0.4
+local late, rest, atX, atY = false, STILL, 0, 0
+function HB.calm() return rest >= STILL or not HB.shown() end
+function HB.later()
+  if HB.calm() then HB.refresh() else late = true end
+end
 local function namesMissing()
   local IT = ns.MarginItems
   if not (IT and IT.missing) then return false end
@@ -1095,13 +1103,17 @@ local function build()
   local each, full = 0, 0
   f:SetScript("OnUpdate", function(_, dt)
     each, full = each + dt, full + dt
-    if full >= 10 then each, full = 0, 0 HB.refresh()
+    local x, y = GetCursorPosition()
+    rest = x == atX and y == atY and rest + dt or 0
+    atX, atY = x, y
+    if full >= 10 then each, full, late = 0, 0, true
     elseif each >= 1 and not f.folded then
       each = 0
       local spec = pages[current or ""]
-      if namesMissing() then HB.refresh() end   -- (names the game was still fetching)
+      if namesMissing() then late = true end   -- (names the game was still fetching)
       if spec and spec.tick and spec.frame then guard(spec.tick, spec.frame) end   -- only the numbers that move by the second
     end
+    if late and rest >= STILL then HB.refresh() end
   end)
   f:HookScript("OnShow", function() local fresh = HB.owed HB.owed = nil HB.refresh(fresh) end)
   f:HookScript("OnHide", function() if ns.MarginUI.homeClosed then ns.MarginUI.homeClosed() end end)
@@ -1300,6 +1312,7 @@ local function header()
   if age and d and d.house and age >= 3 and frame.age:GetStringWidth() > room then ns.MarginUI.setText(frame.age, "|cffe0a060Prices " .. age .. " days old|r") end
 end
 function HB.refresh(fresh)
+  late = false
   if frame and frame.folded and frame:IsShown() then guard(HB.drawBar) guard(HB.notes) return end
   if not HB.shown() then return end
   local spec = pages[current or ""]

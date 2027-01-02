@@ -2764,7 +2764,7 @@ function HB.find(words)
   box:SetText(words or "")
   if C_Timer and C_Timer.After then C_Timer.After(0, function() if box:IsVisible() then box:SetFocus() end end) else box:SetFocus() end
 end
-HOME.refresh, HOME.layout = function() HB.refresh() end, function() HB.refresh() end
+HOME.refresh, HOME.layout = function() HB.later() end, function() HB.refresh() end
 HOME.toggle, HOME.bring, HOME.find, HOME.pickHouse, HOME.prebuild = HB.toggle, HB.bring, HB.find, HB.pickHouse, HB.prebuild
 HOME.tick = function() end
 IT.showItem = function(id) openItem(id, "market") end
