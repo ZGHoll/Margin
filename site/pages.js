@@ -289,7 +289,7 @@
       crafts.sort((a, b) => b.r.profit - a.r.profit).slice(0, 3).forEach(({ r, prof, sold }) => {
         const key = prof + ":" + r.id;
         once.push({ k: "c:" + key, id: r.itemId, name: r.name, thumb: pic(r.itemId), sub: `${prof}${r.skill ? " " + r.skill : ""}, ${cnt(sold)} sold a day${r.own.length ? ", " + needs(r) : ""}`, value: M(r.profit * 1e4) + (r.own.length ? '<i class="k-ast">*</i>' : ""), title: tip(r.itemId, r.name),
-          text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}${r.own.length ? "</p><p>* " + footnote(r) : ""}`, art: () => craftStack(r, s), unit: "profit each",
+          text: `Sells for ${nb(M(r.sell * r.qty * 1e4))}. ${r.listings.toLocaleString("en-US")} listed now, about ${cnt(sold)} sold a day.${A.cooldown(r) ? " It's on a cooldown, so one at a time." : ""}${r.own.length ? '</p><p class="k-own">* ' + footnote(r) : ""}`, art: () => craftStack(r, s), unit: "profit each",
           list: () => matsTable(r, 5), foot: () => foot(btn("Open in Crafting", `data-to="crafting" data-pick="${esc(key)}"`), `<button type="button" class="k-lk" data-craft="${esc(key)}">Add to shopping list</button>`), shown: l => craftSays(l, r, s), warm: l => craftSays(l, r, s) });
       });
       const res = flips && A.flipRows(flips, A.key(), 0, "", s.cut, A.data.names), ft = A.flipTotal(res);

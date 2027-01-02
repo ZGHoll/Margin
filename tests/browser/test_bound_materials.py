@@ -70,6 +70,12 @@ with sync_playwright() as p:
             d = pg.evaluate("() => { const d = [...document.querySelectorAll('.k-cap')].filter(x => x.offsetParent && (!x.closest('.k-ly') || x.closest('.k-ly.on'))).pop(); return d ? d.innerText.replace(/\\s+/g, ' ') : ''; }")
             ok(at + "Plan: the footnote", "* Also needs 2 Skin of Shadow." in d, d)
             if os.environ.get("SHOTS"): pg.screenshot(path=os.environ["SHOTS"] + "/plan%d.png" % w)
+            if w > 500:   # a low window: the footnote's two lines used to run up into the heading (01/01/2027)
+                for lw, lh in ((861, 620), (1024, 600), (1280, 640)):
+                    pg.set_viewport_size({"width": lw, "height": lh}); pg.wait_for_timeout(700)
+                    tops = pg.evaluate("() => { const c = [...document.querySelectorAll('.k-plan .k-ly.on .k-cap')].pop(), s = document.querySelector('.k-plan .k-sub'); return [c.getBoundingClientRect().top, s.getBoundingClientRect().bottom]; }")
+                    ok("Plan at %dx%d: clear of the heading" % (lw, lh), tops[0] >= tops[1] - 1, tops)
+                pg.set_viewport_size({"width": w, "height": h})
         ok(at + "no sideways scroll, no errors", pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1") and not errs, errs)
         c.close()
     b.close()
